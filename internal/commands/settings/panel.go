@@ -4,17 +4,9 @@ import (
 	"strings"
 
 	"github.com/bwmarrin/discordgo"
-	"noraegaori/internal/config"
 	"noraegaori/internal/discord"
 	"noraegaori/internal/logger"
 )
-
-func canEditAdminSettings(s *discordgo.Session, guildID string, member *discordgo.Member) bool {
-	if member == nil || member.User == nil {
-		return false
-	}
-	return config.IsAdmin(member.User.ID) || discord.IsGuildAdmin(s, guildID, member)
-}
 
 func requestedCategory(i *discordgo.InteractionCreate, isAdmin bool) string {
 	options := i.ApplicationCommandData().Options
@@ -33,7 +25,7 @@ func renderPanel(guildID string, target *panelTarget) (*discordgo.MessageEmbed, 
 }
 
 func OpenMixingPanel(s *discordgo.Session, ic *discordgo.InteractionCreate) {
-	isAdmin := canEditAdminSettings(s, ic.GuildID, ic.Member)
+	isAdmin := discord.IsAdminMember(s, ic.GuildID, ic.Member)
 	embed, components := renderPanel(ic.GuildID, &panelTarget{isAdmin: isAdmin, category: categoryMixing})
 	if err := discord.RespondEphemeral(s, ic, embed, components...); err != nil {
 		logger.Errorf("Failed to open the mixing settings: %v", err)
@@ -41,7 +33,7 @@ func OpenMixingPanel(s *discordgo.Session, ic *discordgo.InteractionCreate) {
 }
 
 func HandleSettingsPanel(s *discordgo.Session, i *discordgo.InteractionCreate) error {
-	isAdmin := canEditAdminSettings(s, i.GuildID, i.Member)
+	isAdmin := discord.IsAdminMember(s, i.GuildID, i.Member)
 	embed, components := renderPanel(i.GuildID, &panelTarget{isAdmin: isAdmin, category: requestedCategory(i, isAdmin)})
 
 	if _, err := discord.SendPanel(s, i, embed, components); err != nil {

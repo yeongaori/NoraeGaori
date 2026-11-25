@@ -55,7 +55,6 @@ var HookCreateSettingMenu = createSettingMenu
 var HookCreateSettingModal = createSettingModal
 var HookCreatePanelControls = createPanelControls
 var HookCreateSettingsEmbed = createSettingsEmbed
-var HookCanEditAdminSettings = canEditAdminSettings
 var HookCategoryLabel = categoryLabel
 var HookChoiceOptions = choiceOptions
 var HookCurrentValue = currentValue

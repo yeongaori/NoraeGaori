@@ -76,7 +76,7 @@ func writeSetting(s *discordgo.Session, ic *discordgo.InteractionCreate, target 
 }
 
 func allowedToEdit(s *discordgo.Session, ic *discordgo.InteractionCreate, spec *settingSpec) bool {
-	if !spec.adminOnly || canEditAdminSettings(s, ic.GuildID, ic.Member) {
+	if !spec.adminOnly || discord.IsAdminMember(s, ic.GuildID, ic.Member) {
 		return true
 	}
 	respondPanelError(s, ic, panelStrings(ic.GuildID).NotAdmin)

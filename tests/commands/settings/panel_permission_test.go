@@ -51,7 +51,7 @@ func componentInteraction(customID string, member *discordgo.Member, values ...s
 func TestCanEditAdminSettingsAdmin(t *testing.T) {
 	session := guildSession(t)
 
-	if !settings.HookCanEditAdminSettings(session, checkGuildID, memberWithRoles("boss", adminRoleID)) {
+	if !discord.IsAdminMember(session, checkGuildID, memberWithRoles("boss", adminRoleID)) {
 		t.Error("a member holding the Administrator role was refused")
 	}
 }
@@ -59,10 +59,10 @@ func TestCanEditAdminSettingsAdmin(t *testing.T) {
 func TestCanEditAdminSettingsMember(t *testing.T) {
 	session := guildSession(t)
 
-	if settings.HookCanEditAdminSettings(session, checkGuildID, memberWithRoles("regular", memberRoleID)) {
+	if discord.IsAdminMember(session, checkGuildID, memberWithRoles("regular", memberRoleID)) {
 		t.Error("a member without the Administrator role was allowed")
 	}
-	if settings.HookCanEditAdminSettings(session, checkGuildID, memberWithRoles("roleless")) {
+	if discord.IsAdminMember(session, checkGuildID, memberWithRoles("roleless")) {
 		t.Error("a member with no roles at all was allowed")
 	}
 }

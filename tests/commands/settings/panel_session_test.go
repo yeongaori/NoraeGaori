@@ -11,6 +11,7 @@ import (
 	"noraegaori/internal/discord"
 	"noraegaori/internal/guild"
 	"noraegaori/internal/queue"
+	"noraegaori/tests/testutil/commandtest"
 	"noraegaori/tests/testutil/dbtest"
 	"noraegaori/tests/testutil/discordtest"
 )
@@ -100,11 +101,33 @@ func TestHandleSettingsPanelNoFetch(t *testing.T) {
 	}
 }
 
+func TestSettingsPanelShowsBotAdmins(t *testing.T) {
+	dbtest.Setup(t)
+	commandtest.MakeBotAdmin(t)
+	session, requests := discordtest.StubAPI(t, discordtest.Status(http.StatusOK))
+	ic := commandInteraction(settings.HookCategoryMixing)
+	ic.ID, ic.AppID, ic.Token = "111", "app", "token"
+	ic.Member = discordtest.Member(checkGuildID, commandtest.CallerID)
+
+	if err := settings.HandleSettingsPanel(session, ic); err != nil {
+		t.Fatalf("HandleSettingsPanel returned %v", err)
+	}
+
+	sent := requests()
+	if len(sent) != 1 {
+		t.Fatalf("sent %d requests, want only the interaction reply", len(sent))
+	}
+	want := discord.ComponentID(settings.HookPickRoute, discord.ViewArgument(true), settings.HookCategoryMixing)
+	if got := discordtest.JSONAt(t, sent[0].Body, "data", "components", 1, "components", 0, "custom_id"); got != want {
+		t.Errorf("the picker routes to %v, want %q", got, want)
+	}
+}
+
 func TestCanEditAdminSettingsNoMember(t *testing.T) {
-	if settings.HookCanEditAdminSettings(nil, checkGuildID, nil) {
+	if discord.IsAdminMember(nil, checkGuildID, nil) {
 		t.Error("a nil member was treated as an admin")
 	}
-	if settings.HookCanEditAdminSettings(nil, checkGuildID, &discordgo.Member{}) {
+	if discord.IsAdminMember(nil, checkGuildID, &discordgo.Member{}) {
 		t.Error("a member with no user was treated as an admin")
 	}
 }
