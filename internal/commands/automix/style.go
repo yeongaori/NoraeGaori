@@ -114,6 +114,11 @@ func HandleAutoMixStyle(s *discordgo.Session, i *discordgo.InteractionCreate) er
 		return nil
 	}
 
+	if !discord.IsAdminMember(s, guildID, i.Member) {
+		discord.RespondEmbed(s, i, messages.CreateErrorEmbed(t.Titles.NoPermission, t.Errors.AdminOnly))
+		return nil
+	}
+
 	if err := queue.SetAutoMixOverrides(guildID, transition.ExpandLegacy(category, style)); err != nil {
 		discord.RespondEmbed(s, i, messages.CreateErrorEmbed(t.Titles.Error, fmt.Sprintf(t.Settings.AutoMixStyleError, err)))
 		return err

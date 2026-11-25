@@ -199,6 +199,48 @@ func checkStylePick(t *testing.T, check *transitionStyleCheck) {
 	}
 }
 
+func TestChooseStyleChecksRequester(t *testing.T) {
+	volumeStyle := firstStyle(transition.CategoryVolumeOut)
+	cases := []struct {
+		name      string
+		isAdmin   bool
+		wantSaved bool
+	}{
+		{name: "another user's song"},
+		{name: "an admin on another user's song", isAdmin: true, wantSaved: true},
+	}
+
+	for i := range cases {
+		testCase := &cases[i]
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := panelFixture(t, 3)
+			presser := discordtest.Member(commandtest.GuildID, commandtest.OtherID)
+			if testCase.isAdmin {
+				presser.Permissions = discordgo.PermissionAdministrator
+			}
+			ic := discordtest.ComponentInteraction(commandtest.GuildID, automix.HookTransitionStyleRoute, presser, volumeStyle)
+
+			automix.HookChooseStyle(fixture.Session, ic, []string{string(transition.CategoryVolumeOut), firstSongID(fixture.Queue), discordtest.PanelMessageID, "1"})
+
+			saved, err := queue.GetQueue(commandtest.GuildID, true)
+			if err != nil || saved == nil {
+				t.Fatalf("failed to reload the queue: %v", err)
+			}
+			if isSaved := saved.Songs[0].AutoMixOverrides[string(transition.CategoryVolumeOut)] == volumeStyle; isSaved != testCase.wantSaved {
+				t.Errorf("the saved song style is wrong (err %v)", err)
+			}
+			if testCase.wantSaved {
+				return
+			}
+			sent := fixture.Requests()
+			commandtest.WantReplyText(t, sent, messages.T(commandtest.GuildID).AutoMixPanel.OnlyRequesterOrAdmin)
+			if isEphemeral := discordtest.IsEphemeral(commandtest.LastRequest(t, sent)); !isEphemeral {
+				t.Errorf("reply ephemeral = %v, want %v", isEphemeral, true)
+			}
+		})
+	}
+}
+
 func TestChooseStyle(t *testing.T) {
 	volumeStyle := firstStyle(transition.CategoryVolumeOut)
 

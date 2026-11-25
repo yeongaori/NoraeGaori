@@ -88,6 +88,30 @@ func TestHelpNumbering(t *testing.T) {
 	}
 }
 
+func TestHelpShowsGuildAdmins(t *testing.T) {
+	setupHelpCommands(t)
+	session, requests := discordtest.StubAPI(t, discordtest.Status(http.StatusOK))
+	discordtest.AddGuild(t, session, helpCheckGuildID)
+	guild, err := session.State.Guild(helpCheckGuildID)
+	if err != nil {
+		t.Fatalf("failed to read the seeded guild: %v", err)
+	}
+	guild.OwnerID = "owner"
+
+	if err := help.HandleHelp(session, discordtest.SlashInteraction(helpCheckGuildID, "help", discordtest.Member(helpCheckGuildID, "owner"))); err != nil {
+		t.Errorf("the handler returned %v, want nil", err)
+	}
+
+	sent := requests()
+	if len(sent) != 1 {
+		t.Fatalf("sent %d requests, want 1", len(sent))
+	}
+	customID, _ := discordtest.JSONAt(t, sent[0].Body, "data", "components", 0, "components", 0, "custom_id").(string)
+	if parts := strings.Split(customID, ":"); len(parts) < 2 || parts[1] != discord.ViewArgument(true) {
+		t.Errorf("the help buttons carry view %q, want %q", customID, discord.ViewArgument(true))
+	}
+}
+
 func TestTurnHelpPageRedraws(t *testing.T) {
 	setupHelpCommands(t)
 	session, requests := discordtest.StubAPI(t, discordtest.Status(http.StatusOK))

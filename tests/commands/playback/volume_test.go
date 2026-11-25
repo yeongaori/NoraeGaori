@@ -53,6 +53,7 @@ func TestVolume(t *testing.T) {
 	commandtest.Run(t, "volume", playback.HandleVolume, slices.Concat(
 		volumeAcceptedCases(),
 		volumeRejectedCases(),
+		volumePermissionCases(),
 	))
 }
 
@@ -61,6 +62,8 @@ func volumeAcceptedCases() []commandtest.Case {
 		return func(locale *messages.Locale) string { return fmt.Sprintf(locale.Music.VolumeSetDesc, volume) }
 	}
 
+	inVoice := []string{commandtest.CallerID}
+
 	return []commandtest.Case{
 		{
 			Name:     "the current volume",
@@ -68,28 +71,32 @@ func volumeAcceptedCases() []commandtest.Case {
 			WantText: func(locale *messages.Locale) string { return fmt.Sprintf(locale.Music.CurrentVolumeDesc, 70.0) },
 		},
 		{
-			Name:     "a whole number",
-			Options:  integer(50),
-			WantText: volumeSetTo(50),
-			Check:    wantVolume(50),
+			Name:       "a whole number",
+			VoiceUsers: inVoice,
+			Options:    integer(50),
+			WantText:   volumeSetTo(50),
+			Check:      wantVolume(50),
 		},
 		{
-			Name:     "silence",
-			Options:  integer(0),
-			WantText: volumeSetTo(0),
-			Check:    wantVolume(0),
+			Name:       "silence",
+			VoiceUsers: inVoice,
+			Options:    integer(0),
+			WantText:   volumeSetTo(0),
+			Check:      wantVolume(0),
 		},
 		{
-			Name:     "the upper limit",
-			Options:  integer(1000),
-			WantText: volumeSetTo(1000),
-			Check:    wantVolume(1000),
+			Name:       "the upper limit",
+			VoiceUsers: inVoice,
+			Options:    integer(1000),
+			WantText:   volumeSetTo(1000),
+			Check:      wantVolume(1000),
 		},
 		{
-			Name:     "a fraction written as text",
-			Options:  levelOption("40.5", discordgo.ApplicationCommandOptionString),
-			WantText: volumeSetTo(40.5),
-			Check:    wantVolume(40.5),
+			Name:       "a fraction written as text",
+			VoiceUsers: inVoice,
+			Options:    levelOption("40.5", discordgo.ApplicationCommandOptionString),
+			WantText:   volumeSetTo(40.5),
+			Check:      wantVolume(40.5),
 		},
 	}
 }
@@ -141,11 +148,24 @@ func volumeRejectedCases() []commandtest.Case {
 			WantText: func(locale *messages.Locale) string { return commandtest.FormatPrefix(locale.Music.VolumeQueryFailed) },
 		},
 		{
-			Name:     "a closed database when saving",
+			Name:       "a closed database when saving",
+			VoiceUsers: []string{commandtest.CallerID},
+			Options:    integer(50),
+			Prepare:    closeDatabase,
+			WantErr:    true,
+			WantText:   func(locale *messages.Locale) string { return commandtest.FormatPrefix(locale.Music.VolumeSetFailed) },
+		},
+	}
+}
+
+func volumePermissionCases() []commandtest.Case {
+	return []commandtest.Case{
+		{
+			Name:     "a caller outside voice",
 			Options:  integer(50),
-			Prepare:  closeDatabase,
-			WantErr:  true,
-			WantText: func(locale *messages.Locale) string { return commandtest.FormatPrefix(locale.Music.VolumeSetFailed) },
+			Prepare:  seedVolume(70),
+			WantText: func(locale *messages.Locale) string { return locale.Errors.NotInVoiceChannel },
+			Check:    wantVolume(70),
 		},
 	}
 }

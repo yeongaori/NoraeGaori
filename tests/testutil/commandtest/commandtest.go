@@ -28,6 +28,7 @@ type Case struct {
 	Name          string
 	Songs         []*queue.Song
 	VoiceUsers    []string
+	IsAdmin       bool
 	Options       []*discordgo.ApplicationCommandInteractionDataOption
 	DiscordStatus func(*http.Request) int
 	Prepare       func(t *testing.T)
@@ -82,6 +83,13 @@ func Run(t *testing.T, command string, handle Handler, cases []Case) {
 		testCase := &cases[index]
 		t.Run(testCase.Name, func(t *testing.T) {
 			fixture := newFixture(t, testCase.DiscordStatus, testCase.VoiceUsers, testCase.Songs...)
+			if testCase.IsAdmin {
+				guild, err := fixture.Session.State.Guild(GuildID)
+				if err != nil {
+					t.Fatalf("failed to read the seeded guild: %v", err)
+				}
+				guild.OwnerID = CallerID
+			}
 			if testCase.Prepare != nil {
 				testCase.Prepare(t)
 			}

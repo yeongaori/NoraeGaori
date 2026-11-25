@@ -96,6 +96,7 @@ func TestAutoMixStyleCommand(t *testing.T) {
 	commandtest.Run(t, "automixstyle", automix.HandleAutoMixStyle, slices.Concat(
 		styleShowCases(),
 		autoMixStyleSetCases(),
+		autoMixStylePermissionCases(),
 	))
 }
 
@@ -167,18 +168,21 @@ func autoMixStyleSetCases() []commandtest.Case {
 		},
 		{
 			Name:     "a saved side style",
+			IsAdmin:  true,
 			Options:  styleOptions("fx_out", "phaser"),
 			WantText: changedTo("fx_out", "phaser"),
 			Check:    wantStoredStyles(map[transition.Category]string{transition.CategoryFXOut: "phaser"}),
 		},
 		{
 			Name:     "a style typed in capitals with spaces",
+			IsAdmin:  true,
 			Options:  styleOptions(" FX_OUT ", " PHASER "),
 			WantText: changedTo("fx_out", "phaser"),
 			Check:    wantStoredStyles(map[transition.Category]string{transition.CategoryFXOut: "phaser"}),
 		},
 		{
 			Name:     "a shortcut sets both sides",
+			IsAdmin:  true,
 			Options:  styleOptions("volume", "overlap"),
 			WantText: changedTo("volume", "overlap"),
 			Check: wantStoredStyles(map[transition.Category]string{
@@ -187,6 +191,7 @@ func autoMixStyleSetCases() []commandtest.Case {
 		},
 		{
 			Name:     "a shortcut set to auto resets both sides",
+			IsAdmin:  true,
 			Options:  styleOptions("volume", "auto"),
 			Prepare:  saveStyles,
 			WantText: changedTo("volume", "auto"),
@@ -197,12 +202,33 @@ func autoMixStyleSetCases() []commandtest.Case {
 		},
 		{
 			Name:    "a closed database",
+			IsAdmin: true,
 			Options: styleOptions("fx_out", "phaser"),
 			Prepare: dbtest.CloseUntilCleanup,
 			WantErr: true,
 			WantText: func(locale *messages.Locale) string {
 				return commandtest.FormatPrefix(locale.Settings.AutoMixStyleError)
 			},
+		},
+	}
+}
+
+func autoMixStylePermissionCases() []commandtest.Case {
+	return []commandtest.Case{
+		{
+			Name:    "a style change by a bot admin",
+			Options: styleOptions("fx_out", "phaser"),
+			Prepare: commandtest.MakeBotAdmin,
+			WantText: func(locale *messages.Locale) string {
+				return fmt.Sprintf(locale.Settings.AutoMixStyleChanged, "fx_out", "phaser")
+			},
+			Check: wantStoredStyles(map[transition.Category]string{transition.CategoryFXOut: "phaser"}),
+		},
+		{
+			Name:     "a style change by a member",
+			Options:  styleOptions("fx_out", "phaser"),
+			WantText: func(locale *messages.Locale) string { return locale.Errors.AdminOnly },
+			Check:    wantStoredStyles(map[transition.Category]string{transition.CategoryFXOut: transition.StyleAuto}),
 		},
 	}
 }

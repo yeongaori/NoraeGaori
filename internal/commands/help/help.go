@@ -35,7 +35,7 @@ func HandleHelp(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		page = int(options[0].IntValue())
 	}
 
-	embed, components, hasCommands := createHelpPage(i.GuildID, config.IsAdmin(i.Member.User.ID), page)
+	embed, components, hasCommands := createHelpPage(i.GuildID, discord.IsAdminMember(s, i.GuildID, i.Member), page)
 	switch {
 	case !hasCommands:
 		t := messages.T(i.GuildID)

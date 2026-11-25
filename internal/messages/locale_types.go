@@ -61,6 +61,7 @@ type AutoMixPanelMessages struct {
 	SourceSong           string            `json:"source_song"`
 	SongGone             string            `json:"song_gone"`
 	UpdateFailed         string            `json:"update_failed"`
+	OnlyRequesterOrAdmin string            `json:"only_requester_or_admin"`
 	SettingsTab          string            `json:"settings_tab"`
 	MixingButton         string            `json:"mixing_button"`
 	OverlapField         string            `json:"overlap_field"`

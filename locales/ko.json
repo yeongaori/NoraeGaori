@@ -723,6 +723,7 @@
     "source_song": "직접 설정",
     "song_gone": "해당 곡이 대기열에 더 이상 없습니다.",
     "update_failed": "전환을 수정하지 못했습니다: %v",
+    "only_requester_or_admin": "노래를 추가한 사람이나 관리자만 전환을 바꿀 수 있습니다.",
     "settings_tab": "설정",
     "mixing_button": "믹싱 설정",
     "overlap_field": "겹치는 구간",

@@ -46,6 +46,11 @@ func HandleVolume(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		return nil
 	}
 
+	if _, errEmbed := discord.RequireSameVoice(s, i); errEmbed != nil {
+		discord.RespondEmbed(s, i, errEmbed)
+		return nil
+	}
+
 	if err := player.SetVolume(i.GuildID, volume); err != nil {
 		discord.RespondErrorEmbed(s, i, fmt.Sprintf(messages.T(i.GuildID).Music.VolumeSetFailed, err))
 		return err

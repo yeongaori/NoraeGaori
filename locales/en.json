@@ -723,6 +723,7 @@
     "source_song": "manual",
     "song_gone": "That song is no longer in the queue.",
     "update_failed": "Failed to update the transition: %v",
+    "only_requester_or_admin": "Only the song's requester or an admin can change its transition.",
     "settings_tab": "Settings",
     "mixing_button": "Mixing Settings",
     "overlap_field": "Overlap",

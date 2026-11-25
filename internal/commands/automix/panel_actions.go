@@ -201,6 +201,11 @@ func chooseStyle(s *discordgo.Session, ic *discordgo.InteractionCreate, argument
 		return
 	}
 
+	if !canChangeSong(s, ic, songID) {
+		_ = discord.RespondEphemeral(s, ic, messages.CreateErrorEmbed(messages.T(ic.GuildID).Titles.NoPermission, panel.OnlyRequesterOrAdmin))
+		return
+	}
+
 	if err := queue.SetSongOverrides(ic.GuildID, songID, category.Override(style)); err != nil {
 		if errors.Is(err, queue.ErrSongNotInQueue) {
 			closeEditor(s, ic, messages.CreateErrorEmbed(panel.EmptyTitle, panel.SongGone))
@@ -213,6 +218,23 @@ func chooseStyle(s *discordgo.Session, ic *discordgo.InteractionCreate, argument
 	if redrawEditor(s, ic, songID, location, tab, "") {
 		refreshPanel(s, ic, location)
 	}
+}
+
+func canChangeSong(s *discordgo.Session, ic *discordgo.InteractionCreate, songID int) bool {
+	q, err := queue.GetQueue(ic.GuildID, false)
+	if err != nil || q == nil {
+		return true
+	}
+	for _, song := range q.Songs {
+		if song.ID != songID {
+			continue
+		}
+		if ic.Member != nil && ic.Member.User != nil && song.RequestedByID == ic.Member.User.ID {
+			return true
+		}
+		return discord.IsAdminMember(s, ic.GuildID, ic.Member)
+	}
+	return true
 }
 
 func openTransitionEditor(s *discordgo.Session, ic *discordgo.InteractionCreate, songID int, location *panelLocation) {
