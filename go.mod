@@ -10,12 +10,12 @@ require (
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/jj11hh/opus v1.0.1
 	github.com/joho/godotenv v1.5.1
-	github.com/lrstanley/go-ytdlp v1.5.6
+	github.com/lrstanley/go-ytdlp v1.5.7
 	github.com/ppalone/ytsearch v0.0.1
 	github.com/shirou/gopsutil/v3 v3.24.5
 	github.com/ulikunitz/xz v0.5.17
 	golang.org/x/sys v0.50.0
-	modernc.org/sqlite v1.62.0
+	modernc.org/sqlite v1.63.0
 )
 
 require (
