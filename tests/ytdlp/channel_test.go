@@ -267,7 +267,7 @@ func TestProbeStreamReachableNoRange(t *testing.T) {
 
 func TestGetCanaryIDsPlayedFirst(t *testing.T) {
 	versionmanager := createVersionManager(t)
-	versionmanager.HookState().CanaryRing = []string{"playedA", "playedB"}
+	versionmanager.HookState().RecentCanaryIDs = []string{"playedA", "playedB"}
 
 	ids := versionmanager.HookGetCanaryIDs()
 	if len(ids) == 0 {

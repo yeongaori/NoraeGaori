@@ -5,7 +5,7 @@ package ytdlp
 const HookCanaryActivated = canaryActivated
 const HookCanaryPending = canaryPending
 const HookCanaryRejected = canaryRejected
-const HookCanaryRingSize = canaryRingSize
+const HookRecentCanaryLimit = recentCanaryLimit
 const HookCanaryTestCount = canaryTestCount
 const HookChecksumAssetName = checksumAssetName
 const HookChecksumSigAssetName = checksumSigAssetName
@@ -78,8 +78,8 @@ func (versionmanager *VersionManager) HookState() *persistedState {
 	return &versionmanager.state
 }
 
-func (versionmanager *VersionManager) HookAddToCanaryRing(videoID string) {
-	versionmanager.addToCanaryRing(videoID)
+func (versionmanager *VersionManager) HookAddRecentCanaryID(videoID string) {
+	versionmanager.addRecentCanaryID(videoID)
 }
 
 func (versionmanager *VersionManager) HookCleanupOldVersions() {

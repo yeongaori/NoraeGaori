@@ -235,7 +235,7 @@ func TestClassifyVoterSorts(t *testing.T) {
 
 	ballot, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "human", nil)
 	if !ok || !*ballot.HookCountsFor() || *ballot.HookIsAdder() {
-		t.Errorf("present non-adder = %+v ok=%v, want a quorum-counting ballot", ballot, ok)
+		t.Errorf("present non-adder = %+v ok=%v, want a ballot that counts toward the votes", ballot, ok)
 	}
 
 	ballot, ok = vote.HookClassifyVoter(session, "guild1", "voice1", "attached", []string{"attached"})
@@ -259,7 +259,7 @@ func TestClassifyVoterAbsentAdders(t *testing.T) {
 		t.Fatal("an absent requester was refused a consent vote")
 	}
 	if *ballot.HookCountsFor() {
-		t.Error("an absent requester's ballot counts toward the quorum")
+		t.Error("an absent requester's ballot counts toward the votes")
 	}
 	if !*ballot.HookIsAdder() {
 		t.Error("an absent requester's ballot was not marked as consent")

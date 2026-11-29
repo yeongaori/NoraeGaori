@@ -58,8 +58,8 @@ func TestCurrentThresholdSeedFallback(t *testing.T) {
 
 	voteSession := vote.HookNewVoteSession("missing-guild", vote.KindSkip, "Skip", "⏭", "voice1", 4)
 
-	if got := vote.HookCurrentThreshold(session, voteSession); *got.HookQuorum() != 4 {
-		t.Errorf("currentThreshold on an uncached guild = %d, want the seed value 4", *got.HookQuorum())
+	if got := vote.HookCurrentThreshold(session, voteSession); *got.HookRequired() != 4 {
+		t.Errorf("currentThreshold on an uncached guild = %d, want the seed value 4", *got.HookRequired())
 	}
 }
 
@@ -72,13 +72,13 @@ func TestCurrentThresholdRecomputes(t *testing.T) {
 		voiceStateWithMember("u2", "voice1", false),
 		voiceStateWithMember("u3", "voice1", false),
 	}
-	if err := session.State.GuildAdd(&discordgo.Guild{ID: "quorum-guild", VoiceStates: states}); err != nil {
+	if err := session.State.GuildAdd(&discordgo.Guild{ID: "required-guild", VoiceStates: states}); err != nil {
 		t.Fatalf("failed to seed the guild: %v", err)
 	}
 
-	voteSession := vote.HookNewVoteSession("quorum-guild", vote.KindSkip, "Skip", "⏭", "voice1", 9)
+	voteSession := vote.HookNewVoteSession("required-guild", vote.KindSkip, "Skip", "⏭", "voice1", 9)
 
-	if got := vote.HookCurrentThreshold(session, voteSession); *got.HookQuorum() != 2 {
-		t.Errorf("currentThreshold = %d, want 2 recomputed from the three listeners", *got.HookQuorum())
+	if got := vote.HookCurrentThreshold(session, voteSession); *got.HookRequired() != 2 {
+		t.Errorf("currentThreshold = %d, want 2 recomputed from the three listeners", *got.HookRequired())
 	}
 }

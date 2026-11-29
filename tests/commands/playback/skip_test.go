@@ -120,7 +120,7 @@ func TestSkipLastEndsStopVote(t *testing.T) {
 	}
 }
 
-func runAutoLeaveVote(t *testing.T, applyVote func(*discordgo.Session, *vote.Session, vote.Tally), songs ...*queue.Song) {
+func runAutoLeaveVote(t *testing.T, applyVote func(*discordgo.Session, *vote.Session, vote.Progress), songs ...*queue.Song) {
 	for _, isEnabled := range []bool{true, false} {
 		t.Run(fmt.Sprintf("autoleave=%t", isEnabled), func(t *testing.T) {
 			queuetest.Seed(t, commandtest.GuildID, songs...)
@@ -128,7 +128,7 @@ func runAutoLeaveVote(t *testing.T, applyVote func(*discordgo.Session, *vote.Ses
 			prepare(t)
 			session, _ := discordtest.StubAPI(t, discordtest.Status(http.StatusOK))
 
-			applyVote(session, &vote.Session{}, vote.Tally{})
+			applyVote(session, &vote.Session{}, vote.Progress{})
 
 			checkPlayer(t, nil)
 			if q, err := queue.GetQueue(commandtest.GuildID, true); err != nil || q != nil {

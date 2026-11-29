@@ -11,20 +11,20 @@ import (
 	"noraegaori/internal/ytdlp"
 )
 
-func TestCanaryRingIsCapped(t *testing.T) {
+func TestRecentCanaryIDsAreCapped(t *testing.T) {
 	versionmanager := createVersionManager(t)
 
-	for i := 0; i < ytdlp.HookCanaryRingSize*2; i++ {
-		versionmanager.HookAddToCanaryRing(string(rune('a' + i)))
+	for i := 0; i < ytdlp.HookRecentCanaryLimit*2; i++ {
+		versionmanager.HookAddRecentCanaryID(string(rune('a' + i)))
 	}
 
-	if got := len(versionmanager.HookState().CanaryRing); got != ytdlp.HookCanaryRingSize {
-		t.Errorf("got %d canary entries, want the ring capped at %d", got, ytdlp.HookCanaryRingSize)
+	if got := len(versionmanager.HookState().RecentCanaryIDs); got != ytdlp.HookRecentCanaryLimit {
+		t.Errorf("got %d canary entries, want the recent canary IDs capped at %d", got, ytdlp.HookRecentCanaryLimit)
 	}
 
-	newest := string(rune('a' + ytdlp.HookCanaryRingSize*2 - 1))
-	if versionmanager.HookState().CanaryRing[ytdlp.HookCanaryRingSize-1] != newest {
-		t.Errorf("got %q as the newest entry, want %q", versionmanager.HookState().CanaryRing[ytdlp.HookCanaryRingSize-1], newest)
+	newest := string(rune('a' + ytdlp.HookRecentCanaryLimit*2 - 1))
+	if versionmanager.HookState().RecentCanaryIDs[ytdlp.HookRecentCanaryLimit-1] != newest {
+		t.Errorf("got %q as the newest entry, want %q", versionmanager.HookState().RecentCanaryIDs[ytdlp.HookRecentCanaryLimit-1], newest)
 	}
 }
 
@@ -33,11 +33,11 @@ func TestGetCanaryIDsFixedVideos(t *testing.T) {
 
 	ids := versionmanager.HookGetCanaryIDs()
 	if len(ids) != len(*ytdlp.HookFixedCanaryIDs) {
-		t.Fatalf("got %d ids with an empty ring, want %d", len(ids), len(*ytdlp.HookFixedCanaryIDs))
+		t.Fatalf("got %d ids with no recent canary IDs, want %d", len(ids), len(*ytdlp.HookFixedCanaryIDs))
 	}
 
-	for i := 0; i < ytdlp.HookCanaryRingSize; i++ {
-		versionmanager.HookAddToCanaryRing(string(rune('a' + i)))
+	for i := 0; i < ytdlp.HookRecentCanaryLimit; i++ {
+		versionmanager.HookAddRecentCanaryID(string(rune('a' + i)))
 	}
 
 	ids = versionmanager.HookGetCanaryIDs()
@@ -122,7 +122,7 @@ func TestRunCanaryUnavailableVideos(t *testing.T) {
 
 func TestRunCanaryWatchURL(t *testing.T) {
 	versionmanager := createVersionManager(t)
-	versionmanager.HookState().CanaryRing = []string{"https://www.youtube.com/watch?v=ezXluhqaqfI", "tXHXkDqn_Ic"}
+	versionmanager.HookState().RecentCanaryIDs = []string{"https://www.youtube.com/watch?v=ezXluhqaqfI", "tXHXkDqn_Ic"}
 
 	argsFile := filepath.Join(t.TempDir(), "args")
 	path := writeFakeBinary(t, filepath.Join("lib", "yt-dlp-2026.07.04"), `echo "$@" >> `+argsFile+`; exit 1`)
@@ -144,7 +144,7 @@ func TestRunCanaryWatchURL(t *testing.T) {
 
 func TestCanaryUnusableTarget(t *testing.T) {
 	versionmanager := createVersionManager(t)
-	versionmanager.HookState().CanaryRing = []string{"https://youtu.be/xjbleyEIFyA"}
+	versionmanager.HookState().RecentCanaryIDs = []string{"https://youtu.be/xjbleyEIFyA"}
 
 	path := writeFakeBinary(t, filepath.Join("lib", "yt-dlp-2026.07.04"), `echo "ERROR: Unsupported URL: $*" >&2; exit 1`)
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: path, State: ytdlp.StatePending})
@@ -157,7 +157,7 @@ func TestCanaryUnusableTarget(t *testing.T) {
 
 func TestRunCanaryOneBrokenVideo(t *testing.T) {
 	versionmanager := createVersionManager(t)
-	versionmanager.HookState().CanaryRing = []string{"ezXluhqaqfI"}
+	versionmanager.HookState().RecentCanaryIDs = []string{"ezXluhqaqfI"}
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write(make([]byte, 2048))
@@ -182,7 +182,7 @@ esac`
 
 func TestRunCanaryTwoBrokenVideos(t *testing.T) {
 	versionmanager := createVersionManager(t)
-	versionmanager.HookState().CanaryRing = []string{"ezXluhqaqfI", "tXHXkDqn_Ic"}
+	versionmanager.HookState().RecentCanaryIDs = []string{"ezXluhqaqfI", "tXHXkDqn_Ic"}
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write(make([]byte, 2048))
@@ -212,14 +212,14 @@ esac`
 	}
 	for _, fixed := range *ytdlp.HookFixedCanaryIDs {
 		if strings.Contains(string(recorded), fixed) {
-			t.Errorf("fixed video %q was probed; the canary should stop once the quorum of played videos has failed", fixed)
+			t.Errorf("fixed video %q was probed; the canary should stop once enough played videos have failed", fixed)
 		}
 	}
 }
 
 func TestRunCanaryPlayedVideoWorks(t *testing.T) {
 	versionmanager := createVersionManager(t)
-	versionmanager.HookState().CanaryRing = []string{"ezXluhqaqfI", "tXHXkDqn_Ic"}
+	versionmanager.HookState().RecentCanaryIDs = []string{"ezXluhqaqfI", "tXHXkDqn_Ic"}
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write(make([]byte, 2048))
@@ -244,7 +244,7 @@ esac`
 
 func TestRunCanaryFixedVideosBreak(t *testing.T) {
 	versionmanager := createVersionManager(t)
-	versionmanager.HookState().CanaryRing = []string{"ezXluhqaqfI"}
+	versionmanager.HookState().RecentCanaryIDs = []string{"ezXluhqaqfI"}
 
 	path := writeFakeBinary(t, filepath.Join("lib", "yt-dlp-2026.07.04"), `echo "ERROR: unable to extract player response" >&2; exit 1`)
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: path, State: ytdlp.StatePending})

@@ -174,39 +174,39 @@ func (r *voteRegistry) cancel(guildID string, reason voteEndReason, kinds ...Kin
 	}
 }
 
-func (r *voteRegistry) recordVote(session *Session, ballot voteBallot, threshold voteThreshold) (Tally, bool) {
+func (r *voteRegistry) recordVote(session *Session, ballot voteBallot, threshold voteThreshold) (Progress, bool) {
 	entry := r.guildEntry(session.guildID)
 
 	entry.mu.Lock()
 	defer entry.mu.Unlock()
 
 	if entry.sessions[session.kind] != session {
-		return Tally{}, false
+		return Progress{}, false
 	}
 
 	if !session.castVote(ballot) {
-		return Tally{}, false
+		return Progress{}, false
 	}
 
-	return session.tally(threshold), true
+	return session.progress(threshold), true
 }
 
-func (r *voteRegistry) retractVote(session *Session, ballot voteBallot, threshold voteThreshold) (Tally, bool) {
+func (r *voteRegistry) retractVote(session *Session, ballot voteBallot, threshold voteThreshold) (Progress, bool) {
 	entry := r.guildEntry(session.guildID)
 
 	entry.mu.Lock()
 	defer entry.mu.Unlock()
 
 	if entry.sessions[session.kind] != session {
-		return Tally{}, false
+		return Progress{}, false
 	}
 
 	if !session.withdrawVote(ballot) {
-		return Tally{}, false
+		return Progress{}, false
 	}
 
-	tally := session.tally(threshold)
-	tally.passed = false
-	tally.byAdderConsent = false
-	return tally, true
+	progress := session.progress(threshold)
+	progress.passed = false
+	progress.byAdderConsent = false
+	return progress, true
 }

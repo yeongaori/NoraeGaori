@@ -16,11 +16,11 @@ type voteBallot struct {
 }
 
 type voteThreshold struct {
-	quorum int
-	adders []string
+	required int
+	adders   []string
 }
 
-type Tally struct {
+type Progress struct {
 	current        int
 	required       int
 	adderVotes     int
@@ -45,7 +45,7 @@ type Session struct {
 	target         Target
 	startTime      time.Time
 	done           chan voteEndReason
-	onPassed       func(s *discordgo.Session, session *Session, tally Tally)
+	onPassed       func(s *discordgo.Session, session *Session, progress Progress)
 
 	votes      map[string]struct{}
 	adderVotes map[string]struct{}
@@ -105,17 +105,17 @@ func (vs *Session) withdrawVote(ballot voteBallot) bool {
 	return changed
 }
 
-func (vs *Session) tally(threshold voteThreshold) Tally {
+func (vs *Session) progress(threshold voteThreshold) Progress {
 	consented := everyAdderVoted(vs.adderVotes, threshold.adders)
 	current := len(vs.votes)
 
-	return Tally{
+	return Progress{
 		current:        current,
-		required:       threshold.quorum,
+		required:       threshold.required,
 		adderVotes:     vs.countAdderVotes(threshold.adders),
 		adderTotal:     len(threshold.adders),
-		passed:         current >= threshold.quorum || consented,
-		byAdderConsent: consented && current < threshold.quorum,
+		passed:         current >= threshold.required || consented,
+		byAdderConsent: consented && current < threshold.required,
 	}
 }
 

@@ -15,7 +15,7 @@ func TestPersistAndLoadRoundTrip(t *testing.T) {
 
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: "lib/a/yt-dlp", State: ytdlp.StateActive, Successes: 4})
 	versionmanager.HookState().ActiveVersion = "2026.07.04"
-	versionmanager.HookAddToCanaryRing("video1")
+	versionmanager.HookAddRecentCanaryID("video1")
 	checkedAt := time.Now().Truncate(time.Second)
 	versionmanager.SetLastGitHubCheck(checkedAt)
 
@@ -30,8 +30,8 @@ func TestPersistAndLoadRoundTrip(t *testing.T) {
 	if entry := reloaded.HookState().Versions["2026.07.04"]; entry == nil || entry.Successes != 4 {
 		t.Error("the version entry did not survive the round trip")
 	}
-	if len(reloaded.HookState().CanaryRing) != 1 {
-		t.Errorf("got %d canary entries, want 1", len(reloaded.HookState().CanaryRing))
+	if len(reloaded.HookState().RecentCanaryIDs) != 1 {
+		t.Errorf("got %d canary entries, want 1", len(reloaded.HookState().RecentCanaryIDs))
 	}
 	if !reloaded.GetLastGitHubCheck().Equal(checkedAt) {
 		t.Errorf("got check time %v, want %v", reloaded.GetLastGitHubCheck(), checkedAt)
@@ -56,8 +56,8 @@ func TestLoadNormalizesEmpty(t *testing.T) {
 	if versionmanager.HookState().Versions == nil {
 		t.Error("Versions was left nil, so registration would panic")
 	}
-	if versionmanager.HookState().CanaryRing == nil {
-		t.Error("CanaryRing was left nil")
+	if versionmanager.HookState().RecentCanaryIDs == nil {
+		t.Error("RecentCanaryIDs was left nil")
 	}
 }
 

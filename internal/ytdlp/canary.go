@@ -44,16 +44,16 @@ func isVideoID(candidate string) bool {
 	return true
 }
 
-func (versionmanager *VersionManager) addToCanaryRing(videoID string) {
+func (versionmanager *VersionManager) addRecentCanaryID(videoID string) {
 
-	for _, id := range versionmanager.state.CanaryRing {
+	for _, id := range versionmanager.state.RecentCanaryIDs {
 		if id == videoID {
 			return
 		}
 	}
-	versionmanager.state.CanaryRing = append(versionmanager.state.CanaryRing, videoID)
-	if len(versionmanager.state.CanaryRing) > canaryRingSize {
-		versionmanager.state.CanaryRing = versionmanager.state.CanaryRing[len(versionmanager.state.CanaryRing)-canaryRingSize:]
+	versionmanager.state.RecentCanaryIDs = append(versionmanager.state.RecentCanaryIDs, videoID)
+	if len(versionmanager.state.RecentCanaryIDs) > recentCanaryLimit {
+		versionmanager.state.RecentCanaryIDs = versionmanager.state.RecentCanaryIDs[len(versionmanager.state.RecentCanaryIDs)-recentCanaryLimit:]
 	}
 }
 
@@ -63,16 +63,16 @@ func (versionmanager *VersionManager) getCanaryIDs() []string {
 
 	ids := make([]string, 0, len(fixedCanaryIDs)+canaryTestCount)
 
-	if len(versionmanager.state.CanaryRing) > 0 {
-		ring := make([]string, len(versionmanager.state.CanaryRing))
-		copy(ring, versionmanager.state.CanaryRing)
-		rand.Shuffle(len(ring), func(i, j int) { ring[i], ring[j] = ring[j], ring[i] }) // #nosec G404
+	if len(versionmanager.state.RecentCanaryIDs) > 0 {
+		recentIDs := make([]string, len(versionmanager.state.RecentCanaryIDs))
+		copy(recentIDs, versionmanager.state.RecentCanaryIDs)
+		rand.Shuffle(len(recentIDs), func(i, j int) { recentIDs[i], recentIDs[j] = recentIDs[j], recentIDs[i] }) // #nosec G404
 
 		count := canaryTestCount
-		if count > len(ring) {
-			count = len(ring)
+		if count > len(recentIDs) {
+			count = len(recentIDs)
 		}
-		ids = append(ids, ring[:count]...)
+		ids = append(ids, recentIDs[:count]...)
 	}
 
 	return append(ids, fixedCanaryIDs...)
@@ -100,11 +100,11 @@ func (versionmanager *VersionManager) RunCanary(version string) (passed bool, ne
 	logger.Debugf("Running canary for %s with %d video(s)", version, len(ids))
 
 	var (
-		networkCount      int
-		inconclusiveCount int
-		hardFailCount     int
-		ringFailCount     int
-		lastFailure       string
+		networkCount          int
+		inconclusiveCount     int
+		hardFailCount         int
+		recentCanaryFailCount int
+		lastFailure           string
 	)
 
 	for _, id := range ids {
@@ -124,9 +124,9 @@ func (versionmanager *VersionManager) RunCanary(version string) (passed bool, ne
 			hardFailCount++
 			lastFailure = result.errMsg
 			if !isFixedCanaryID(id) {
-				ringFailCount++
-				if ringFailCount >= ringFailureQuorum {
-					logger.Debugf("Canary FAILED for %s: %d recently played videos failed: %s", version, ringFailCount, lastFailure)
+				recentCanaryFailCount++
+				if recentCanaryFailCount >= recentCanaryFailureLimit {
+					logger.Debugf("Canary FAILED for %s: %d recently played videos failed: %s", version, recentCanaryFailCount, lastFailure)
 					return false, false
 				}
 			}

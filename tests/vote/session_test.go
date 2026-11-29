@@ -47,7 +47,7 @@ func TestCastVoteAbsentAdders(t *testing.T) {
 	}
 
 	if len(*vs.HookVotes()) != 0 {
-		t.Errorf("the absent adder raised the quorum count to %d, want 0", len(*vs.HookVotes()))
+		t.Errorf("the absent adder raised the vote count to %d, want 0", len(*vs.HookVotes()))
 	}
 	if len(*vs.HookAdderVotes()) != 1 {
 		t.Errorf("counted %d adder votes, want 1", len(*vs.HookAdderVotes()))
@@ -84,72 +84,72 @@ func TestWithdrawVoteClearsBothSets(t *testing.T) {
 	}
 }
 
-func TestTallyPassesOnQuorum(t *testing.T) {
+func TestProgressPassesOnVotes(t *testing.T) {
 	vs := newTestVoteSession()
 	vs.HookCastVote(presentBallot("u1"))
 	vs.HookCastVote(presentBallot("u2"))
 
-	tally := vs.HookTally(*vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Quorum: 2}))
-	if !*tally.HookPassed() {
+	progress := vs.HookProgress(*vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 2}))
+	if !*progress.HookPassed() {
 		t.Error("two of two votes did not pass")
 	}
-	if *tally.HookByAdderConsent() {
-		t.Error("a quorum pass was attributed to adder consent")
+	if *progress.HookByAdderConsent() {
+		t.Error("a pass by votes was attributed to adder consent")
 	}
 }
 
-func TestTallyPassesOnConsent(t *testing.T) {
+func TestProgressPassesOnConsent(t *testing.T) {
 	vs := newTestVoteSession()
 	vs.HookCastVote(adderBallot("owner", true))
 
-	tally := vs.HookTally(*vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Quorum: 3, Adders: []string{"owner"}}))
+	progress := vs.HookProgress(*vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 3, Adders: []string{"owner"}}))
 
-	if !*tally.HookPassed() {
+	if !*progress.HookPassed() {
 		t.Error("the only requester agreeing did not pass the vote")
 	}
-	if !*tally.HookByAdderConsent() {
+	if !*progress.HookByAdderConsent() {
 		t.Error("the pass was not attributed to adder consent")
 	}
-	if *tally.HookAdderVotes() != 1 || *tally.HookAdderTotal() != 1 {
-		t.Errorf("adder counter = %d/%d, want 1/1", *tally.HookAdderVotes(), *tally.HookAdderTotal())
+	if *progress.HookAdderVotes() != 1 || *progress.HookAdderTotal() != 1 {
+		t.Errorf("adder counter = %d/%d, want 1/1", *progress.HookAdderVotes(), *progress.HookAdderTotal())
 	}
 }
 
-func TestTallyWaitsForEveryAdder(t *testing.T) {
+func TestProgressWaitsForEveryAdder(t *testing.T) {
 	vs := newTestVoteSession()
 	vs.HookCastVote(adderBallot("ownerA", true))
 
-	tally := vs.HookTally(*vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Quorum: 4, Adders: []string{"ownerA", "ownerB"}}))
+	progress := vs.HookProgress(*vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 4, Adders: []string{"ownerA", "ownerB"}}))
 
-	if *tally.HookPassed() {
+	if *progress.HookPassed() {
 		t.Error("the vote passed with only one of two requesters agreeing")
 	}
-	if *tally.HookAdderVotes() != 1 || *tally.HookAdderTotal() != 2 {
-		t.Errorf("adder counter = %d/%d, want 1/2", *tally.HookAdderVotes(), *tally.HookAdderTotal())
+	if *progress.HookAdderVotes() != 1 || *progress.HookAdderTotal() != 2 {
+		t.Errorf("adder counter = %d/%d, want 1/2", *progress.HookAdderVotes(), *progress.HookAdderTotal())
 	}
 }
 
-func TestTallyEmptyAdderSet(t *testing.T) {
+func TestProgressEmptyAdderSet(t *testing.T) {
 	vs := newTestVoteSession()
 	vs.HookCastVote(presentBallot("u1"))
 
-	tally := vs.HookTally(*vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Quorum: 3}))
+	progress := vs.HookProgress(*vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 3}))
 
-	if *tally.HookPassed() {
+	if *progress.HookPassed() {
 		t.Error("an empty adder set passed the vote vacuously")
 	}
 }
 
-func TestTallyCurrentAdders(t *testing.T) {
+func TestProgressCurrentAdders(t *testing.T) {
 	vs := newTestVoteSession()
 	vs.HookCastVote(adderBallot("formerOwner", true))
 
-	tally := vs.HookTally(*vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Quorum: 3, Adders: []string{"newOwner"}}))
+	progress := vs.HookProgress(*vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 3, Adders: []string{"newOwner"}}))
 
-	if *tally.HookAdderVotes() != 0 {
-		t.Errorf("adder votes = %d, want 0 for a requester no longer affected", *tally.HookAdderVotes())
+	if *progress.HookAdderVotes() != 0 {
+		t.Errorf("adder votes = %d, want 0 for a requester no longer affected", *progress.HookAdderVotes())
 	}
-	if *tally.HookPassed() {
+	if *progress.HookPassed() {
 		t.Error("a stale adder vote passed the vote")
 	}
 }

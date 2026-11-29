@@ -37,7 +37,7 @@ type Request struct {
 	VoiceChannelID string
 	RequiredVotes  int
 	Target         Target
-	OnPassed       func(s *discordgo.Session, session *Session, tally Tally)
+	OnPassed       func(s *discordgo.Session, session *Session, progress Progress)
 }
 
 func Start(s *discordgo.Session, i *discordgo.InteractionCreate, request *Request) error {
@@ -58,8 +58,8 @@ func Start(s *discordgo.Session, i *discordgo.InteractionCreate, request *Reques
 		return nil
 	}
 
-	tally := session.tally(voteThreshold{quorum: request.RequiredVotes, adders: adders})
-	_ = discord.UpdateResponseEmbed(s, i, voteProgressEmbed(i.GuildID, request.Title, request.Description, request.Emoji, session.startTime, tally))
+	progress := session.progress(voteThreshold{required: request.RequiredVotes, adders: adders})
+	_ = discord.UpdateResponseEmbed(s, i, voteProgressEmbed(i.GuildID, request.Title, request.Description, request.Emoji, session.startTime, progress))
 
 	msg, err := discord.GetResponseMessage(s, i)
 	if err != nil || msg == nil {
@@ -79,8 +79,8 @@ func Start(s *discordgo.Session, i *discordgo.InteractionCreate, request *Reques
 	recovery.Go("vote outcome", func() {
 		awaitVoteOutcome(s, session)
 	})
-	if tally.passed {
-		passVote(s, session, tally)
+	if progress.passed {
+		passVote(s, session, progress)
 	}
 	return nil
 }

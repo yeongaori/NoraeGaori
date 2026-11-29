@@ -72,7 +72,7 @@ func seededRemoveVote(t *testing.T) (int, func() []int) {
 			results = append(results, removed)
 			return messages.CreateSuccessEmbed("removed", strconv.Itoa(removed))
 		}
-		queuecommand.HookApplyRemoveVote(commandtest.GuildID, []int{target}, result)(fixture.Session, &vote.Session{}, vote.Tally{})
+		queuecommand.HookApplyRemoveVote(commandtest.GuildID, []int{target}, result)(fixture.Session, &vote.Session{}, vote.Progress{})
 		return results
 	}
 }

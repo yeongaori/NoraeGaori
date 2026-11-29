@@ -55,8 +55,8 @@ func stopImmediately(s *discordgo.Session, i *discordgo.InteractionCreate) error
 	return nil
 }
 
-func applyStopVote(guildID string) func(*discordgo.Session, *vote.Session, vote.Tally) {
-	return func(s *discordgo.Session, session *vote.Session, tally vote.Tally) {
+func applyStopVote(guildID string) func(*discordgo.Session, *vote.Session, vote.Progress) {
+	return func(s *discordgo.Session, session *vote.Session, progress vote.Progress) {
 		vote.CancelSuperseded(guildID, vote.KindStop, false)
 
 		if err := player.Stop(guildID); err != nil {
@@ -64,6 +64,6 @@ func applyStopVote(guildID string) func(*discordgo.Session, *vote.Session, vote.
 			return
 		}
 
-		vote.RenderResult(s, session, messages.CreateSuccessEmbed(messages.T(guildID).Music.StopSuccessTitle, messages.T(guildID).Music.StopSuccessDesc), &tally)
+		vote.RenderResult(s, session, messages.CreateSuccessEmbed(messages.T(guildID).Music.StopSuccessTitle, messages.T(guildID).Music.StopSuccessDesc), &progress)
 	}
 }

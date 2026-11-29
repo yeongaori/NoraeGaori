@@ -12,8 +12,8 @@ import (
 	"noraegaori/tests/testutil/discordtest"
 )
 
-func TestVoteProgressEmbedQuorum(t *testing.T) {
-	embed := vote.HookVoteProgressEmbed("g1", "Skip", "", "⏭", time.Now(), *vote.HookCreateTally(vote.HookTallyFields{Current: 2, Required: 3}))
+func TestVoteProgressEmbedCount(t *testing.T) {
+	embed := vote.HookVoteProgressEmbed("g1", "Skip", "", "⏭", time.Now(), *vote.HookCreateProgress(vote.HookProgressFields{Current: 2, Required: 3}))
 
 	if len(embed.Fields) != 1 {
 		t.Fatalf("got %d fields, want one vote counter", len(embed.Fields))
@@ -27,21 +27,21 @@ func TestVoteProgressEmbedQuorum(t *testing.T) {
 }
 
 func TestVoteProgressEmbedClamps(t *testing.T) {
-	embed := vote.HookVoteProgressEmbed("g1", "Skip", "", "⏭", time.Now().Add(-2**vote.HookVoteExpirationTime), *vote.HookCreateTally(vote.HookTallyFields{Current: 1, Required: 2}))
+	embed := vote.HookVoteProgressEmbed("g1", "Skip", "", "⏭", time.Now().Add(-2**vote.HookVoteExpirationTime), *vote.HookCreateProgress(vote.HookProgressFields{Current: 1, Required: 2}))
 
 	if !strings.HasSuffix(embed.Footer.Text, "expires in 0s") {
 		t.Errorf("footer = %q, want the remaining seconds clamped at zero", embed.Footer.Text)
 	}
 }
 
-func TestRenderVoteResultTally(t *testing.T) {
+func TestRenderVoteResultProgress(t *testing.T) {
 	stubs := stubVoteEffects(t)
 
 	session := vote.HookNewVoteSession("g1", vote.KindStop, "Stop", "⏹", "voice1", 5)
 	*session.HookMessageID() = "msg1"
 	*session.HookChannelID() = "chan1"
 
-	vote.RenderResult(&discordgo.Session{}, session, messages.CreateSuccessEmbed("Stopped", "done"), vote.HookCreateTally(vote.HookTallyFields{Current: 2, Required: 2, Passed: true}))
+	vote.RenderResult(&discordgo.Session{}, session, messages.CreateSuccessEmbed("Stopped", "done"), vote.HookCreateProgress(vote.HookProgressFields{Current: 2, Required: 2, Passed: true}))
 
 	edits := stubs.snapshotEdits()
 	if len(edits) != 1 {
@@ -93,12 +93,12 @@ func TestEditVoteMessageUnposted(t *testing.T) {
 }
 
 func TestVoteProgressEmbedAgreement(t *testing.T) {
-	without := vote.HookVoteProgressEmbed("g1", "Remove", "Remove it?", "❌", time.Now(), *vote.HookCreateTally(vote.HookTallyFields{Current: 1, Required: 3}))
+	without := vote.HookVoteProgressEmbed("g1", "Remove", "Remove it?", "❌", time.Now(), *vote.HookCreateProgress(vote.HookProgressFields{Current: 1, Required: 3}))
 	if len(without.Fields) != 1 {
 		t.Errorf("got %d fields with no requesters, want only the vote counter", len(without.Fields))
 	}
 
-	with := vote.HookVoteProgressEmbed("g1", "Remove", "Remove it?", "❌", time.Now(), *vote.HookCreateTally(vote.HookTallyFields{Current: 1, Required: 3, AdderVotes: 1, AdderTotal: 2}))
+	with := vote.HookVoteProgressEmbed("g1", "Remove", "Remove it?", "❌", time.Now(), *vote.HookCreateProgress(vote.HookProgressFields{Current: 1, Required: 3, AdderVotes: 1, AdderTotal: 2}))
 	if len(with.Fields) != 2 {
 		t.Fatalf("got %d fields, want the vote counter and the requester counter", len(with.Fields))
 	}
@@ -118,7 +118,7 @@ func TestRenderVoteResultConsent(t *testing.T) {
 	*session.HookChannelID() = "chan1"
 
 	vote.RenderResult(&discordgo.Session{}, session, messages.CreateSuccessEmbed("Removed", "done"),
-		vote.HookCreateTally(vote.HookTallyFields{Current: 1, Required: 3, AdderVotes: 1, AdderTotal: 1, Passed: true, ByAdderConsent: true}))
+		vote.HookCreateProgress(vote.HookProgressFields{Current: 1, Required: 3, AdderVotes: 1, AdderTotal: 1, Passed: true, ByAdderConsent: true}))
 
 	edits := stubs.snapshotEdits()
 	if len(edits) != 1 {

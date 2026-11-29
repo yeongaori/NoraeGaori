@@ -18,8 +18,8 @@ func createVersionManager(t *testing.T) *ytdlp.VersionManager {
 
 	return ytdlp.HookCreateVersionManager(&ytdlp.HookVersionManagerFields{
 		State: ytdlp.HookPersistedState{
-			Versions:   make(map[string]*ytdlp.VersionEntry),
-			CanaryRing: []string{},
+			Versions:        make(map[string]*ytdlp.VersionEntry),
+			RecentCanaryIDs: []string{},
 		},
 	})
 }
@@ -342,7 +342,7 @@ func TestSaveSuccessCanaryVideos(t *testing.T) {
 	versionmanager.SaveSuccess("2026.07.04", "video1")
 	versionmanager.SaveSuccess("2026.07.04", "video1")
 
-	if got := len(versionmanager.HookState().CanaryRing); got != 1 {
+	if got := len(versionmanager.HookState().RecentCanaryIDs); got != 1 {
 		t.Errorf("got %d canary entries, want 1 after a duplicate", got)
 	}
 	if versionmanager.HookState().Versions["2026.07.04"].Successes != 2 {

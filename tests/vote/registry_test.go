@@ -130,24 +130,24 @@ func TestCancelEndsNamedKindsOnly(t *testing.T) {
 	}
 }
 
-func TestRecordVoteReportsQuorum(t *testing.T) {
+func TestRecordVoteReportsPass(t *testing.T) {
 	registry := vote.HookNewVoteRegistry()
 
 	session := createRegistrySession("g1", vote.KindSkip)
 	registry.HookClaim(session)
 
-	tally, counted := registry.HookRecordVote(session, presentBallot("u1"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Quorum: 2}))
-	if !counted || *tally.HookCurrent() != 1 || *tally.HookRequired() != 2 || *tally.HookPassed() {
-		t.Errorf("first vote = %+v counted=%v, want current 1 of 2 and not passed", tally, counted)
+	progress, counted := registry.HookRecordVote(session, presentBallot("u1"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 2}))
+	if !counted || *progress.HookCurrent() != 1 || *progress.HookRequired() != 2 || *progress.HookPassed() {
+		t.Errorf("first vote = %+v counted=%v, want current 1 of 2 and not passed", progress, counted)
 	}
 
-	if _, counted = registry.HookRecordVote(session, presentBallot("u1"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Quorum: 2})); counted {
+	if _, counted = registry.HookRecordVote(session, presentBallot("u1"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 2})); counted {
 		t.Error("a repeated vote from the same user was counted")
 	}
 
-	tally, counted = registry.HookRecordVote(session, presentBallot("u2"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Quorum: 2}))
-	if !counted || !*tally.HookPassed() {
-		t.Errorf("second voter = %+v counted=%v, want passed", tally, counted)
+	progress, counted = registry.HookRecordVote(session, presentBallot("u2"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 2}))
+	if !counted || !*progress.HookPassed() {
+		t.Errorf("second voter = %+v counted=%v, want passed", progress, counted)
 	}
 }
 
@@ -158,10 +158,10 @@ func TestEvictedSessionRejectsVotes(t *testing.T) {
 	registry.HookClaim(session)
 	registry.HookResolve(session)
 
-	if _, counted := registry.HookRecordVote(session, presentBallot("u1"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Quorum: 2})); counted {
+	if _, counted := registry.HookRecordVote(session, presentBallot("u1"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 2})); counted {
 		t.Error("a vote on a resolved session was counted")
 	}
-	if _, withdrawn := registry.HookRetractVote(session, *vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: "u1"}), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Quorum: 2})); withdrawn {
+	if _, withdrawn := registry.HookRetractVote(session, *vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: "u1"}), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 2})); withdrawn {
 		t.Error("a withdrawal on a resolved session was counted")
 	}
 }
@@ -171,21 +171,21 @@ func TestRetractVoteDecrements(t *testing.T) {
 
 	session := createRegistrySession("g1", vote.KindSkip)
 	registry.HookClaim(session)
-	registry.HookRecordVote(session, presentBallot("u1"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Quorum: 3}))
-	registry.HookRecordVote(session, presentBallot("u2"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Quorum: 3}))
+	registry.HookRecordVote(session, presentBallot("u1"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 3}))
+	registry.HookRecordVote(session, presentBallot("u2"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 3}))
 
-	tally, withdrawn := registry.HookRetractVote(session, *vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: "u2"}), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Quorum: 3}))
-	if !withdrawn || *tally.HookCurrent() != 1 {
-		t.Errorf("retract = %+v withdrawn=%v, want current 1", tally, withdrawn)
+	progress, withdrawn := registry.HookRetractVote(session, *vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: "u2"}), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 3}))
+	if !withdrawn || *progress.HookCurrent() != 1 {
+		t.Errorf("retract = %+v withdrawn=%v, want current 1", progress, withdrawn)
 	}
 
-	if _, withdrawn = registry.HookRetractVote(session, *vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: "u3"}), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Quorum: 3})); withdrawn {
+	if _, withdrawn = registry.HookRetractVote(session, *vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: "u3"}), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 3})); withdrawn {
 		t.Error("a withdrawal from a non-voter was counted")
 	}
-	registry.HookRecordVote(session, presentBallot("u2"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Quorum: 1}))
-	tally, withdrawn = registry.HookRetractVote(session, *vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: "u2"}), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Quorum: 1, Adders: []string{"u1"}}))
-	if !withdrawn || *tally.HookCurrent() != 1 || *tally.HookPassed() || *tally.HookByAdderConsent() {
-		t.Errorf("retract = %+v, want a withdrawal never to pass the vote even when the rest still meet the quorum", tally)
+	registry.HookRecordVote(session, presentBallot("u2"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 1}))
+	progress, withdrawn = registry.HookRetractVote(session, *vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: "u2"}), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 1, Adders: []string{"u1"}}))
+	if !withdrawn || *progress.HookCurrent() != 1 || *progress.HookPassed() || *progress.HookByAdderConsent() {
+		t.Errorf("retract = %+v, want a withdrawal never to pass the vote even when the rest still meet the requirement", progress)
 	}
 }
 

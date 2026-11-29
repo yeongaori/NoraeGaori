@@ -99,8 +99,8 @@ func removableSongs(guildID string, songIDs []int) ([]*queue.Song, error) {
 	return removableFrom(q, songIDs), nil
 }
 
-func applyRemoveVote(guildID string, songIDs []int, result func(removed int) *discordgo.MessageEmbed) func(*discordgo.Session, *vote.Session, vote.Tally) {
-	return func(s *discordgo.Session, session *vote.Session, tally vote.Tally) {
+func applyRemoveVote(guildID string, songIDs []int, result func(removed int) *discordgo.MessageEmbed) func(*discordgo.Session, *vote.Session, vote.Progress) {
+	return func(s *discordgo.Session, session *vote.Session, progress vote.Progress) {
 		songs, err := removableSongs(guildID, songIDs)
 		if err != nil {
 			vote.RenderFailure(s, session, messages.T(guildID).Titles.Error, fmt.Sprintf(messages.T(guildID).Queue.RemoveFailed, err))
@@ -117,7 +117,7 @@ func applyRemoveVote(guildID string, songIDs []int, result func(removed int) *di
 			return
 		}
 
-		vote.RenderResult(s, session, result(len(songs)), &tally)
+		vote.RenderResult(s, session, result(len(songs)), &progress)
 	}
 }
 

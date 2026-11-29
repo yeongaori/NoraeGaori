@@ -24,15 +24,15 @@ const (
 	StateProvisional VersionState = "provisional"
 	StateBlacklisted VersionState = "blacklisted"
 
-	rollbackThreshold   = 3
-	rollbackWindow      = 30 * time.Minute
-	stableSuccessCount  = 10
-	stalePendingTimeout = 48 * time.Hour
-	canaryRingSize      = 10
-	canaryTestCount     = 3
-	ringFailureQuorum   = 2
-	videoIDLength       = 11
-	versionDataFile     = "data/ytdlp_versions.json"
+	rollbackThreshold        = 3
+	rollbackWindow           = 30 * time.Minute
+	stableSuccessCount       = 10
+	stalePendingTimeout      = 48 * time.Hour
+	recentCanaryLimit        = 10
+	canaryTestCount          = 3
+	recentCanaryFailureLimit = 2
+	videoIDLength            = 11
+	versionDataFile          = "data/ytdlp_versions.json"
 )
 
 type ErrorRecord struct {
@@ -54,7 +54,7 @@ type persistedState struct {
 	ActiveVersion   string                   `json:"active_version"`
 	LastGitHubCheck time.Time                `json:"last_github_check"`
 	Versions        map[string]*VersionEntry `json:"versions"`
-	CanaryRing      []string                 `json:"canary_ring"`
+	RecentCanaryIDs []string                 `json:"canary_ring"`
 }
 
 type VersionManager struct {
@@ -67,8 +67,8 @@ var versionMgr *VersionManager
 func InitVersionManager() error {
 	versionmanager := &VersionManager{
 		state: persistedState{
-			Versions:   make(map[string]*VersionEntry),
-			CanaryRing: []string{},
+			Versions:        make(map[string]*VersionEntry),
+			RecentCanaryIDs: []string{},
 		},
 	}
 
@@ -98,8 +98,8 @@ func (versionmanager *VersionManager) load() error {
 	if state.Versions == nil {
 		state.Versions = make(map[string]*VersionEntry)
 	}
-	if state.CanaryRing == nil {
-		state.CanaryRing = []string{}
+	if state.RecentCanaryIDs == nil {
+		state.RecentCanaryIDs = []string{}
 	}
 
 	versionmanager.state = state
@@ -283,7 +283,7 @@ func (versionmanager *VersionManager) SaveSuccess(version, videoID string) {
 	entry.LastSuccess = time.Now()
 
 	if videoID != "" {
-		versionmanager.addToCanaryRing(videoID)
+		versionmanager.addRecentCanaryID(videoID)
 	}
 
 	if entry.State == StateProvisional && version == versionmanager.state.ActiveVersion && entry.Successes >= stableSuccessCount {

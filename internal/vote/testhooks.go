@@ -16,7 +16,7 @@ type HookVoteBallot = voteBallot
 type HookVoteEndReason = voteEndReason
 type HookVoteThreshold = voteThreshold
 
-type HookTallyFields struct {
+type HookProgressFields struct {
 	Current        int
 	Required       int
 	AdderVotes     int
@@ -32,8 +32,8 @@ type HookVoteBallotFields struct {
 }
 
 type HookVoteThresholdFields struct {
-	Quorum int
-	Adders []string
+	Required int
+	Adders   []string
 }
 
 var HookActiveVotes = &activeVotes
@@ -56,8 +56,8 @@ var HookVoteForReaction = voteForReaction
 var HookVoteMessageURL = voteMessageURL
 var HookVoteProgressEmbed = voteProgressEmbed
 
-func HookCreateTally(fields HookTallyFields) *Tally {
-	return &Tally{
+func HookCreateProgress(fields HookProgressFields) *Progress {
+	return &Progress{
 		current:        fields.Current,
 		required:       fields.Required,
 		adderVotes:     fields.AdderVotes,
@@ -72,7 +72,7 @@ func HookCreateVoteBallot(fields HookVoteBallotFields) *voteBallot {
 }
 
 func HookCreateVoteThreshold(fields HookVoteThresholdFields) *voteThreshold {
-	return &voteThreshold{quorum: fields.Quorum, adders: fields.Adders}
+	return &voteThreshold{required: fields.Required, adders: fields.Adders}
 }
 
 func (vs *Session) HookAdderVotes() *map[string]struct{} {
@@ -95,7 +95,7 @@ func (vs *Session) HookMessageID() *string {
 	return &vs.messageID
 }
 
-func (vs *Session) HookOnPassed() *func(s *discordgo.Session, session *Session, tally Tally) {
+func (vs *Session) HookOnPassed() *func(s *discordgo.Session, session *Session, progress Progress) {
 	return &vs.onPassed
 }
 
@@ -115,35 +115,35 @@ func (vs *Session) HookEndWith(reason voteEndReason) {
 	vs.endWith(reason)
 }
 
-func (vs *Session) HookTally(threshold voteThreshold) Tally {
-	return vs.tally(threshold)
+func (vs *Session) HookProgress(threshold voteThreshold) Progress {
+	return vs.progress(threshold)
 }
 
 func (vs *Session) HookWithdrawVote(ballot voteBallot) bool {
 	return vs.withdrawVote(ballot)
 }
 
-func (t *Tally) HookAdderTotal() *int {
+func (t *Progress) HookAdderTotal() *int {
 	return &t.adderTotal
 }
 
-func (t *Tally) HookAdderVotes() *int {
+func (t *Progress) HookAdderVotes() *int {
 	return &t.adderVotes
 }
 
-func (t *Tally) HookByAdderConsent() *bool {
+func (t *Progress) HookByAdderConsent() *bool {
 	return &t.byAdderConsent
 }
 
-func (t *Tally) HookCurrent() *int {
+func (t *Progress) HookCurrent() *int {
 	return &t.current
 }
 
-func (t *Tally) HookPassed() *bool {
+func (t *Progress) HookPassed() *bool {
 	return &t.passed
 }
 
-func (t *Tally) HookRequired() *int {
+func (t *Progress) HookRequired() *int {
 	return &t.required
 }
 
@@ -163,8 +163,8 @@ func (v *voteSnapshot) HookMessageID() *string {
 	return &v.messageID
 }
 
-func (v *voteThreshold) HookQuorum() *int {
-	return &v.quorum
+func (v *voteThreshold) HookRequired() *int {
+	return &v.required
 }
 
 func (r *voteRegistry) HookAttachMessage(session *Session, messageID string, channelID string) bool {
@@ -179,7 +179,7 @@ func (r *voteRegistry) HookClaim(session *Session) (voteSnapshot, bool) {
 	return r.claim(session)
 }
 
-func (r *voteRegistry) HookRecordVote(session *Session, ballot voteBallot, threshold voteThreshold) (Tally, bool) {
+func (r *voteRegistry) HookRecordVote(session *Session, ballot voteBallot, threshold voteThreshold) (Progress, bool) {
 	return r.recordVote(session, ballot, threshold)
 }
 
@@ -191,7 +191,7 @@ func (r *voteRegistry) HookResolve(session *Session) bool {
 	return r.resolve(session)
 }
 
-func (r *voteRegistry) HookRetractVote(session *Session, ballot voteBallot, threshold voteThreshold) (Tally, bool) {
+func (r *voteRegistry) HookRetractVote(session *Session, ballot voteBallot, threshold voteThreshold) (Progress, bool) {
 	return r.retractVote(session, ballot, threshold)
 }
 

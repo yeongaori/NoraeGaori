@@ -58,15 +58,15 @@ func skipCurrentSong(s *discordgo.Session, guildID string, skipped *queue.Song) 
 	return skipResultEmbed(guildID, skipped, queueEnded, isStayingAfterSkip(guildID, queueEnded)), queueEnded, nil
 }
 
-func applySkipVote(guildID string, skipped *queue.Song) func(*discordgo.Session, *vote.Session, vote.Tally) {
-	return func(s *discordgo.Session, session *vote.Session, tally vote.Tally) {
+func applySkipVote(guildID string, skipped *queue.Song) func(*discordgo.Session, *vote.Session, vote.Progress) {
+	return func(s *discordgo.Session, session *vote.Session, progress vote.Progress) {
 		embed, queueEnded, skipErr := skipCurrentSong(s, guildID, skipped)
 		if skipErr != nil {
 			vote.RenderFailure(s, session, messages.T(guildID).Music.SkipFailedTitle, fmt.Sprintf(messages.T(guildID).Music.SkipFailedDesc, skipErr))
 			return
 		}
 
-		vote.RenderResult(s, session, embed, &tally)
+		vote.RenderResult(s, session, embed, &progress)
 
 		if queueEnded {
 			stopAfterEmptyQueue(guildID)

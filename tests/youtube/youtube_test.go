@@ -44,7 +44,7 @@ func useVersionManager(t *testing.T) {
 	versionmanager.SetActiveVersion("2026.08.19")
 }
 
-func readCanaryRing(t *testing.T) []string {
+func readRecentCanaryIDs(t *testing.T) []string {
 	t.Helper()
 
 	data, err := os.ReadFile(filepath.Join("data", "ytdlp_versions.json"))
@@ -53,12 +53,12 @@ func readCanaryRing(t *testing.T) []string {
 	}
 
 	var state struct {
-		CanaryRing []string `json:"canary_ring"`
+		RecentCanaryIDs []string `json:"canary_ring"`
 	}
 	if err := json.Unmarshal(data, &state); err != nil {
 		t.Fatalf("the persisted state is not valid JSON: %v", err)
 	}
-	return state.CanaryRing
+	return state.RecentCanaryIDs
 }
 
 func TestSaveVersionResultBareIDs(t *testing.T) {
@@ -66,12 +66,12 @@ func TestSaveVersionResultBareIDs(t *testing.T) {
 
 	youtube.HookSaveVersionResult("https://music.youtube.com/watch?v=SGmfjVIGUcY", nil)
 
-	ring := readCanaryRing(t)
-	if len(ring) != 1 {
-		t.Fatalf("got canary ring %v, want exactly one entry", ring)
+	recentIDs := readRecentCanaryIDs(t)
+	if len(recentIDs) != 1 {
+		t.Fatalf("got recent canary IDs %v, want exactly one entry", recentIDs)
 	}
-	if ring[0] != "SGmfjVIGUcY" {
-		t.Errorf("got %q, want the bare video ID: a full URL here is pasted into the canary watch template", ring[0])
+	if recentIDs[0] != "SGmfjVIGUcY" {
+		t.Errorf("got %q, want the bare video ID: a full URL here is pasted into the canary watch template", recentIDs[0])
 	}
 }
 
@@ -80,8 +80,8 @@ func TestSaveVersionResultNoVideoID(t *testing.T) {
 
 	youtube.HookSaveVersionResult("https://www.youtube.com/playlist?list=PLabc", nil)
 
-	if ring := readCanaryRing(t); len(ring) != 0 {
-		t.Errorf("got canary ring %v, want it left empty when no video ID can be read", ring)
+	if recentIDs := readRecentCanaryIDs(t); len(recentIDs) != 0 {
+		t.Errorf("got recent canary IDs %v, want them left empty when no video ID can be read", recentIDs)
 	}
 }
 
