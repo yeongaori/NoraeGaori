@@ -40,4 +40,4 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 )
 
-replace github.com/bwmarrin/discordgo => github.com/yeongaori/discordgo-fork v0.0.0-20261124185113-2a69943cba50
+replace github.com/bwmarrin/discordgo => github.com/yeongaori/discordgo-fork v0.0.0-20261129163817-f22ebcb16bfa
