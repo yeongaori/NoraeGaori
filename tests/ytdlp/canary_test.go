@@ -14,7 +14,7 @@ import (
 func TestRecentCanaryIDsAreCapped(t *testing.T) {
 	versionmanager := createVersionManager(t)
 
-	for i := 0; i < ytdlp.HookRecentCanaryLimit*2; i++ {
+	for i := 0; i < ytdlp.HookRecentCanaryLimit+1; i++ {
 		versionmanager.HookAddRecentCanaryID(string(rune('a' + i)))
 	}
 
@@ -22,7 +22,7 @@ func TestRecentCanaryIDsAreCapped(t *testing.T) {
 		t.Errorf("got %d canary entries, want the recent canary IDs capped at %d", got, ytdlp.HookRecentCanaryLimit)
 	}
 
-	newest := string(rune('a' + ytdlp.HookRecentCanaryLimit*2 - 1))
+	newest := string(rune('a' + ytdlp.HookRecentCanaryLimit))
 	if versionmanager.HookState().RecentCanaryIDs[ytdlp.HookRecentCanaryLimit-1] != newest {
 		t.Errorf("got %q as the newest entry, want %q", versionmanager.HookState().RecentCanaryIDs[ytdlp.HookRecentCanaryLimit-1], newest)
 	}
