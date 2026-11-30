@@ -282,6 +282,54 @@ func RemoveFirstSong(guildID string) error {
 	return nil
 }
 
+func RepeatFirstSong(guildID string, mode int) error {
+	release := guild.AcquireLock(guildID)
+	defer release()
+
+	tx, err := database.DB.Begin()
+	if err != nil {
+		return fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	var songID int
+	err = tx.QueryRow(
+		`SELECT id FROM songs WHERE guild_id = ? ORDER BY queue_position ASC LIMIT 1`,
+		guildID,
+	).Scan(&songID)
+
+	if err == sql.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("failed to get first song: %w", err)
+	}
+
+	if mode == RepeatAll {
+		_, err = tx.Exec(
+			`UPDATE songs SET queue_position = CASE
+				WHEN id = ? THEN (SELECT COUNT(*) FROM songs WHERE guild_id = ?) - 1
+				ELSE queue_position - 1 END
+			 WHERE guild_id = ?`,
+			songID, guildID, guildID,
+		)
+		if err != nil {
+			return fmt.Errorf("failed to update positions: %w", err)
+		}
+	}
+
+	if _, err = tx.Exec(`UPDATE songs SET seek_time = 0 WHERE id = ?`, songID); err != nil {
+		return fmt.Errorf("failed to update seek time: %w", err)
+	}
+
+	if err = tx.Commit(); err != nil {
+		return fmt.Errorf("failed to commit transaction: %w", err)
+	}
+
+	InvalidateCache(guildID)
+	return nil
+}
+
 func RemoveSong(guildID string, position int) error {
 	release := guild.AcquireLock(guildID)
 	defer release()

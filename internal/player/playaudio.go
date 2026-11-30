@@ -54,29 +54,8 @@ func advanceForAutoMix(player *GuildPlayer, song *queue.Song, crossfade *crossfa
 	song.SetState(queue.SongStateCompleted)
 	clearRetryCount(guildID, song.URL)
 
-	q, err := queue.GetQueue(guildID, false)
-	if err != nil {
-		crossfade.scope.Errorf("Failed to load queue for advancement: %v", err)
-	}
-
-	repeatMode := queue.RepeatOff
-	if q != nil {
-		repeatMode = q.RepeatMode
-	}
-	var repeatSong *queue.Song
-	if repeatMode != queue.RepeatOff && !song.IsLive {
-		repeatSong = repeatCopyOf(song)
-	}
-
-	if err = queue.RemoveFirstSong(guildID); err != nil {
-		crossfade.scope.Errorf("Failed to remove finished song: %v", err)
+	if err := advanceAfterSong(guildID, song); err != nil {
 		return
-	}
-
-	if repeatSong != nil {
-		if err = queue.AddSong(guildID, repeatSong, -1); err != nil {
-			crossfade.scope.Errorf("Failed to re-add song for queue repeat: %v", err)
-		}
 	}
 
 	player.mu.Lock()
@@ -86,7 +65,7 @@ func advanceForAutoMix(player *GuildPlayer, song *queue.Song, crossfade *crossfa
 
 	callOnSongStart(guildID)
 
-	q, err = queue.GetQueue(guildID, true)
+	q, err := queue.GetQueue(guildID, true)
 	if err != nil || q == nil || len(q.Songs) == 0 {
 		return
 	}

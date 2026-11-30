@@ -62,6 +62,7 @@ var HookAnalysisMaxBytes = analysisReadBytes(analysisHeadSecs)
 type HookBackfillItem = backfillItem
 
 var HookAcquireFFmpeg = &acquireFFmpeg
+var HookAdvanceAfterSong = advanceAfterSong
 var HookAnalysisBackfillGap = &analysisBackfillGap
 var HookAnalysisFailed = analysisFailed
 var HookAnalyzeSegment = &analyzeSegment

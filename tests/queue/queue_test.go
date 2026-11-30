@@ -151,6 +151,20 @@ func queueTitles(t *testing.T, guildID string) []string {
 	return titles
 }
 
+func queueSongIDs(t *testing.T, guildID string) []int {
+	t.Helper()
+
+	q, err := queue.GetQueue(guildID, true)
+	if err != nil {
+		t.Fatalf("GetQueue: %v", err)
+	}
+	ids := make([]int, 0, len(q.Songs))
+	for _, song := range q.Songs {
+		ids = append(ids, song.ID)
+	}
+	return ids
+}
+
 func TestSwapSongsByIDs(t *testing.T) {
 	titles := []string{"Song 1", "Song 2", "Song 3", "Song 4"}
 	cases := []struct {
@@ -406,5 +420,51 @@ func TestUpdateVoiceChannel(t *testing.T) {
 	q, _ := queue.GetQueue(guildID, false)
 	if q.VoiceChannelID != channelID {
 		t.Errorf("Expected voice channel %s, got %s", channelID, q.VoiceChannelID)
+	}
+}
+
+func TestRepeatFirstSong(t *testing.T) {
+	cases := []struct {
+		name    string
+		songs   int
+		mode    int
+		wantIDs func(ids []int) []int
+	}{
+		{"all moves the song to the end", 3, queue.RepeatAll, func(ids []int) []int { return []int{ids[1], ids[2], ids[0]} }},
+		{"single keeps the song first", 3, queue.RepeatSingle, func(ids []int) []int { return ids }},
+		{"an empty queue", 0, queue.RepeatAll, func(ids []int) []int { return ids }},
+	}
+
+	for i := range cases {
+		testCase := &cases[i]
+		t.Run(testCase.name, func(t *testing.T) {
+			queuetest.Seed(t, "guild1", queuetest.SongsBy("user1", testCase.songs)...)
+			ids := queueSongIDs(t, "guild1")
+			if len(ids) > 0 {
+				if err := queue.UpdateSongSeekTime("guild1", ids[0], 30000); err != nil {
+					t.Fatalf("Unexpected error: %v", err)
+				}
+			}
+
+			if err := queue.RepeatFirstSong("guild1", testCase.mode); err != nil {
+				t.Fatalf("Unexpected error: %v", err)
+			}
+
+			repeated, err := queue.GetQueue("guild1", true)
+			if err != nil || repeated == nil {
+				t.Fatalf("Unexpected error: %v", err)
+			}
+			for position, song := range repeated.Songs {
+				if song.Position != position {
+					t.Errorf("position corruption at %d: %d", position, song.Position)
+				}
+				if song.ID == ids[0] && song.SeekTime != 0 {
+					t.Errorf("seek time = %d, want 0", song.SeekTime)
+				}
+			}
+			if got, want := queueSongIDs(t, "guild1"), testCase.wantIDs(ids); !slices.Equal(got, want) {
+				t.Errorf("song IDs = %v, want %v", got, want)
+			}
+		})
 	}
 }

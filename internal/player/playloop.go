@@ -177,21 +177,7 @@ func announceOnFirstFrame(session *discordgo.Session, player *GuildPlayer, song 
 	}
 }
 
-func repeatCopyOf(song *queue.Song) *queue.Song {
-	return &queue.Song{
-		URL:              song.URL,
-		Title:            song.Title,
-		Duration:         song.Duration,
-		Thumbnail:        song.Thumbnail,
-		Uploader:         song.Uploader,
-		RequestedByID:    song.RequestedByID,
-		RequestedByTag:   song.RequestedByTag,
-		IsLive:           song.IsLive,
-		AutoMixOverrides: song.AutoMixOverrides,
-	}
-}
-
-func advanceAfterSong(guildID string, song *queue.Song) {
+func advanceAfterSong(guildID string, song *queue.Song) error {
 	finalQueue, err := queue.GetQueue(guildID, false)
 	if err != nil {
 		logger.Errorf("Failed to reload queue for repeat check: %v", err)
@@ -202,20 +188,13 @@ func advanceAfterSong(guildID string, song *queue.Song) {
 		repeatMode = finalQueue.RepeatMode
 	}
 
-	shouldRepeat := repeatMode != queue.RepeatOff && !song.IsLive
-	var repeatSong *queue.Song
-	if shouldRepeat {
-		repeatSong = repeatCopyOf(song)
-	} else {
+	if repeatMode == queue.RepeatOff || song.IsLive {
 		logger.Debugf("Repeat check: queue=%v, repeatMode=%d, song.IsLive=%v", finalQueue != nil, repeatMode, song.IsLive)
-	}
-
-	if err := queue.RemoveFirstSong(guildID); err != nil {
-		logger.Errorf("Failed to remove finished song: %v", err)
-	}
-
-	if !shouldRepeat {
-		return
+		if err := queue.RemoveFirstSong(guildID); err != nil {
+			logger.Errorf("Failed to remove finished song: %v", err)
+			return err
+		}
+		return nil
 	}
 
 	position := -1
@@ -223,10 +202,12 @@ func advanceAfterSong(guildID string, song *queue.Song) {
 		position = 0
 	}
 
-	logger.Debugf("Repeating %s at position %d", repeatSong.Title, position)
-	if err := queue.AddSong(guildID, repeatSong, position); err != nil {
-		logger.Errorf("Failed to re-add song for repeat: %v", err)
+	logger.Debugf("Repeating %s at position %d", song.Title, position)
+	if err := queue.RepeatFirstSong(guildID, repeatMode); err != nil {
+		logger.Errorf("Failed to repeat the finished song: %v", err)
+		return err
 	}
+	return nil
 }
 
 func reloadNormalization(guildID string, current bool) bool {
@@ -591,7 +572,7 @@ func (p *songPlayback) finishSong() playResult {
 		logger.Errorf("Failed to clear playing state after song finish: %v", err)
 	}
 
-	advanceAfterSong(p.guildID, p.song)
+	_ = advanceAfterSong(p.guildID, p.song)
 
 	go preCacheNext(p.guildID, p.bitrate)
 

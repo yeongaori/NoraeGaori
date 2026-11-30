@@ -3,6 +3,7 @@ package player_test
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -361,3 +362,55 @@ func TestConcurrentSendAndDelete(t *testing.T) {
 }
 
 const inertCommandType = "test-inert"
+
+func TestAdvanceAfterSongKeepsID(t *testing.T) {
+	setupPlayerDB(t, "guild1", 3)
+	if err := queue.SetRepeatMode("guild1", queue.RepeatAll); err != nil {
+		t.Fatalf("Failed to set RepeatAll: %v", err)
+	}
+	before, err := queue.GetQueue("guild1", true)
+	if err != nil || before == nil {
+		t.Fatalf("GetQueue: %v", err)
+	}
+
+	player.HookAdvanceAfterSong("guild1", before.Songs[0])
+
+	after, err := queue.GetQueue("guild1", true)
+	if err != nil || after == nil {
+		t.Fatalf("GetQueue: %v", err)
+	}
+	got := make([]int, 0, len(after.Songs))
+	for _, song := range after.Songs {
+		got = append(got, song.ID)
+	}
+	if want := []int{before.Songs[1].ID, before.Songs[2].ID, before.Songs[0].ID}; !slices.Equal(got, want) {
+		t.Errorf("song IDs = %v, want %v", got, want)
+	}
+}
+
+func TestAdvanceAfterSongDropsLive(t *testing.T) {
+	setupPlayerDB(t, "guild1", 3)
+	if err := queue.SetRepeatMode("guild1", queue.RepeatAll); err != nil {
+		t.Fatalf("Failed to set RepeatAll: %v", err)
+	}
+	before, err := queue.GetQueue("guild1", true)
+	if err != nil || before == nil {
+		t.Fatalf("GetQueue: %v", err)
+	}
+	live := before.Songs[0]
+	live.IsLive = true
+
+	player.HookAdvanceAfterSong("guild1", live)
+
+	after, err := queue.GetQueue("guild1", true)
+	if err != nil || after == nil {
+		t.Fatalf("GetQueue: %v", err)
+	}
+	got := make([]int, 0, len(after.Songs))
+	for _, song := range after.Songs {
+		got = append(got, song.ID)
+	}
+	if want := []int{before.Songs[1].ID, before.Songs[2].ID}; !slices.Equal(got, want) {
+		t.Errorf("song IDs = %v, want %v", got, want)
+	}
+}
