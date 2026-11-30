@@ -181,8 +181,11 @@ func QueueTitles(t *testing.T) []string {
 	t.Helper()
 
 	current, err := queue.GetQueue(GuildID, true)
-	if err != nil || current == nil {
+	if err != nil {
 		t.Fatalf("failed to read the queue: %v", err)
+	}
+	if current == nil {
+		return nil
 	}
 	titles := make([]string, 0, len(current.Songs))
 	for _, song := range current.Songs {

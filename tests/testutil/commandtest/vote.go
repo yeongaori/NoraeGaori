@@ -3,9 +3,13 @@
 package commandtest
 
 import (
+	"net/http"
+	"strings"
 	"testing"
+	"time"
 
 	"noraegaori/internal/vote"
+	"noraegaori/tests/testutil/discordtest"
 )
 
 func OpenVote(t *testing.T, kind vote.Kind, target vote.Target) *vote.Session {
@@ -21,6 +25,24 @@ func OpenVote(t *testing.T, kind vote.Kind, target vote.Target) *vote.Session {
 	}
 	t.Cleanup(func() { (*vote.HookActiveVotes).HookRelease(session) })
 	return session
+}
+
+func WaitVoteCleared(t *testing.T, requests func() []discordtest.Request) {
+	t.Helper()
+
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		sent := requests()
+		for i := range sent {
+			if sent[i].Method == http.MethodDelete && strings.Contains(sent[i].Path, "/reactions") {
+				return
+			}
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the vote's reactions were never cleared")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
 }
 
 func WantVoteCancelled(session *vote.Session) func(t *testing.T, reply map[string]any) {

@@ -36,17 +36,18 @@ type voteSnapshot struct {
 }
 
 type Session struct {
-	guildID        string
-	kind           Kind
-	title          string
-	description    string
-	emoji          string
-	voiceChannelID string
-	requiredVotes  int
-	target         Target
-	startTime      time.Time
-	done           chan voteEndReason
-	onPassed       func(s *discordgo.Session, session *Session, progress Progress)
+	guildID             string
+	kind                Kind
+	title               string
+	description         string
+	emoji               string
+	voiceChannelID      string
+	requiredVotes       int
+	target              Target
+	includesPlayingSong bool
+	startTime           time.Time
+	done                chan voteEndReason
+	onPassed            func(s *discordgo.Session, session *Session, progress Progress)
 
 	votes      map[string]struct{}
 	adderVotes map[string]struct{}

@@ -39,8 +39,8 @@ func TestRemovableFromDrops(t *testing.T) {
 	q.Playing = true
 
 	songs := queuecommand.HookRemovableFrom(q, []int{1, 2, 99})
-	if len(songs) != 1 || songs[0].ID != 2 {
-		t.Errorf("removable = %v, want only song 2: song 1 is playing and 99 is gone", songs)
+	if len(songs) != 2 || songs[0].ID != 1 || songs[1].ID != 2 {
+		t.Errorf("removable = %v, want songs 1 and 2: 99 is gone", songs)
 	}
 
 	if songs := queuecommand.HookRemovableFrom(q, []int{99}); len(songs) != 0 {
@@ -48,8 +48,8 @@ func TestRemovableFromDrops(t *testing.T) {
 	}
 
 	q.Playing, q.Loading = false, true
-	if songs := queuecommand.HookRemovableFrom(q, []int{1, 2}); len(songs) != 1 || songs[0].ID != 2 {
-		t.Errorf("removable = %v, want only song 2 while song 1 is loading", songs)
+	if songs := queuecommand.HookRemovableFrom(q, []int{1, 2}); len(songs) != 2 || songs[0].ID != 1 || songs[1].ID != 2 {
+		t.Errorf("removable = %v, want songs 1 and 2 while song 1 is loading", songs)
 	}
 
 	idle := queuetest.QueueOf("a", "b")

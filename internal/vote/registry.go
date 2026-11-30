@@ -191,6 +191,28 @@ func (r *voteRegistry) cancelOverlapping(guildID string, reason voteEndReason, k
 	session.endWith(reason)
 }
 
+func (r *voteRegistry) cancelPlayingSongVotes(guildID string, reason voteEndReason) {
+	entry := r.guildEntry(guildID)
+
+	entry.mu.Lock()
+	ended := make([]*Session, 0, len(entry.sessions))
+	messageIDs := make([]string, 0, len(entry.sessions))
+	for kind, session := range entry.sessions {
+		if !session.includesPlayingSong {
+			continue
+		}
+		delete(entry.sessions, kind)
+		ended = append(ended, session)
+		messageIDs = append(messageIDs, session.messageID)
+	}
+	entry.mu.Unlock()
+
+	for i, session := range ended {
+		r.unindexMessage(messageIDs[i], session)
+		session.endWith(reason)
+	}
+}
+
 func (r *voteRegistry) recordVote(session *Session, ballot voteBallot, threshold voteThreshold) (Progress, bool) {
 	entry := r.guildEntry(session.guildID)
 

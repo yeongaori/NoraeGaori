@@ -32,7 +32,7 @@ func isStayingAfterSkip(guildID string, queueEnded bool) bool {
 	return queueEnded && !player.ShouldLeaveVoice(guildID)
 }
 
-func stopAfterEmptyQueue(guildID string) {
+func StopAfterEmptyQueue(guildID string) {
 	if err := player.Stop(guildID); err != nil {
 		logger.Errorf("Failed to cleanup after queue empty: %v", err)
 	}
@@ -47,14 +47,22 @@ func loadVoteQueue(s *discordgo.Session, i *discordgo.InteractionCreate) (*queue
 	return q, true
 }
 
-func skipCurrentSong(s *discordgo.Session, guildID string, skipped *queue.Song) (*discordgo.MessageEmbed, bool, error) {
+func SkipPlayingSong(s *discordgo.Session, guildID string) (bool, error) {
 	err := player.Skip(s, guildID)
 	if err != nil && err != player.ErrQueueEmpty {
-		return nil, false, err
+		return false, err
 	}
 
 	queueEnded := err == player.ErrQueueEmpty
 	vote.CancelSuperseded(guildID, vote.KindSkip, queueEnded)
+	return queueEnded, nil
+}
+
+func skipCurrentSong(s *discordgo.Session, guildID string, skipped *queue.Song) (*discordgo.MessageEmbed, bool, error) {
+	queueEnded, err := SkipPlayingSong(s, guildID)
+	if err != nil {
+		return nil, false, err
+	}
 	return skipResultEmbed(guildID, skipped, queueEnded, isStayingAfterSkip(guildID, queueEnded)), queueEnded, nil
 }
 
@@ -69,7 +77,7 @@ func applySkipVote(guildID string, skipped *queue.Song) func(*discordgo.Session,
 		vote.RenderResult(s, session, embed, &progress)
 
 		if queueEnded {
-			stopAfterEmptyQueue(guildID)
+			StopAfterEmptyQueue(guildID)
 		}
 	}
 }
@@ -124,7 +132,7 @@ func skipImmediately(s *discordgo.Session, i *discordgo.InteractionCreate, skipp
 	_ = discord.UpdateResponseEmbed(s, i, embed)
 
 	if queueEnded {
-		stopAfterEmptyQueue(i.GuildID)
+		StopAfterEmptyQueue(i.GuildID)
 	}
 	return nil
 }

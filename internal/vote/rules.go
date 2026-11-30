@@ -17,6 +17,7 @@ func CancelOverlapping(guildID string, kind Kind, target Target) {
 
 func CancelSkipVotes(guildID string) {
 	activeVotes.cancel(guildID, voteEndCancelled, KindSkip)
+	activeVotes.cancelPlayingSongVotes(guildID, voteEndCancelled)
 }
 
 func CancelOnPlaybackEnd(guildID string) {

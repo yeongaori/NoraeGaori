@@ -4,13 +4,21 @@ import (
 	"fmt"
 	"noraegaori/internal/discord"
 	"noraegaori/internal/vote"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/bwmarrin/discordgo"
+	"noraegaori/internal/commands/playback"
 	"noraegaori/internal/messages"
 	"noraegaori/internal/player"
 	"noraegaori/internal/queue"
+)
+
+var (
+	digitsRegex      = regexp.MustCompile(`^\d+$`)
+	userMentionRegex = regexp.MustCompile(`^<@!?(\d+)>$`)
 )
 
 func HandleRemove(s *discordgo.Session, i *discordgo.InteractionCreate) error {
@@ -27,6 +35,14 @@ func HandleRemove(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	if err != nil || q == nil || len(q.Songs) == 0 {
 		_ = discord.UpdateResponseEmbed(s, i, emptyQueueEmbed(i.GuildID))
 		return nil
+	}
+
+	target := strings.TrimSpace(positionStr)
+	if matches := userMentionRegex.FindStringSubmatch(target); len(matches) == 2 {
+		return handleRemoveUser(s, i, q, matches[1])
+	}
+	if digitsRegex.MatchString(target) && len(target) >= 17 {
+		return handleRemoveUser(s, i, q, target)
 	}
 
 	if strings.ToUpper(positionStr) == "ALL" {
@@ -57,14 +73,44 @@ func ownedBy(songs []*queue.Song, userID string) bool {
 	return true
 }
 
-func removeSongs(guildID string, songs []*queue.Song) error {
-	songIDs := songIDsOf(songs)
-
-	if err := queue.RemoveSongsByIDs(guildID, songIDs); err != nil {
+func removeSongs(s *discordgo.Session, guildID string, songs []*queue.Song) error {
+	q, err := queue.GetQueue(guildID, false)
+	if err != nil {
 		return err
 	}
 
-	player.InvalidatePreCaches(guildID, songIDs)
+	playingID := -1
+	if q != nil && len(q.Songs) > 0 && (q.Playing || q.Loading) {
+		playingID = q.Songs[0].ID
+	}
+	isPlayingTarget := false
+	rest := make([]*queue.Song, 0, len(songs))
+	for _, song := range songs {
+		if song.ID == playingID {
+			isPlayingTarget = true
+			continue
+		}
+		rest = append(rest, song)
+	}
+
+	if len(rest) > 0 {
+		songIDs := songIDsOf(rest)
+		if err := queue.RemoveSongsByIDs(guildID, songIDs); err != nil {
+			return err
+		}
+		player.InvalidatePreCaches(guildID, songIDs)
+	}
+
+	if !isPlayingTarget {
+		return nil
+	}
+	queueEnded, err := playback.SkipPlayingSong(s, guildID)
+	if err != nil {
+		return err
+	}
+	if queueEnded {
+		playback.StopAfterEmptyQueue(guildID)
+	}
 	return nil
 }
 
@@ -79,14 +125,10 @@ func removableFrom(q *queue.Queue, songIDs []int) []*queue.Song {
 	}
 
 	songs := make([]*queue.Song, 0, len(songIDs))
-	for index, song := range q.Songs {
-		if _, ok := wanted[song.ID]; !ok {
-			continue
+	for _, song := range q.Songs {
+		if _, ok := wanted[song.ID]; ok {
+			songs = append(songs, song)
 		}
-		if index == 0 && (q.Playing || q.Loading) {
-			continue
-		}
-		songs = append(songs, song)
 	}
 	return songs
 }
@@ -112,7 +154,7 @@ func applyRemoveVote(guildID string, songIDs []int, result func(removed int) *di
 			return
 		}
 
-		if err := removeSongs(guildID, songs); err != nil {
+		if err := removeSongs(s, guildID, songs); err != nil {
 			vote.RenderFailure(s, session, messages.T(guildID).Titles.Error, fmt.Sprintf(messages.T(guildID).Queue.RemoveFailed, err))
 			return
 		}
@@ -121,7 +163,7 @@ func applyRemoveVote(guildID string, songIDs []int, result func(removed int) *di
 	}
 }
 
-func startRemoveVote(s *discordgo.Session, i *discordgo.InteractionCreate, songs []*queue.Song, description string, result func(removed int) *discordgo.MessageEmbed) error {
+func startRemoveVote(s *discordgo.Session, i *discordgo.InteractionCreate, q *queue.Queue, songs []*queue.Song, description string, result func(removed int) *discordgo.MessageEmbed) error {
 	voiceChannelID, ok := discord.CallerVoiceChannel(s, i)
 	if !ok {
 		discord.UpdateErrorEmbed(s, i, messages.T(i.GuildID).Music.EnterVoiceChannel)
@@ -139,22 +181,24 @@ func startRemoveVote(s *discordgo.Session, i *discordgo.InteractionCreate, songs
 		return removeImmediately(s, i, songs, result)
 	}
 
+	isPlaying := q.Playing || q.Loading
 	return vote.Start(s, i, &vote.Request{
-		Kind:           vote.KindRemove,
-		Title:          messages.T(i.GuildID).Titles.RemoveVote,
-		Description:    description,
-		Emoji:          "❌",
-		VoiceChannelID: voiceChannelID,
-		RequiredVotes:  requiredVotes,
-		Target:         vote.Target{Scope: vote.ScopeSongs, SongIDs: songIDs},
-		OnPassed:       applyRemoveVote(i.GuildID, songIDs, result),
+		Kind:                vote.KindRemove,
+		Title:               messages.T(i.GuildID).Titles.RemoveVote,
+		Description:         description,
+		Emoji:               "❌",
+		VoiceChannelID:      voiceChannelID,
+		RequiredVotes:       requiredVotes,
+		Target:              vote.Target{Scope: vote.ScopeSongs, SongIDs: songIDs},
+		IncludesPlayingSong: isPlaying && slices.Contains(songIDs, q.Songs[0].ID),
+		OnPassed:            applyRemoveVote(i.GuildID, songIDs, result),
 	})
 }
 
 func removeImmediately(s *discordgo.Session, i *discordgo.InteractionCreate, songs []*queue.Song, result func(removed int) *discordgo.MessageEmbed) error {
 	vote.CancelOverlapping(i.GuildID, vote.KindRemove, vote.Target{Scope: vote.ScopeSongs, SongIDs: songIDsOf(songs)})
 
-	if err := removeSongs(i.GuildID, songs); err != nil {
+	if err := removeSongs(s, i.GuildID, songs); err != nil {
 		discord.UpdateErrorEmbed(s, i, fmt.Sprintf(messages.T(i.GuildID).Queue.RemoveFailed, err))
 		return err
 	}
@@ -163,29 +207,20 @@ func removeImmediately(s *discordgo.Session, i *discordgo.InteractionCreate, son
 	return nil
 }
 
-func handleRemoveAll(s *discordgo.Session, i *discordgo.InteractionCreate, q *queue.Queue) error {
-	userID := i.Member.User.ID
-
+func songsRequestedBy(q *queue.Queue, userID string) []*queue.Song {
 	var userSongs []*queue.Song
-	startIdx := 0
-	if q.Playing || q.Loading {
-		startIdx = 1
-	}
-
-	for idx := startIdx; idx < len(q.Songs); idx++ {
-		if q.Songs[idx].RequestedByID == userID {
-			userSongs = append(userSongs, q.Songs[idx])
+	for _, song := range q.Songs {
+		if song.RequestedByID == userID {
+			userSongs = append(userSongs, song)
 		}
 	}
+	return userSongs
+}
 
+func handleRemoveAll(s *discordgo.Session, i *discordgo.InteractionCreate, q *queue.Queue) error {
+	userSongs := songsRequestedBy(q, i.Member.User.ID)
 	if len(userSongs) == 0 {
-		description := messages.T(i.GuildID).Queue.NoUserSongs
-
-		if (q.Playing || q.Loading) && len(q.Songs) > 0 && q.Songs[0].RequestedByID == userID {
-			description = messages.T(i.GuildID).Queue.OnlyCurrentSong
-		}
-
-		_ = discord.UpdateResponseEmbed(s, i, messages.CreateErrorEmbed(messages.T(i.GuildID).Queue.NoSongsToRemoveTitle, description))
+		_ = discord.UpdateResponseEmbed(s, i, messages.CreateErrorEmbed(messages.T(i.GuildID).Queue.NoSongsToRemoveTitle, messages.T(i.GuildID).Queue.NoUserSongs))
 		return nil
 	}
 
@@ -193,6 +228,58 @@ func handleRemoveAll(s *discordgo.Session, i *discordgo.InteractionCreate, q *qu
 		return messages.CreateSuccessEmbed(messages.T(i.GuildID).Queue.SongsRemovedTitle,
 			fmt.Sprintf(messages.T(i.GuildID).Queue.SongsRemovedAll, i.Member.User.Username, removed))
 	})
+}
+
+func handleRemoveUser(s *discordgo.Session, i *discordgo.InteractionCreate, q *queue.Queue, userID string) error {
+	if userID == i.Member.User.ID {
+		return handleRemoveAll(s, i, q)
+	}
+	if !discord.IsAdminMember(s, i.GuildID, i.Member) {
+		discord.UpdateErrorEmbed(s, i, messages.T(i.GuildID).Errors.AdminOnly)
+		return nil
+	}
+
+	targetUser, err := s.User(userID)
+	if err != nil {
+		discord.UpdateErrorEmbed(s, i, messages.T(i.GuildID).Admin.UserNotFound)
+		return nil
+	}
+
+	userSongs := songsRequestedBy(q, userID)
+	if len(userSongs) == 0 {
+		discord.UpdateErrorEmbed(s, i, fmt.Sprintf(messages.T(i.GuildID).Admin.UserNoSongs, messages.EscapeMarkdown(targetUser.Username)))
+		return nil
+	}
+
+	return respondRemovedSongs(s, i, targetUser.Username, userSongs)
+}
+
+func respondRemovedSongs(s *discordgo.Session, i *discordgo.InteractionCreate, username string, userSongs []*queue.Song) error {
+	songLines := make([]string, 0, len(userSongs))
+	for _, song := range userSongs {
+		titlePart := "**" + messages.EscapeMarkdown(song.Title) + "**"
+		if song.URL != "" {
+			titlePart = messages.FormatBoldMaskedLink(song.Title, song.URL)
+		}
+		songLines = append(songLines, "• "+titlePart)
+	}
+	summary := fmt.Sprintf(messages.T(i.GuildID).Admin.DeleteCompleteDesc, messages.EscapeMarkdown(username), len(userSongs))
+	chunks := discord.SplitLinesIntoChunks(songLines, 3900)
+
+	if err := removeImmediately(s, i, userSongs, func(int) *discordgo.MessageEmbed {
+		return messages.CreateSuccessEmbed(messages.T(i.GuildID).Admin.DeleteCompleteTitle, summary+"\n\n"+chunks[0])
+	}); err != nil {
+		return err
+	}
+
+	for _, chunk := range chunks[1:] {
+		discord.FollowUpEmbed(s, i, &discordgo.MessageEmbed{
+			Color:       messages.ColorSuccess,
+			Title:       messages.T(i.GuildID).Admin.DeleteCompleteTitle,
+			Description: chunk,
+		})
+	}
+	return nil
 }
 
 func handleRemoveRange(s *discordgo.Session, i *discordgo.InteractionCreate, q *queue.Queue, rangeStr string) error {
@@ -207,11 +294,6 @@ func handleRemoveRange(s *discordgo.Session, i *discordgo.InteractionCreate, q *
 
 	if err1 != nil || err2 != nil || start < 1 || end < start || start > len(q.Songs) {
 		discord.UpdateErrorEmbed(s, i, messages.T(i.GuildID).Queue.InvalidRange)
-		return nil
-	}
-
-	if start == 1 && (q.Playing || q.Loading) {
-		discord.UpdateErrorEmbed(s, i, messages.T(i.GuildID).Queue.RangeIncludesCurrent)
 		return nil
 	}
 
@@ -231,18 +313,13 @@ func handleRemoveRange(s *discordgo.Session, i *discordgo.InteractionCreate, q *
 	}
 
 	description := fmt.Sprintf(messages.T(i.GuildID).Queue.RemoveRangeVoteDesc, len(songsToRemove), start, end)
-	return startRemoveVote(s, i, songsToRemove, description, result)
+	return startRemoveVote(s, i, q, songsToRemove, description, result)
 }
 
 func handleRemoveSingle(s *discordgo.Session, i *discordgo.InteractionCreate, q *queue.Queue, positionStr string) error {
 	position, err := strconv.Atoi(strings.TrimSpace(positionStr))
 	if err != nil || position < 1 || position > len(q.Songs) {
 		discord.UpdateErrorEmbed(s, i, fmt.Sprintf(messages.T(i.GuildID).Queue.EnterValidRange, len(q.Songs)))
-		return nil
-	}
-
-	if position == 1 && (q.Playing || q.Loading) {
-		discord.UpdateErrorEmbed(s, i, messages.T(i.GuildID).Queue.CannotRemoveCurrent)
 		return nil
 	}
 
@@ -259,5 +336,5 @@ func handleRemoveSingle(s *discordgo.Session, i *discordgo.InteractionCreate, q 
 	}
 
 	description := fmt.Sprintf(messages.T(i.GuildID).Queue.RemoveVoteDesc, messages.EscapeMarkdown(songToRemove.Title))
-	return startRemoveVote(s, i, songs, description, result)
+	return startRemoveVote(s, i, q, songs, description, result)
 }

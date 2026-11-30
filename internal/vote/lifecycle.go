@@ -30,20 +30,22 @@ func ResolveRequiredVotes(s *discordgo.Session, i *discordgo.InteractionCreate, 
 }
 
 type Request struct {
-	Kind           Kind
-	Title          string
-	Description    string
-	Emoji          string
-	VoiceChannelID string
-	RequiredVotes  int
-	Target         Target
-	OnPassed       func(s *discordgo.Session, session *Session, progress Progress)
+	Kind                Kind
+	Title               string
+	Description         string
+	Emoji               string
+	VoiceChannelID      string
+	RequiredVotes       int
+	Target              Target
+	IncludesPlayingSong bool
+	OnPassed            func(s *discordgo.Session, session *Session, progress Progress)
 }
 
 func Start(s *discordgo.Session, i *discordgo.InteractionCreate, request *Request) error {
 	session := newVoteSession(i.GuildID, request.Kind, request.Title, request.Emoji, request.VoiceChannelID, request.RequiredVotes)
 	session.description = request.Description
 	session.target = request.Target
+	session.includesPlayingSong = request.IncludesPlayingSong
 	session.onPassed = request.OnPassed
 
 	adders := addersFor(i.GuildID, &request.Target)

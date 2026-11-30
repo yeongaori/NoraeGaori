@@ -390,16 +390,13 @@ type QueueMessages struct {
 	LiveBadge            string `json:"live_badge"`
 	EnterPosition        string `json:"enter_position"`
 	NoUserSongs          string `json:"no_user_songs"`
-	OnlyCurrentSong      string `json:"only_current_song"`
 	NoSongsToRemoveTitle string `json:"no_songs_to_remove_title"`
 	RemoveFailed         string `json:"remove_failed"`
 	SongsRemovedTitle    string `json:"songs_removed_title"`
 	SongsRemovedAll      string `json:"songs_removed_all"`
 	InvalidRange         string `json:"invalid_range"`
-	RangeIncludesCurrent string `json:"range_includes_current"`
 	RangeRemoved         string `json:"range_removed"`
 	EnterValidRange      string `json:"enter_valid_range"`
-	CannotRemoveCurrent  string `json:"cannot_remove_current"`
 	RemoveVoteDesc       string `json:"remove_vote_desc"`
 	RemoveRangeVoteDesc  string `json:"remove_range_vote_desc"`
 	RemoveTargetGone     string `json:"remove_target_gone"`
