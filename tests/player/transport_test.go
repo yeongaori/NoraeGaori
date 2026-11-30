@@ -13,7 +13,7 @@ import (
 	"noraegaori/internal/player"
 )
 
-func TestForceSkipSpamConcurrent(t *testing.T) {
+func TestSkipSpamConcurrent(t *testing.T) {
 	guildID := "skipspam"
 	setupPlayerDB(t, guildID, 2)
 

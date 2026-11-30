@@ -208,13 +208,8 @@ type VoiceMessages struct {
 }
 
 type AdminMessages struct {
-	MentionTarget       string `json:"mention_target"`
-	NoSongsToDelete     string `json:"no_songs_to_delete"`
-	InvalidMention      string `json:"invalid_mention"`
 	UserNotFound        string `json:"user_not_found"`
 	UserNoSongs         string `json:"user_no_songs"`
-	ExcludingCurrent    string `json:"excluding_current"`
-	RemoveFailed        string `json:"remove_failed"`
 	DeleteCompleteTitle string `json:"delete_complete_title"`
 	DeleteCompleteDesc  string `json:"delete_complete_desc"`
 	EnterPositions      string `json:"enter_positions"`
@@ -224,11 +219,6 @@ type AdminMessages struct {
 	MoveFailed          string `json:"move_failed"`
 	MoveCompleteTitle   string `json:"move_complete_title"`
 	MoveCompleteDesc    string `json:"move_complete_desc"`
-	NoSongsTitle        string `json:"no_songs_title"`
-	NoSongsDesc         string `json:"no_songs_desc"`
-	StopFailed          string `json:"stop_failed"`
-	ForceStopTitle      string `json:"force_stop_title"`
-	ForceStopDesc       string `json:"force_stop_desc"`
 }
 
 type SettingsMessages struct {
@@ -347,9 +337,6 @@ type MusicMessages struct {
 	PlaybackEndedTitle         string `json:"playback_ended_title"`
 	PlaybackEndedSkip          string `json:"playback_ended_skip"`
 	PlaybackEndedSkipStay      string `json:"playback_ended_skip_stay"`
-	ForceSkipped               string `json:"force_skipped"`
-	ForceSkippedEnded          string `json:"force_skipped_ended"`
-	ForceSkippedEndedStay      string `json:"force_skipped_ended_stay"`
 	StopFailedTitle            string `json:"stop_failed_title"`
 	StopFailedDesc             string `json:"stop_failed_desc"`
 	StopSuccessTitle           string `json:"stop_success_title"`

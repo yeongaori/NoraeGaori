@@ -189,9 +189,6 @@ global default — e.g. `!setprefix #`.
 | ----------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------- |
 | `setprefix [prefix]`    | `prefix`                      | Change this server's command prefix (no argument shows current; empty argument resets to default) |
 | `setlanguage [code]`    | `setlang`, `language`, `lang` | Set server language (`en`, `ko`); no argument shows the current language                          |
-| `forceskip`             | `fs`                          | Skip without voting                                                                               |
-| `forceremove <target>`  | `fr`                          | Remove a user's songs                                                                             |
-| `forcestop`             | `fstop`                       | Force stop and clear queue                                                                        |
 | `movetrack <from> <to>` | `mt`                          | Move a song to a new position                                                                     |
 | `status`                |                               | Show system info                                                                                  |
 

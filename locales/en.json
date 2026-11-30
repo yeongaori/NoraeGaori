@@ -334,27 +334,6 @@
       "example": "settings, settings playback",
       "aliases": ["settings", "config", "settingspanel"]
     },
-    "forceskip": {
-      "description": "Force skips the current song (admin only)",
-      "options": {},
-      "usage": "forceskip",
-      "example": "forceskip",
-      "aliases": ["forceskip", "fs"]
-    },
-    "forceremove": {
-      "description": "Admin removes all songs by a specific user",
-      "options": { "target": "Target to remove (user mention)" },
-      "usage": "forceremove <@user|position>",
-      "example": "forceremove @user, forceremove 3",
-      "aliases": ["forceremove", "fr"]
-    },
-    "forcestop": {
-      "description": "Force stops playback and clears the queue (admin only)",
-      "options": {},
-      "usage": "forcestop",
-      "example": "forcestop",
-      "aliases": ["forcestop", "fstop"]
-    },
     "movetrack": {
       "description": "Admin moves a song to a different position",
       "options": { "from": "Position of the song to move", "to": "Target position" },
@@ -422,13 +401,8 @@
   },
 
   "admin": {
-    "mention_target": "Please mention the user whose songs you want to delete. (e.g., @user)",
-    "no_songs_to_delete": "There are no songs in the queue to delete.",
-    "invalid_mention": "Please enter a valid target (user mention). (e.g., @user)",
     "user_not_found": "User not found.",
     "user_no_songs": "**%s** has no songs in the queue.",
-    "excluding_current": " (excluding the currently playing song)",
-    "remove_failed": "Remove failed: %v",
     "delete_complete_title": "Deletion Complete",
     "delete_complete_desc": "Removed **%[2]d** songs by **%[1]s** from the queue.",
     "enter_positions": "Please enter the source and target positions. (e.g., movetrack 3 1)",
@@ -437,12 +411,7 @@
     "cannot_move_playing": "Cannot move the currently playing song.",
     "move_failed": "Move failed: %v",
     "move_complete_title": "Move Complete",
-    "move_complete_desc": "**%s**\n\nMoved from #%d to #%d.",
-    "no_songs_title": "No Songs to Play",
-    "no_songs_desc": "There are no songs in the queue.",
-    "stop_failed": "Stop failed: %v",
-    "force_stop_title": "Playback Stopped",
-    "force_stop_desc": "Playback was force stopped by an admin."
+    "move_complete_desc": "**%s**\n\nMoved from #%d to #%d."
   },
 
   "settings": {
@@ -531,9 +500,6 @@
     "playback_ended_title": "Playback Ended",
     "playback_ended_skip": "**%s** has been skipped.\nAll songs have finished playing. Leaving the voice channel.",
     "playback_ended_skip_stay": "**%s** has been skipped.\nAll songs have finished playing.",
-    "force_skipped": "**%s** has been force skipped by an admin.",
-    "force_skipped_ended": "**%s** has been force skipped by an admin.\nAll songs have finished playing. Leaving the voice channel.",
-    "force_skipped_ended_stay": "**%s** has been force skipped by an admin.\nAll songs have finished playing.",
     "stop_failed_title": "Stop Failed",
     "stop_failed_desc": "An error occurred while stopping: %v",
     "stop_success_title": "Playback Stopped",

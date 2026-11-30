@@ -62,7 +62,6 @@ func TestStayingTextsNoLeaving(t *testing.T) {
 		for name, text := range map[string]string{
 			"descriptions.paused_stay":       locale.Descriptions.PausedStay,
 			"music.playback_ended_skip_stay": locale.Music.PlaybackEndedSkipStay,
-			"music.force_skipped_ended_stay": locale.Music.ForceSkippedEndedStay,
 			"player.queue_finished_desc":     locale.Player.QueueFinishedDesc,
 			"player.staying_footer":          locale.Player.StayingFooter,
 		} {

@@ -12,24 +12,21 @@ import (
 )
 
 var audioCommands = map[string]struct{}{
-	"play":      {},
-	"playnext":  {},
-	"search":    {},
-	"pause":     {},
-	"resume":    {},
-	"skip":      {},
-	"seek":      {},
-	"stop":      {},
-	"join":      {},
-	"leave":     {},
-	"switchvc":  {},
-	"forceskip": {},
-	"forcestop": {},
+	"play":     {},
+	"playnext": {},
+	"search":   {},
+	"pause":    {},
+	"resume":   {},
+	"skip":     {},
+	"seek":     {},
+	"stop":     {},
+	"join":     {},
+	"leave":    {},
+	"switchvc": {},
 }
 
 var extraArguments = map[string][][]string{
-	"remove":      {{"all"}, {"1-2"}},
-	"forceremove": {{"1"}},
+	"remove": {{"all"}, {"1-2"}},
 }
 
 func Commands() []*command.Command {

@@ -141,7 +141,7 @@ func TestDispatchUnknownCommand(t *testing.T) {
 	}
 }
 
-func TestForceSkipSpam(t *testing.T) {
+func TestSkipSpam(t *testing.T) {
 	guildID := "spamguild"
 	setupPlayerDB(t, guildID, 2)
 
