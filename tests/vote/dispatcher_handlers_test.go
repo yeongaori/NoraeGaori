@@ -203,25 +203,19 @@ func TestOnVoteReactionAddConsent(t *testing.T) {
 	discord := votingSession(t, "dispatch-consent", "u1", "u2", "u3")
 
 	var passes atomic.Int32
-	var seen vote.Progress
-	voteSession := votingVote(t, "dispatch-consent", 2, func(_ *discordgo.Session, _ *vote.Session, progress vote.Progress) {
-		passes.Add(1)
-		seen = progress
-	})
+	voteSession := votingVote(t, "dispatch-consent", 2, func(*discordgo.Session, *vote.Session, vote.Progress) { passes.Add(1) })
 
 	vote.HookOnVoteReactionAdd(discord, discordtest.ReactionAdd("dispatch-consent", "absentOwner", *voteSession.HookMessageID(), "⏭"))
 
-	if passes.Load() != 1 {
-		t.Fatalf("onPassed ran %d times, want 1 once the only requester consented", passes.Load())
+	if passes.Load() != 0 {
+		t.Fatalf("onPassed ran %d times, want 0 while the only requester is outside the channel", passes.Load())
 	}
-	if !*seen.HookByAdderConsent() {
-		t.Error("the pass was not attributed to requester consent")
+	edits := stubs.snapshotEdits()
+	if len(edits) != 1 {
+		t.Fatalf("got %d edits, want one progress render", len(edits))
 	}
-	if *seen.HookCurrent() != 0 {
-		t.Errorf("vote count = %d, want 0 because the requester is not in the channel", *seen.HookCurrent())
-	}
-	if *seen.HookAdderVotes() != 1 || *seen.HookAdderTotal() != 1 {
-		t.Errorf("requester counter = %d/%d, want 1/1", *seen.HookAdderVotes(), *seen.HookAdderTotal())
+	if fields := len(edits[0].embed.Fields); fields != 1 {
+		t.Errorf("progress fields = %d, want only the vote count while no requester is in the channel", fields)
 	}
 }
 
@@ -245,7 +239,7 @@ func TestOnVoteReactionAddAllAdders(t *testing.T) {
 	stubs := stubVoteEffects(t)
 	stubs.useAdders([]string{"ownerA", "ownerB"})
 
-	discord := votingSession(t, "dispatch-two-owners", "u1", "u2", "u3", "u4", "u5")
+	discord := votingSession(t, "dispatch-two-owners", "u1", "u2", "u3", "u4", "u5", "ownerA", "ownerB")
 
 	var passes atomic.Int32
 	voteSession := votingVote(t, "dispatch-two-owners", 3, func(*discordgo.Session, *vote.Session, vote.Progress) { passes.Add(1) })
@@ -265,7 +259,7 @@ func TestOnVoteReactionRemoveConsent(t *testing.T) {
 	stubs := stubVoteEffects(t)
 	stubs.useAdders([]string{"ownerA", "ownerB"})
 
-	discord := votingSession(t, "dispatch-withdraw-consent", "u1", "u2", "u3", "u4", "u5")
+	discord := votingSession(t, "dispatch-withdraw-consent", "u1", "u2", "u3", "u4", "u5", "ownerA", "ownerB")
 
 	var passes atomic.Int32
 	voteSession := votingVote(t, "dispatch-withdraw-consent", 3, func(*discordgo.Session, *vote.Session, vote.Progress) { passes.Add(1) })
@@ -300,5 +294,226 @@ func TestOnVoteReactionAddPresent(t *testing.T) {
 	}
 	if !*seen.HookByAdderConsent() {
 		t.Error("the present requester's consent did not pass the vote")
+	}
+}
+
+func moveListener(t *testing.T, session *discordgo.Session, guildID, userID, from, to string) {
+	t.Helper()
+
+	update := &discordgo.VoiceStateUpdate{
+		VoiceState:   discordtest.VoiceState(guildID, userID, to, false),
+		BeforeUpdate: discordtest.VoiceState(guildID, userID, from, false),
+	}
+	session.StateEnabled = true
+	if err := session.State.OnInterface(session, update); err != nil {
+		t.Fatalf("failed to move %s from %q to %q: %v", userID, from, to, err)
+	}
+	vote.HookOnVoteVoiceStateUpdate(session, update)
+}
+
+func TestOnVoteVoiceStateUpdatePasses(t *testing.T) {
+	stubVoteEffects(t)
+	discord := votingSession(t, "voice-passes", "u1", "u2", "u3", "u4", "u5")
+
+	var passes atomic.Int32
+	voteSession := votingVote(t, "voice-passes", 3, func(*discordgo.Session, *vote.Session, vote.Progress) { passes.Add(1) })
+
+	vote.HookOnVoteReactionAdd(discord, discordtest.ReactionAdd("voice-passes", "u1", *voteSession.HookMessageID(), "⏭"))
+	vote.HookOnVoteReactionAdd(discord, discordtest.ReactionAdd("voice-passes", "u2", *voteSession.HookMessageID(), "⏭"))
+	if passes.Load() != 0 {
+		t.Fatal("onPassed ran before enough votes were cast")
+	}
+
+	moveListener(t, discord, "voice-passes", "u5", "voice1", "")
+
+	if passes.Load() != 1 {
+		t.Errorf("onPassed ran %d times, want exactly 1", passes.Load())
+	}
+}
+
+func TestOnVoteVoiceStateUpdateVoterLeaves(t *testing.T) {
+	stubs := stubVoteEffects(t)
+	discord := votingSession(t, "voice-voter-leaves", "u1", "u2", "u3")
+
+	var passes atomic.Int32
+	voteSession := votingVote(t, "voice-voter-leaves", 2, func(*discordgo.Session, *vote.Session, vote.Progress) { passes.Add(1) })
+
+	vote.HookOnVoteReactionAdd(discord, discordtest.ReactionAdd("voice-voter-leaves", "u1", *voteSession.HookMessageID(), "⏭"))
+	moveListener(t, discord, "voice-voter-leaves", "u1", "voice1", "")
+
+	if passes.Load() != 0 {
+		t.Fatal("onPassed ran before enough votes were cast")
+	}
+	edits := stubs.snapshotEdits()
+	if len(edits) == 0 {
+		t.Fatalf("got %d edits, want one progress render", len(edits))
+	}
+	if got := edits[len(edits)-1].embed.Fields[0].Value; got != "0/1" {
+		t.Errorf("progress field = %q, want %q", got, "0/1")
+	}
+}
+
+func TestOnVoteVoiceStateUpdateRejoin(t *testing.T) {
+	stubs := stubVoteEffects(t)
+	discord := votingSession(t, "voice-rejoin", "u1", "u2", "u3")
+	voteSession := votingVote(t, "voice-rejoin", 2, nil)
+
+	vote.HookOnVoteReactionAdd(discord, discordtest.ReactionAdd("voice-rejoin", "u1", *voteSession.HookMessageID(), "⏭"))
+	moveListener(t, discord, "voice-rejoin", "u1", "voice1", "")
+	moveListener(t, discord, "voice-rejoin", "u1", "", "voice1")
+
+	edits := stubs.snapshotEdits()
+	if len(edits) == 0 {
+		t.Fatalf("got %d edits, want one progress render", len(edits))
+	}
+	if got := edits[len(edits)-1].embed.Fields[0].Value; got != "1/2" {
+		t.Errorf("progress field = %q, want %q", got, "1/2")
+	}
+}
+
+func TestOnVoteVoiceStateUpdateAdderLeaves(t *testing.T) {
+	stubs := stubVoteEffects(t)
+	stubs.useAdders([]string{"ownerA", "ownerB"})
+	discord := votingSession(t, "voice-adder-leaves", "u1", "u2", "u3", "ownerA", "ownerB")
+
+	var passes atomic.Int32
+	var seen vote.Progress
+	voteSession := votingVote(t, "voice-adder-leaves", 3, func(_ *discordgo.Session, _ *vote.Session, progress vote.Progress) {
+		passes.Add(1)
+		seen = progress
+	})
+
+	vote.HookOnVoteReactionAdd(discord, discordtest.ReactionAdd("voice-adder-leaves", "ownerA", *voteSession.HookMessageID(), "⏭"))
+	moveListener(t, discord, "voice-adder-leaves", "ownerB", "voice1", "")
+
+	if passes.Load() != 1 {
+		t.Fatalf("onPassed ran %d times, want exactly 1", passes.Load())
+	}
+	if !*seen.HookByAdderConsent() {
+		t.Error("the pass was not attributed to requester consent")
+	}
+}
+
+func TestOnVoteVoiceStateUpdateAdderJoins(t *testing.T) {
+	stubs := stubVoteEffects(t)
+	stubs.useAdders([]string{"absentOwner"})
+	discord := votingSession(t, "voice-adder-joins", "u1", "u2", "u3")
+
+	var passes atomic.Int32
+	voteSession := votingVote(t, "voice-adder-joins", 2, func(*discordgo.Session, *vote.Session, vote.Progress) { passes.Add(1) })
+
+	vote.HookOnVoteReactionAdd(discord, discordtest.ReactionAdd("voice-adder-joins", "absentOwner", *voteSession.HookMessageID(), "⏭"))
+	if passes.Load() != 0 {
+		t.Fatalf("onPassed ran %d times, want 0 while the only requester is outside the channel", passes.Load())
+	}
+
+	moveListener(t, discord, "voice-adder-joins", "absentOwner", "", "voice1")
+
+	if passes.Load() != 1 {
+		t.Errorf("onPassed ran %d times, want exactly 1", passes.Load())
+	}
+}
+
+func TestOnVoteVoiceStateUpdateAdderVotes(t *testing.T) {
+	stubs := stubVoteEffects(t)
+	stubs.useAdders([]string{"ownerA", "ownerB"})
+	discord := votingSession(t, "voice-adder-votes", "u1", "u2", "ownerB")
+
+	var passes atomic.Int32
+	var seen vote.Progress
+	voteSession := votingVote(t, "voice-adder-votes", 2, func(_ *discordgo.Session, _ *vote.Session, progress vote.Progress) {
+		passes.Add(1)
+		seen = progress
+	})
+
+	vote.HookOnVoteReactionAdd(discord, discordtest.ReactionAdd("voice-adder-votes", "ownerA", *voteSession.HookMessageID(), "⏭"))
+	vote.HookOnVoteReactionAdd(discord, discordtest.ReactionAdd("voice-adder-votes", "u1", *voteSession.HookMessageID(), "⏭"))
+	if passes.Load() != 0 {
+		t.Fatal("onPassed ran before enough votes were cast")
+	}
+
+	moveListener(t, discord, "voice-adder-votes", "ownerA", "", "voice1")
+
+	if passes.Load() != 1 {
+		t.Fatalf("onPassed ran %d times, want exactly 1", passes.Load())
+	}
+	if *seen.HookCurrent() != 2 {
+		t.Errorf("vote count = %d, want 2 once the requester joined", *seen.HookCurrent())
+	}
+}
+
+func TestOnVoteVoiceStateUpdateOtherChannel(t *testing.T) {
+	stubs := stubVoteEffects(t)
+	discord := votingSession(t, "voice-other-channel", "u1", "u2", "u3")
+	votingVote(t, "voice-other-channel", 2, nil)
+
+	moveListener(t, discord, "voice-other-channel", "u4", "", "voice2")
+	moveListener(t, discord, "voice-other-channel", "u4", "voice2", "")
+
+	if edits := stubs.snapshotEdits(); len(edits) != 0 {
+		t.Errorf("got %d edits, want none for a change in another channel", len(edits))
+	}
+}
+
+func TestOnVoteVoiceStateUpdateMute(t *testing.T) {
+	stubs := stubVoteEffects(t)
+	discord := votingSession(t, "voice-mute", "u1", "u2", "u3")
+	votingVote(t, "voice-mute", 2, nil)
+
+	moveListener(t, discord, "voice-mute", "u1", "voice1", "voice1")
+
+	if edits := stubs.snapshotEdits(); len(edits) != 0 {
+		t.Errorf("got %d edits, want none for a mute in the same channel", len(edits))
+	}
+}
+
+func TestOnVoteVoiceStateUpdateUnattached(t *testing.T) {
+	stubVoteEffects(t)
+	discord := votingSession(t, "voice-unattached", "u1", "u2", "u3")
+
+	var passes atomic.Int32
+	session := vote.HookNewVoteSession("voice-unattached", vote.KindSkip, "Skip", "⏭", "voice1", 2)
+	*session.HookOnPassed() = func(*discordgo.Session, *vote.Session, vote.Progress) { passes.Add(1) }
+	session.HookCastVote(presentBallot("u1"))
+	if _, claimed := (*vote.HookActiveVotes).HookClaim(session); !claimed {
+		t.Fatalf("failed to seed a vote for guild %s", "voice-unattached")
+	}
+	t.Cleanup(func() { (*vote.HookActiveVotes).HookRelease(session) })
+
+	moveListener(t, discord, "voice-unattached", "u3", "voice1", "")
+
+	if passes.Load() != 0 {
+		t.Errorf("onPassed ran %d times, want 0 before the vote message is attached", passes.Load())
+	}
+}
+
+func TestOnVoteVoiceStateUpdateConcurrent(t *testing.T) {
+	stubVoteEffects(t)
+	discord := votingSession(t, "voice-concurrent", "u1", "u2", "u3")
+
+	var passes atomic.Int32
+	voteSession := votingVote(t, "voice-concurrent", 2, func(*discordgo.Session, *vote.Session, vote.Progress) { passes.Add(1) })
+	vote.HookOnVoteReactionAdd(discord, discordtest.ReactionAdd("voice-concurrent", "u1", *voteSession.HookMessageID(), "⏭"))
+
+	update := &discordgo.VoiceStateUpdate{
+		VoiceState:   discordtest.VoiceState("voice-concurrent", "u3", "", false),
+		BeforeUpdate: discordtest.VoiceState("voice-concurrent", "u3", "voice1", false),
+	}
+	discord.StateEnabled = true
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		vote.HookOnVoteReactionAdd(discord, discordtest.ReactionAdd("voice-concurrent", "u2", *voteSession.HookMessageID(), "⏭"))
+	}()
+	go func() {
+		defer wg.Done()
+		_ = discord.State.OnInterface(discord, update)
+		vote.HookOnVoteVoiceStateUpdate(discord, update)
+	}()
+	wg.Wait()
+
+	if passes.Load() != 1 {
+		t.Errorf("onPassed ran %d times, want exactly 1", passes.Load())
 	}
 }

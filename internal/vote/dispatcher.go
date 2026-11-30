@@ -7,6 +7,7 @@ import "github.com/bwmarrin/discordgo"
 func RegisterDispatcher(s *discordgo.Session) {
 	s.AddHandler(onVoteReactionAdd)
 	s.AddHandler(onVoteReactionRemove)
+	s.AddHandler(onVoteVoiceStateUpdate)
 }
 
 func voteForReaction(s *discordgo.Session, userID, messageID, emoji string) *Session {
@@ -22,12 +23,46 @@ func voteForReaction(s *discordgo.Session, userID, messageID, emoji string) *Ses
 }
 
 func currentThreshold(s *discordgo.Session, session *Session) voteThreshold {
+	threshold := voteThreshold{required: session.requiredVotes, adders: addersFor(session.guildID, &session.target)}
+
 	required, err := RequiredInChannel(s, session.guildID, session.voiceChannelID, resolveFromCache)
 	if err != nil {
-		required = session.requiredVotes
+		return threshold
+	}
+	threshold.required = required
+	threshold.listeners, _ = humansInChannel(s, session.guildID, session.voiceChannelID, resolveFromCache)
+	return threshold
+}
+
+func onVoteVoiceStateUpdate(s *discordgo.Session, update *discordgo.VoiceStateUpdate) {
+	if update.VoiceState == nil {
+		return
 	}
 
-	return voteThreshold{required: required, adders: addersFor(session.guildID, &session.target)}
+	before := ""
+	if update.BeforeUpdate != nil {
+		before = update.BeforeUpdate.ChannelID
+	}
+	if before == update.ChannelID {
+		return
+	}
+
+	for _, channelID := range []string{before, update.ChannelID} {
+		if channelID == "" {
+			continue
+		}
+		for _, session := range activeVotes.sessionsInChannel(update.GuildID, channelID) {
+			progress, isLive := activeVotes.recount(session, currentThreshold(s, session))
+			if !isLive {
+				continue
+			}
+			if progress.passed {
+				passVote(s, session, progress)
+				continue
+			}
+			renderVoteProgress(s, session, progress)
+		}
+	}
 }
 
 func onVoteReactionAdd(s *discordgo.Session, r *discordgo.MessageReactionAdd) {

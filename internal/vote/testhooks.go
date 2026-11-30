@@ -48,6 +48,7 @@ var HookIsAdder = isAdder
 var HookNewVoteRegistry = newVoteRegistry
 var HookNewVoteSession = newVoteSession
 var HookOnVoteReactionAdd = onVoteReactionAdd
+var HookOnVoteVoiceStateUpdate = onVoteVoiceStateUpdate
 var HookOnVoteReactionRemove = onVoteReactionRemove
 var HookRenderVoteEnded = renderVoteEnded
 var HookVoteEndDescription = voteEndDescription

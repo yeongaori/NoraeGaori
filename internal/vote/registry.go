@@ -210,3 +210,30 @@ func (r *voteRegistry) retractVote(session *Session, ballot voteBallot, threshol
 	progress.byAdderConsent = false
 	return progress, true
 }
+
+func (r *voteRegistry) recount(session *Session, threshold voteThreshold) (Progress, bool) {
+	entry := r.guildEntry(session.guildID)
+
+	entry.mu.Lock()
+	defer entry.mu.Unlock()
+
+	if entry.sessions[session.kind] != session {
+		return Progress{}, false
+	}
+	return session.progress(threshold), true
+}
+
+func (r *voteRegistry) sessionsInChannel(guildID, channelID string) []*Session {
+	entry := r.guildEntry(guildID)
+
+	entry.mu.RLock()
+	defer entry.mu.RUnlock()
+
+	sessions := make([]*Session, 0, len(entry.sessions))
+	for _, session := range entry.sessions {
+		if session.voiceChannelID == channelID && session.messageID != "" {
+			sessions = append(sessions, session)
+		}
+	}
+	return sessions
+}

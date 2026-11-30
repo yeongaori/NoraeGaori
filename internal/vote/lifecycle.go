@@ -58,7 +58,8 @@ func Start(s *discordgo.Session, i *discordgo.InteractionCreate, request *Reques
 		return nil
 	}
 
-	progress := session.progress(voteThreshold{required: request.RequiredVotes, adders: adders})
+	listeners, _ := humansInChannel(s, i.GuildID, request.VoiceChannelID, resolveFromCache)
+	progress := session.progress(voteThreshold{required: request.RequiredVotes, adders: adders, listeners: listeners})
 	_ = discord.UpdateResponseEmbed(s, i, voteProgressEmbed(i.GuildID, request.Title, request.Description, request.Emoji, session.startTime, progress))
 
 	msg, err := discord.GetResponseMessage(s, i)

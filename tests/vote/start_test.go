@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -82,6 +83,31 @@ func TestStartPostsVote(t *testing.T) {
 
 	(*vote.HookActiveVotes).HookCancel(guildID, vote.HookVoteEndCancelled, vote.KindSkip)
 	waitUntil(t, func() bool { return slices.Contains(stubs.clearedMessages(), "333") }, "the vote did not finish after being cancelled")
+}
+
+func TestStartCountsListeners(t *testing.T) {
+	const guildID = "start-listeners"
+	stubs := stubVoteEffects(t)
+	stubs.useAdders([]string{"voter", "absentOwner"})
+	session, _ := discordtest.StubAPI(t, discordtest.Status(http.StatusOK))
+	discordtest.AddGuild(t, session, guildID,
+		discordtest.VoiceState(guildID, "voter", "voice1", false),
+		discordtest.VoiceState(guildID, "u2", "voice1", false),
+		discordtest.VoiceState(guildID, "u3", "voice1", false),
+	)
+
+	var passes atomic.Int32
+	request := startRequest()
+	request.OnPassed = func(*discordgo.Session, *vote.Session, vote.Progress) { passes.Add(1) }
+
+	if err := vote.Start(session, startInteraction(guildID), request); err != nil {
+		t.Fatalf("Start returned %v", err)
+	}
+
+	if passes.Load() != 1 {
+		t.Errorf("onPassed ran %d times, want 1 once the only requester in the channel started the vote", passes.Load())
+	}
+	waitUntil(t, func() bool { return slices.Contains(stubs.clearedMessages(), "333") }, "the vote did not finish after passing")
 }
 
 func TestStartRefusesSecondVote(t *testing.T) {

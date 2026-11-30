@@ -34,10 +34,10 @@ func resolveVoiceMember(s *discordgo.Session, guildID, userID string, attached *
 	return nil
 }
 
-func RequiredInChannel(s *discordgo.Session, guildID, voiceChannelID string, mode memberResolution) (int, error) {
+func humansInChannel(s *discordgo.Session, guildID, voiceChannelID string, mode memberResolution) (map[string]struct{}, error) {
 	guild, err := s.State.Guild(guildID)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	botID := ""
@@ -45,26 +45,39 @@ func RequiredInChannel(s *discordgo.Session, guildID, voiceChannelID string, mod
 		botID = s.State.User.ID
 	}
 
-	humansPresent := 0
+	s.State.RLock()
+	states := make([]*discordgo.VoiceState, 0, len(guild.VoiceStates))
 	for _, vs := range guild.VoiceStates {
-		if vs.ChannelID != voiceChannelID || vs.UserID == botID {
-			continue
+		if vs.ChannelID == voiceChannelID && vs.UserID != botID {
+			states = append(states, vs)
 		}
+	}
+	s.State.RUnlock()
 
+	humans := make(map[string]struct{}, len(states))
+	for _, vs := range states {
 		member := resolveVoiceMember(s, guildID, vs.UserID, vs.Member, mode)
 		if member == nil {
 			if mode == resolveFromCache {
-				humansPresent++
+				humans[vs.UserID] = struct{}{}
 			}
 			continue
 		}
 
 		if !member.User.Bot {
-			humansPresent++
+			humans[vs.UserID] = struct{}{}
 		}
 	}
+	return humans, nil
+}
 
-	required := int(math.Ceil(float64(humansPresent) * 0.5))
+func RequiredInChannel(s *discordgo.Session, guildID, voiceChannelID string, mode memberResolution) (int, error) {
+	humans, err := humansInChannel(s, guildID, voiceChannelID, mode)
+	if err != nil {
+		return 0, err
+	}
+
+	required := int(math.Ceil(float64(len(humans)) * 0.5))
 	if required < 1 {
 		return 1, nil
 	}

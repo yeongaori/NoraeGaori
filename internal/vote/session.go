@@ -16,8 +16,9 @@ type voteBallot struct {
 }
 
 type voteThreshold struct {
-	required int
-	adders   []string
+	required  int
+	adders    []string
+	listeners map[string]struct{}
 }
 
 type Progress struct {
@@ -106,14 +107,32 @@ func (vs *Session) withdrawVote(ballot voteBallot) bool {
 }
 
 func (vs *Session) progress(threshold voteThreshold) Progress {
-	consented := everyAdderVoted(vs.adderVotes, threshold.adders)
+	adders := threshold.adders
 	current := len(vs.votes)
+	if threshold.listeners != nil {
+		adders = make([]string, 0, len(threshold.adders))
+		for _, adder := range threshold.adders {
+			if _, isListening := threshold.listeners[adder]; isListening {
+				adders = append(adders, adder)
+			}
+		}
+
+		current = 0
+		for userID := range threshold.listeners {
+			_, hasVoted := vs.votes[userID]
+			_, hasAgreed := vs.adderVotes[userID]
+			if hasVoted || hasAgreed {
+				current++
+			}
+		}
+	}
+	consented := everyAdderVoted(vs.adderVotes, adders)
 
 	return Progress{
 		current:        current,
 		required:       threshold.required,
-		adderVotes:     vs.countAdderVotes(threshold.adders),
-		adderTotal:     len(threshold.adders),
+		adderVotes:     vs.countAdderVotes(adders),
+		adderTotal:     len(adders),
 		passed:         current >= threshold.required || consented,
 		byAdderConsent: consented && current < threshold.required,
 	}

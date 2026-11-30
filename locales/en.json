@@ -77,7 +77,7 @@
     "expired": "The vote has expired.",
     "in_progress": "A vote is already in progress. React on the vote message to cast your vote.",
     "cancelled": "The vote has been cancelled.",
-    "all_adders_agreed": "Every requester of the affected songs agreed.",
+    "all_adders_agreed": "Every requester in the voice channel agreed.",
     "superseded": "The stop vote passed, so this vote has ended.",
     "queue_ended": "The queue is empty, so this vote has ended."
   },
