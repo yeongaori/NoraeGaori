@@ -1,6 +1,10 @@
 package vote
 
-import "noraegaori/internal/queue"
+import (
+	"slices"
+
+	"noraegaori/internal/queue"
+)
 
 type Scope int
 
@@ -39,6 +43,18 @@ func AffectedSongs(q *queue.Queue, target *Target) []*queue.Song {
 		}
 		return songs
 	}
+}
+
+func targetsOverlap(a, b *Target) bool {
+	if a.Scope != ScopeSongs || b.Scope != ScopeSongs {
+		return true
+	}
+	for _, songID := range a.SongIDs {
+		if slices.Contains(b.SongIDs, songID) {
+			return true
+		}
+	}
+	return false
 }
 
 var addersFor = func(guildID string, target *Target) []string {

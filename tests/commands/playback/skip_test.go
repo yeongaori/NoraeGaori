@@ -29,6 +29,49 @@ func TestSkipEmptyQueue(t *testing.T) {
 	commandtest.WantReplyText(t, fixture.Requests(), messages.T(commandtest.GuildID).Errors.EmptyQueue)
 }
 
+func TestImmediateRunCancelsVote(t *testing.T) {
+	everyone := []string{commandtest.CallerID, commandtest.OtherID, "voter"}
+	alone := []string{commandtest.CallerID}
+	queueEnded := func(locale *messages.Locale) string { return locale.Music.PlaybackEndedTitle }
+	stopped := func(locale *messages.Locale) string { return locale.Music.StopSuccessDesc }
+
+	cases := []struct {
+		name       string
+		command    string
+		handle     commandtest.Handler
+		kind       vote.Kind
+		scope      vote.Scope
+		voiceUsers []string
+		isAdmin    bool
+		wantText   func(locale *messages.Locale) string
+	}{
+		{"skip by an admin", "skip", playback.HandleSkip, vote.KindSkip, vote.ScopeCurrentSong, everyone, true, queueEnded},
+		{"skip by a lone listener", "skip", playback.HandleSkip, vote.KindSkip, vote.ScopeCurrentSong, alone, false, queueEnded},
+		{"stop by an admin", "stop", playback.HandleStop, vote.KindStop, vote.ScopeWholeQueue, everyone, true, stopped},
+		{"stop by a lone listener", "stop", playback.HandleStop, vote.KindStop, vote.ScopeWholeQueue, alone, false, stopped},
+	}
+
+	for i := range cases {
+		testCase := &cases[i]
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := commandtest.NewFixture(t, testCase.voiceUsers, queuetest.SongsBy(commandtest.OtherID, 1)...)
+			t.Cleanup(func() { player.DeletePlayer(commandtest.GuildID) })
+			openVote := commandtest.OpenVote(t, testCase.kind, vote.Target{Scope: testCase.scope})
+			caller := discordtest.Member(commandtest.GuildID, commandtest.CallerID)
+			if testCase.isAdmin {
+				caller.Permissions = discordgo.PermissionAdministrator
+			}
+
+			if err := testCase.handle(fixture.Session, discordtest.SlashInteraction(commandtest.GuildID, testCase.command, caller)); err != nil {
+				t.Fatalf("the handler returned %v, want error = %v", err, false)
+			}
+
+			commandtest.WantReplyText(t, fixture.Requests(), testCase.wantText(messages.T(commandtest.GuildID)))
+			commandtest.WantVoteCancelled(openVote)(t, nil)
+		})
+	}
+}
+
 func TestSkipResultEmbedEmptied(t *testing.T) {
 	song := &queue.Song{Title: "Song", URL: "https://example.com/song", Thumbnail: "https://example.com/thumb.jpg"}
 

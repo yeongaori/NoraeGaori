@@ -28,7 +28,7 @@ func HandleStop(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		return err
 	}
 
-	if requiredVotes == 1 {
+	if requiredVotes == 1 || discord.IsAdminMember(s, i.GuildID, i.Member) {
 		return stopImmediately(s, i)
 	}
 
@@ -44,6 +44,7 @@ func HandleStop(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 }
 
 func stopImmediately(s *discordgo.Session, i *discordgo.InteractionCreate) error {
+	vote.CancelOverlapping(i.GuildID, vote.KindStop, vote.Target{Scope: vote.ScopeWholeQueue})
 	vote.CancelSuperseded(i.GuildID, vote.KindStop, false)
 
 	if err := player.Stop(i.GuildID); err != nil {

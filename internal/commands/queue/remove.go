@@ -135,7 +135,7 @@ func startRemoveVote(s *discordgo.Session, i *discordgo.InteractionCreate, songs
 
 	songIDs := songIDsOf(songs)
 
-	if requiredVotes == 1 {
+	if requiredVotes == 1 || discord.IsAdminMember(s, i.GuildID, i.Member) {
 		return removeImmediately(s, i, songs, result)
 	}
 
@@ -152,6 +152,8 @@ func startRemoveVote(s *discordgo.Session, i *discordgo.InteractionCreate, songs
 }
 
 func removeImmediately(s *discordgo.Session, i *discordgo.InteractionCreate, songs []*queue.Song, result func(removed int) *discordgo.MessageEmbed) error {
+	vote.CancelOverlapping(i.GuildID, vote.KindRemove, vote.Target{Scope: vote.ScopeSongs, SongIDs: songIDsOf(songs)})
+
 	if err := removeSongs(i.GuildID, songs); err != nil {
 		discord.UpdateErrorEmbed(s, i, fmt.Sprintf(messages.T(i.GuildID).Queue.RemoveFailed, err))
 		return err

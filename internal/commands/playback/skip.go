@@ -95,7 +95,7 @@ func HandleSkip(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 
 	skipped := q.Songs[0]
 
-	if requiredVotes == 1 {
+	if requiredVotes == 1 || discord.IsAdminMember(s, i.GuildID, i.Member) {
 		return skipImmediately(s, i, skipped)
 	}
 
@@ -111,6 +111,8 @@ func HandleSkip(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 }
 
 func skipImmediately(s *discordgo.Session, i *discordgo.InteractionCreate, skipped *queue.Song) error {
+	vote.CancelOverlapping(i.GuildID, vote.KindSkip, vote.Target{Scope: vote.ScopeCurrentSong})
+
 	embed, queueEnded, err := skipCurrentSong(s, i.GuildID, skipped)
 	if err != nil {
 		logger.Errorf("Failed to skip: %v", err)

@@ -11,6 +11,10 @@ func CancelSuperseded(guildID string, passed Kind, queueEnded bool) {
 	}
 }
 
+func CancelOverlapping(guildID string, kind Kind, target Target) {
+	activeVotes.cancelOverlapping(guildID, voteEndCancelled, kind, &target)
+}
+
 func CancelSkipVotes(guildID string) {
 	activeVotes.cancel(guildID, voteEndCancelled, KindSkip)
 }

@@ -104,6 +104,10 @@ func (vs *Session) HookResolved() *bool {
 	return &vs.resolved
 }
 
+func (vs *Session) HookTarget() *Target {
+	return &vs.target
+}
+
 func (vs *Session) HookVotes() *map[string]struct{} {
 	return &vs.votes
 }

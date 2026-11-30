@@ -174,6 +174,23 @@ func (r *voteRegistry) cancel(guildID string, reason voteEndReason, kinds ...Kin
 	}
 }
 
+func (r *voteRegistry) cancelOverlapping(guildID string, reason voteEndReason, kind Kind, target *Target) {
+	entry := r.guildEntry(guildID)
+
+	entry.mu.Lock()
+	session := entry.sessions[kind]
+	if session == nil || !targetsOverlap(&session.target, target) {
+		entry.mu.Unlock()
+		return
+	}
+	delete(entry.sessions, kind)
+	messageID := session.messageID
+	entry.mu.Unlock()
+
+	r.unindexMessage(messageID, session)
+	session.endWith(reason)
+}
+
 func (r *voteRegistry) recordVote(session *Session, ballot voteBallot, threshold voteThreshold) (Progress, bool) {
 	entry := r.guildEntry(session.guildID)
 

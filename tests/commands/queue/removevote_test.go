@@ -12,6 +12,7 @@ import (
 	"noraegaori/internal/vote"
 	"noraegaori/tests/testutil/commandtest"
 	"noraegaori/tests/testutil/dbtest"
+	"noraegaori/tests/testutil/discordtest"
 	"noraegaori/tests/testutil/queuetest"
 )
 
@@ -74,6 +75,51 @@ func seededRemoveVote(t *testing.T) (int, func() []int) {
 		}
 		queuecommand.HookApplyRemoveVote(commandtest.GuildID, []int{target}, result)(fixture.Session, &vote.Session{}, vote.Progress{})
 		return results
+	}
+}
+
+func TestRemoveAdminSkipsVote(t *testing.T) {
+	fixture := commandtest.NewFixture(t, []string{commandtest.CallerID, commandtest.OtherID, "voter"}, queuetest.SongsBy(commandtest.OtherID, 2)...)
+	admin := discordtest.Member(commandtest.GuildID, commandtest.CallerID)
+	admin.Permissions = discordgo.PermissionAdministrator
+
+	if err := queuecommand.HandleRemove(fixture.Session, discordtest.SlashInteraction(commandtest.GuildID, "remove", admin, removeOption("2")...)); err != nil {
+		t.Fatalf("HandleRemove returned %v, want nil", err)
+	}
+
+	commandtest.WantReplyText(t, fixture.Requests(), songRemoved(messages.T(commandtest.GuildID)))
+	commandtest.WantTitles("Song 1")(t, nil)
+}
+
+func TestRemoveCancelsOverlappingVote(t *testing.T) {
+	cases := []struct {
+		name          string
+		voteSong      int
+		isOverlapping bool
+	}{
+		{name: "an overlapping vote", voteSong: 1, isOverlapping: true},
+		{name: "a vote on other songs", voteSong: 2},
+	}
+
+	for i := range cases {
+		testCase := &cases[i]
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := commandtest.NewFixture(t, nil, queuetest.Songs(commandtest.OtherID, commandtest.CallerID, commandtest.OtherID)...)
+			target := vote.Target{Scope: vote.ScopeSongs, SongIDs: []int{fixture.Queue.Songs[testCase.voteSong].ID}}
+			openVote := commandtest.OpenVote(t, vote.KindRemove, target)
+
+			if err := queuecommand.HandleRemove(fixture.Session, discordtest.SlashInteraction(commandtest.GuildID, "remove", discordtest.Member(commandtest.GuildID, commandtest.CallerID), removeOption("2")...)); err != nil {
+				t.Fatalf("HandleRemove returned %v, want nil", err)
+			}
+
+			if testCase.isOverlapping {
+				commandtest.WantVoteCancelled(openVote)(t, nil)
+				return
+			}
+			if _, isLive := (*vote.HookActiveVotes).HookSnapshotOf(commandtest.GuildID, vote.KindRemove); !isLive {
+				t.Error("the vote on other songs was cancelled, want it kept")
+			}
+		})
 	}
 }
 
