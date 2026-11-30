@@ -15,7 +15,7 @@ import (
 	"noraegaori/internal/logger"
 )
 
-var downloadStallTimeout = 2 * time.Minute
+var stallTimeout = 2 * time.Minute
 
 func readRateLimit() float64 {
 	mbps := config.DefaultMaxDownloadSpeedMbps
@@ -55,7 +55,7 @@ func copyThrottled(ctx context.Context, body io.Reader, sink io.Writer, stall *t
 	for {
 		n, err := body.Read(buffer)
 		if n > 0 {
-			stall.Reset(downloadStallTimeout)
+			stall.Reset(stallTimeout)
 			if _, writeErr := sink.Write(buffer[:n]); writeErr != nil {
 				return fmt.Errorf("failed to write to file: %w", writeErr)
 			}
@@ -66,7 +66,7 @@ func copyThrottled(ctx context.Context, body io.Reader, sink io.Writer, stall *t
 			return nil
 		}
 		if ctx.Err() != nil {
-			return fmt.Errorf("the mirror sent nothing for %v, so the download was abandoned", downloadStallTimeout)
+			return fmt.Errorf("the mirror sent nothing for %v, so the download was abandoned", stallTimeout)
 		}
 		if err != nil {
 			return fmt.Errorf("download interrupted: %w", err)
@@ -79,7 +79,7 @@ func SaveFile(url, destination string) (string, error) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	stall := time.AfterFunc(downloadStallTimeout, cancel)
+	stall := time.AfterFunc(stallTimeout, cancel)
 	defer stall.Stop()
 
 	resp, err := openDownload(ctx, url)

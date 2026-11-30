@@ -7,15 +7,15 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
-var voteExpirationTime = 60 * time.Second
+var expirationTime = 60 * time.Second
 
-type voteBallot struct {
+type voter struct {
 	userID    string
 	countsFor bool
 	isAdder   bool
 }
 
-type voteThreshold struct {
+type requirement struct {
 	required  int
 	adders    []string
 	listeners map[string]struct{}
@@ -30,7 +30,7 @@ type Progress struct {
 	byAdderConsent bool
 }
 
-type voteSnapshot struct {
+type snapshot struct {
 	messageID string
 	channelID string
 }
@@ -46,7 +46,7 @@ type Session struct {
 	target              Target
 	includesPlayingSong bool
 	startTime           time.Time
-	done                chan voteEndReason
+	done                chan endReason
 	onPassed            func(s *discordgo.Session, session *Session, progress Progress)
 
 	votes      map[string]struct{}
@@ -56,7 +56,7 @@ type Session struct {
 	channelID  string
 }
 
-func newVoteSession(guildID string, kind Kind, title, emoji, voiceChannelID string, requiredVotes int) *Session {
+func createSession(guildID string, kind Kind, title, emoji, voiceChannelID string, requiredVotes int) *Session {
 	return &Session{
 		guildID:        guildID,
 		kind:           kind,
@@ -65,25 +65,25 @@ func newVoteSession(guildID string, kind Kind, title, emoji, voiceChannelID stri
 		voiceChannelID: voiceChannelID,
 		requiredVotes:  requiredVotes,
 		startTime:      time.Now(),
-		done:           make(chan voteEndReason, 1),
+		done:           make(chan endReason, 1),
 		votes:          make(map[string]struct{}, requiredVotes),
 		adderVotes:     make(map[string]struct{}, 4),
 	}
 }
 
-func (vs *Session) castVote(ballot voteBallot) bool {
+func (vs *Session) castVote(voter voter) bool {
 	changed := false
 
-	if ballot.countsFor {
-		if _, voted := vs.votes[ballot.userID]; !voted {
-			vs.votes[ballot.userID] = struct{}{}
+	if voter.countsFor {
+		if _, voted := vs.votes[voter.userID]; !voted {
+			vs.votes[voter.userID] = struct{}{}
 			changed = true
 		}
 	}
 
-	if ballot.isAdder {
-		if _, voted := vs.adderVotes[ballot.userID]; !voted {
-			vs.adderVotes[ballot.userID] = struct{}{}
+	if voter.isAdder {
+		if _, voted := vs.adderVotes[voter.userID]; !voted {
+			vs.adderVotes[voter.userID] = struct{}{}
 			changed = true
 		}
 	}
@@ -91,23 +91,23 @@ func (vs *Session) castVote(ballot voteBallot) bool {
 	return changed
 }
 
-func (vs *Session) withdrawVote(ballot voteBallot) bool {
+func (vs *Session) withdrawVote(voter voter) bool {
 	changed := false
 
-	if _, voted := vs.votes[ballot.userID]; voted {
-		delete(vs.votes, ballot.userID)
+	if _, voted := vs.votes[voter.userID]; voted {
+		delete(vs.votes, voter.userID)
 		changed = true
 	}
 
-	if _, voted := vs.adderVotes[ballot.userID]; voted {
-		delete(vs.adderVotes, ballot.userID)
+	if _, voted := vs.adderVotes[voter.userID]; voted {
+		delete(vs.adderVotes, voter.userID)
 		changed = true
 	}
 
 	return changed
 }
 
-func (vs *Session) progress(threshold voteThreshold) Progress {
+func (vs *Session) progress(threshold requirement) Progress {
 	adders := threshold.adders
 	current := len(vs.votes)
 	if threshold.listeners != nil {
@@ -149,17 +149,17 @@ func (vs *Session) countAdderVotes(adders []string) int {
 	return counted
 }
 
-func (vs *Session) snapshot() voteSnapshot {
-	return voteSnapshot{messageID: vs.messageID, channelID: vs.channelID}
+func (vs *Session) snapshot() snapshot {
+	return snapshot{messageID: vs.messageID, channelID: vs.channelID}
 }
 
-func (vs *Session) endWith(reason voteEndReason) {
+func (vs *Session) endWith(reason endReason) {
 	select {
 	case vs.done <- reason:
 	default:
 	}
 }
 
-func voteMessageURL(guildID, channelID, messageID string) string {
+func messageURL(guildID, channelID, messageID string) string {
 	return fmt.Sprintf("https://discord.com/channels/%s/%s/%s", guildID, channelID, messageID)
 }

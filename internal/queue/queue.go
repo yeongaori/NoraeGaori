@@ -44,14 +44,14 @@ type Queue struct {
 	AutoMixOverrides  map[string]string
 }
 
-type queueCache struct {
+type cacheEntry struct {
 	queue     *Queue
 	db        *sql.DB
 	timestamp time.Time
 }
 
 var (
-	cache    = make(map[string]*queueCache)
+	cache    = make(map[string]*cacheEntry)
 	cacheMux sync.RWMutex
 	cacheTTL = 30 * time.Second
 )
@@ -81,7 +81,7 @@ func GetQueue(guildID string, forceRefresh bool) (*Queue, error) {
 	}
 
 	cacheMux.Lock()
-	cache[guildID] = &queueCache{
+	cache[guildID] = &cacheEntry{
 		queue:     queue,
 		db:        database.DB,
 		timestamp: time.Now(),
@@ -92,7 +92,7 @@ func GetQueue(guildID string, forceRefresh bool) (*Queue, error) {
 	return queue, nil
 }
 
-type queueRow struct {
+type row struct {
 	textChannelID  string
 	voiceChannelID string
 	paused         bool
@@ -122,7 +122,7 @@ type guildSettingsRow struct {
 	autoResume        bool
 }
 
-func loadQueueRow(guildID string) (*queueRow, error) {
+func loadQueueRow(guildID string) (*row, error) {
 	var textChannelID, voiceChannelID string
 	var paused, playing, loading int
 
@@ -140,7 +140,7 @@ func loadQueueRow(guildID string) (*queueRow, error) {
 		return nil, fmt.Errorf("failed to query queue: %w", err)
 	}
 
-	return &queueRow{
+	return &row{
 		textChannelID:  textChannelID,
 		voiceChannelID: voiceChannelID,
 		paused:         paused == 1,
@@ -243,7 +243,7 @@ func loadQueueSongs(guildID string) ([]*Song, error) {
 		err := rows.Scan(
 			&song.ID, &song.GuildID, &song.URL, &song.Title, &song.Duration,
 			&song.Thumbnail, &song.RequestedByID, &song.RequestedByTag,
-			&song.QueuePosition, &song.SeekTime, &song.Uploader, &isLive,
+			&song.Position, &song.SeekTime, &song.Uploader, &isLive,
 			&overrides,
 		)
 		if err != nil {

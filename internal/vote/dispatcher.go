@@ -10,7 +10,7 @@ func RegisterDispatcher(s *discordgo.Session) {
 	s.AddHandler(onVoteVoiceStateUpdate)
 }
 
-func voteForReaction(s *discordgo.Session, userID, messageID, emoji string) *Session {
+func sessionForReaction(s *discordgo.Session, userID, messageID, emoji string) *Session {
 	if s.State == nil || s.State.User == nil || userID == s.State.User.ID {
 		return nil
 	}
@@ -22,8 +22,8 @@ func voteForReaction(s *discordgo.Session, userID, messageID, emoji string) *Ses
 	return session
 }
 
-func currentThreshold(s *discordgo.Session, session *Session) voteThreshold {
-	threshold := voteThreshold{required: session.requiredVotes, adders: addersFor(session.guildID, &session.target)}
+func currentThreshold(s *discordgo.Session, session *Session) requirement {
+	threshold := requirement{required: session.requiredVotes, adders: addersFor(session.guildID, &session.target)}
 
 	required, err := RequiredInChannel(s, session.guildID, session.voiceChannelID, resolveFromCache)
 	if err != nil {
@@ -66,20 +66,20 @@ func onVoteVoiceStateUpdate(s *discordgo.Session, update *discordgo.VoiceStateUp
 }
 
 func onVoteReactionAdd(s *discordgo.Session, r *discordgo.MessageReactionAdd) {
-	session := voteForReaction(s, r.UserID, r.MessageID, r.Emoji.Name)
+	session := sessionForReaction(s, r.UserID, r.MessageID, r.Emoji.Name)
 	if session == nil {
 		return
 	}
 
 	threshold := currentThreshold(s, session)
 
-	ballot, eligible := classifyVoter(s, session.guildID, session.voiceChannelID, r.UserID, threshold.adders)
+	voter, eligible := classifyVoter(s, session.guildID, session.voiceChannelID, r.UserID, threshold.adders)
 	if !eligible {
 		discord.RemoveUserReaction(s, session.channelID, session.messageID, session.emoji, r.UserID)
 		return
 	}
 
-	progress, counted := activeVotes.recordVote(session, ballot, threshold)
+	progress, counted := activeVotes.recordVote(session, voter, threshold)
 	if !counted {
 		return
 	}
@@ -98,18 +98,18 @@ func passVote(s *discordgo.Session, session *Session, progress Progress) {
 	}
 
 	session.onPassed(s, session, progress)
-	session.endWith(voteEndPassed)
+	session.endWith(endPassed)
 }
 
 func onVoteReactionRemove(s *discordgo.Session, r *discordgo.MessageReactionRemove) {
-	session := voteForReaction(s, r.UserID, r.MessageID, r.Emoji.Name)
+	session := sessionForReaction(s, r.UserID, r.MessageID, r.Emoji.Name)
 	if session == nil {
 		return
 	}
 
 	threshold := currentThreshold(s, session)
 
-	progress, withdrawn := activeVotes.retractVote(session, voteBallot{userID: r.UserID}, threshold)
+	progress, withdrawn := activeVotes.retractVote(session, voter{userID: r.UserID}, threshold)
 	if !withdrawn {
 		return
 	}

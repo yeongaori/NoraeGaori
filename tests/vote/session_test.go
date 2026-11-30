@@ -7,28 +7,28 @@ import (
 )
 
 func newTestVoteSession() *vote.Session {
-	return vote.HookNewVoteSession("g1", vote.KindSkip, "Skip", "⏭", "voice1", 3)
+	return vote.HookCreateSession("g1", vote.KindSkip, "Skip", "⏭", "voice1", 3)
 }
 
-func presentBallot(userID string) vote.HookVoteBallot {
-	return *vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: userID, CountsFor: true})
+func presentVoter(userID string) vote.HookVoter {
+	return *vote.HookCreateVoter(vote.HookVoterFields{UserID: userID, CountsFor: true})
 }
 
-func adderBallot(userID string, present bool) vote.HookVoteBallot {
-	return *vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: userID, CountsFor: present, IsAdder: true})
+func adderVoter(userID string, present bool) vote.HookVoter {
+	return *vote.HookCreateVoter(vote.HookVoterFields{UserID: userID, CountsFor: present, IsAdder: true})
 }
 
 func TestCastVoteCountsPresent(t *testing.T) {
 	vs := newTestVoteSession()
 
-	if !vs.HookCastVote(presentBallot("u1")) {
-		t.Error("the first ballot from u1 changed nothing")
+	if !vs.HookCastVote(presentVoter("u1")) {
+		t.Error("the first vote from u1 changed nothing")
 	}
-	if vs.HookCastVote(presentBallot("u1")) {
-		t.Error("a repeated ballot from u1 reported a change")
+	if vs.HookCastVote(presentVoter("u1")) {
+		t.Error("a repeated vote from u1 reported a change")
 	}
-	if !vs.HookCastVote(presentBallot("u2")) {
-		t.Error("the ballot from u2 changed nothing")
+	if !vs.HookCastVote(presentVoter("u2")) {
+		t.Error("the vote from u2 changed nothing")
 	}
 
 	if len(*vs.HookVotes()) != 2 {
@@ -42,8 +42,8 @@ func TestCastVoteCountsPresent(t *testing.T) {
 func TestCastVoteAbsentAdders(t *testing.T) {
 	vs := newTestVoteSession()
 
-	if !vs.HookCastVote(adderBallot("absent", false)) {
-		t.Fatal("the absent adder's ballot changed nothing")
+	if !vs.HookCastVote(adderVoter("absent", false)) {
+		t.Fatal("the absent adder's vote changed nothing")
 	}
 
 	if len(*vs.HookVotes()) != 0 {
@@ -57,7 +57,7 @@ func TestCastVoteAbsentAdders(t *testing.T) {
 func TestCastVotePresentAdders(t *testing.T) {
 	vs := newTestVoteSession()
 
-	vs.HookCastVote(adderBallot("present", true))
+	vs.HookCastVote(adderVoter("present", true))
 
 	if len(*vs.HookVotes()) != 1 || len(*vs.HookAdderVotes()) != 1 {
 		t.Errorf("votes=%d adderVotes=%d, want 1 and 1", len(*vs.HookVotes()), len(*vs.HookAdderVotes()))
@@ -66,30 +66,30 @@ func TestCastVotePresentAdders(t *testing.T) {
 
 func TestWithdrawVoteClearsBothSets(t *testing.T) {
 	vs := newTestVoteSession()
-	vs.HookCastVote(adderBallot("u1", true))
-	vs.HookCastVote(presentBallot("u2"))
+	vs.HookCastVote(adderVoter("u1", true))
+	vs.HookCastVote(presentVoter("u2"))
 
-	if vs.HookWithdrawVote(*vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: "u3"})) {
-		t.Error("withdrawing a ballot that was never cast reported a change")
+	if vs.HookWithdrawVote(*vote.HookCreateVoter(vote.HookVoterFields{UserID: "u3"})) {
+		t.Error("withdrawing a vote that was never cast reported a change")
 	}
-	if !vs.HookWithdrawVote(*vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: "u1"})) {
+	if !vs.HookWithdrawVote(*vote.HookCreateVoter(vote.HookVoterFields{UserID: "u1"})) {
 		t.Error("withdrawing u1 reported no change")
 	}
 
 	if len(*vs.HookVotes()) != 1 || len(*vs.HookAdderVotes()) != 0 {
 		t.Errorf("votes=%d adderVotes=%d after withdrawal, want 1 and 0", len(*vs.HookVotes()), len(*vs.HookAdderVotes()))
 	}
-	if vs.HookWithdrawVote(*vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: "u1"})) {
+	if vs.HookWithdrawVote(*vote.HookCreateVoter(vote.HookVoterFields{UserID: "u1"})) {
 		t.Error("withdrawing u1 twice reported a change")
 	}
 }
 
 func TestProgressPassesOnVotes(t *testing.T) {
 	vs := newTestVoteSession()
-	vs.HookCastVote(presentBallot("u1"))
-	vs.HookCastVote(presentBallot("u2"))
+	vs.HookCastVote(presentVoter("u1"))
+	vs.HookCastVote(presentVoter("u2"))
 
-	progress := vs.HookProgress(*vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 2}))
+	progress := vs.HookProgress(*vote.HookCreateRequirement(vote.HookRequirementFields{Required: 2}))
 	if !*progress.HookPassed() {
 		t.Error("two of two votes did not pass")
 	}
@@ -100,9 +100,9 @@ func TestProgressPassesOnVotes(t *testing.T) {
 
 func TestProgressPassesOnConsent(t *testing.T) {
 	vs := newTestVoteSession()
-	vs.HookCastVote(adderBallot("owner", true))
+	vs.HookCastVote(adderVoter("owner", true))
 
-	progress := vs.HookProgress(*vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 3, Adders: []string{"owner"}}))
+	progress := vs.HookProgress(*vote.HookCreateRequirement(vote.HookRequirementFields{Required: 3, Adders: []string{"owner"}}))
 
 	if !*progress.HookPassed() {
 		t.Error("the only requester agreeing did not pass the vote")
@@ -117,9 +117,9 @@ func TestProgressPassesOnConsent(t *testing.T) {
 
 func TestProgressWaitsForEveryAdder(t *testing.T) {
 	vs := newTestVoteSession()
-	vs.HookCastVote(adderBallot("ownerA", true))
+	vs.HookCastVote(adderVoter("ownerA", true))
 
-	progress := vs.HookProgress(*vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 4, Adders: []string{"ownerA", "ownerB"}}))
+	progress := vs.HookProgress(*vote.HookCreateRequirement(vote.HookRequirementFields{Required: 4, Adders: []string{"ownerA", "ownerB"}}))
 
 	if *progress.HookPassed() {
 		t.Error("the vote passed with only one of two requesters agreeing")
@@ -131,9 +131,9 @@ func TestProgressWaitsForEveryAdder(t *testing.T) {
 
 func TestProgressEmptyAdderSet(t *testing.T) {
 	vs := newTestVoteSession()
-	vs.HookCastVote(presentBallot("u1"))
+	vs.HookCastVote(presentVoter("u1"))
 
-	progress := vs.HookProgress(*vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 3}))
+	progress := vs.HookProgress(*vote.HookCreateRequirement(vote.HookRequirementFields{Required: 3}))
 
 	if *progress.HookPassed() {
 		t.Error("an empty adder set passed the vote vacuously")
@@ -142,9 +142,9 @@ func TestProgressEmptyAdderSet(t *testing.T) {
 
 func TestProgressCurrentAdders(t *testing.T) {
 	vs := newTestVoteSession()
-	vs.HookCastVote(adderBallot("formerOwner", true))
+	vs.HookCastVote(adderVoter("formerOwner", true))
 
-	progress := vs.HookProgress(*vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 3, Adders: []string{"newOwner"}}))
+	progress := vs.HookProgress(*vote.HookCreateRequirement(vote.HookRequirementFields{Required: 3, Adders: []string{"newOwner"}}))
 
 	if *progress.HookAdderVotes() != 0 {
 		t.Errorf("adder votes = %d, want 0 for a requester no longer affected", *progress.HookAdderVotes())
@@ -157,11 +157,11 @@ func TestProgressCurrentAdders(t *testing.T) {
 func TestEndWithKeepsFirstReason(t *testing.T) {
 	vs := newTestVoteSession()
 
-	vs.HookEndWith(vote.HookVoteEndSuperseded)
-	vs.HookEndWith(vote.HookVoteEndExpired)
+	vs.HookEndWith(vote.HookEndSuperseded)
+	vs.HookEndWith(vote.HookEndExpired)
 
-	if reason := <-*vs.HookDone(); reason != vote.HookVoteEndSuperseded {
-		t.Errorf("done delivered %v, want the first reason %v", reason, vote.HookVoteEndSuperseded)
+	if reason := <-*vs.HookDone(); reason != vote.HookEndSuperseded {
+		t.Errorf("done delivered %v, want the first reason %v", reason, vote.HookEndSuperseded)
 	}
 
 	select {
@@ -171,9 +171,9 @@ func TestEndWithKeepsFirstReason(t *testing.T) {
 	}
 }
 
-func TestVoteMessageURL(t *testing.T) {
+func TestMessageURL(t *testing.T) {
 	want := "https://discord.com/channels/g1/c1/m1"
-	if got := vote.HookVoteMessageURL("g1", "c1", "m1"); got != want {
-		t.Errorf("voteMessageURL = %q, want %q", got, want)
+	if got := vote.HookMessageURL("g1", "c1", "m1"); got != want {
+		t.Errorf("messageURL = %q, want %q", got, want)
 	}
 }

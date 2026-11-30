@@ -9,7 +9,7 @@ import (
 )
 
 func Register(cmd func(string) messages.CommandStrings) {
-	discord.RegisterRoute(voiceConfirmRoute, confirmVoiceAction)
+	discord.RegisterRoute(confirmRoute, confirmVoiceAction)
 	command.RegisterLocalized(cmd, &command.Command{
 		Name:    "join",
 		Options: []*discordgo.ApplicationCommandOption{command.VoiceChannelOption(cmd("join").Options["channel"])},

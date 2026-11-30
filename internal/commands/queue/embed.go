@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	queuePageRoute = "queue_page"
-	queueMixRoute  = "queue_mix"
+	pageRoute = "queue_page"
+	mixRoute  = "queue_mix"
 
 	songsPerPage = 10
 )
@@ -68,10 +68,10 @@ func createQueueButtons(guildID string, page, totalPages int) []discordgo.Messag
 	mixButton := discordgo.Button{
 		Label:    t.AutoMixPanel.MixButton,
 		Style:    discordgo.SecondaryButton,
-		CustomID: queueMixRoute,
+		CustomID: mixRoute,
 	}
 	return []discordgo.MessageComponent{
-		discord.PageButtonRow(queuePageRoute, page, totalPages, t.Buttons.Previous, t.Queue.QueueNextButton, nil, mixButton),
+		discord.PageButtonRow(pageRoute, page, totalPages, t.Buttons.Previous, t.Queue.QueueNextButton, nil, mixButton),
 	}
 }
 

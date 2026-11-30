@@ -36,7 +36,7 @@ func TestGuildLockSerializesSameGuild(t *testing.T) {
 	}
 }
 
-func TestGuildLocksAreReaped(t *testing.T) {
+func TestLocksAreReaped(t *testing.T) {
 	var waitGroup sync.WaitGroup
 	for index := 0; index < 500; index++ {
 		waitGroup.Add(1)
@@ -49,7 +49,7 @@ func TestGuildLocksAreReaped(t *testing.T) {
 	}
 	waitGroup.Wait()
 
-	if keys := guild.HookGuildLocks.CountKeys(); keys != 0 {
+	if keys := guild.HookLocks.CountKeys(); keys != 0 {
 		t.Errorf("CountKeys() = %d, want 0", keys)
 	}
 }

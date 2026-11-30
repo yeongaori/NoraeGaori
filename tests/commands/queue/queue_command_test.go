@@ -35,7 +35,7 @@ func TestTurnQueuePage(t *testing.T) {
 	t.Run("redraws the requested page", func(t *testing.T) {
 		fixture := commandtest.NewFixture(t, nil, queuetest.SongsBy(commandtest.CallerID, 25)...)
 
-		queuecommand.HookTurnQueuePage(fixture.Session, fixture.Component(queuecommand.HookQueuePageRoute), []string{"2"})
+		queuecommand.HookTurnQueuePage(fixture.Session, fixture.Component(queuecommand.HookPageRoute), []string{"2"})
 
 		sent := fixture.Requests()
 		commandtest.WantSingleResponse(t, sent, discordgo.InteractionResponseUpdateMessage)
@@ -47,7 +47,7 @@ func TestOpenMixPanel(t *testing.T) {
 	t.Run("opens the panel", func(t *testing.T) {
 		fixture := commandtest.NewFixture(t, nil, queuetest.SongsBy(commandtest.CallerID, 2)...)
 
-		queuecommand.HookOpenMixPanel(fixture.Session, fixture.Component(queuecommand.HookQueueMixRoute), nil)
+		queuecommand.HookOpenMixPanel(fixture.Session, fixture.Component(queuecommand.HookMixRoute), nil)
 
 		reply := commandtest.WantSingleResponse(t, fixture.Requests(), discordgo.InteractionResponseChannelMessageWithSource)
 		if discordtest.IsEphemeral(reply) {
@@ -61,7 +61,7 @@ func TestOpenMixPanel(t *testing.T) {
 	t.Run("reports an empty queue privately", func(t *testing.T) {
 		fixture := commandtest.NewFixture(t, nil)
 
-		queuecommand.HookOpenMixPanel(fixture.Session, fixture.Component(queuecommand.HookQueueMixRoute), nil)
+		queuecommand.HookOpenMixPanel(fixture.Session, fixture.Component(queuecommand.HookMixRoute), nil)
 
 		sent := fixture.Requests()
 		if reply := commandtest.WantSingleResponse(t, sent, discordgo.InteractionResponseChannelMessageWithSource); !discordtest.IsEphemeral(reply) {

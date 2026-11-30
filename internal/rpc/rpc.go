@@ -32,19 +32,19 @@ type Activity struct {
 }
 
 type Config struct {
-	RPCEnabled         bool       `json:"RPC_ENABLED"`
-	RPCIntervalSeconds int        `json:"RPC_INTERVAL_SECONDS"`
-	LogRPCChanges      bool       `json:"LOG_RPC_CHANGES"`
-	RandomizeRPC       bool       `json:"RANDOMIZE_RPC"`
-	Activities         []Activity `json:"activities"`
+	Enabled         bool       `json:"RPC_ENABLED"`
+	IntervalSeconds int        `json:"RPC_INTERVAL_SECONDS"`
+	LogRPCChanges   bool       `json:"LOG_RPC_CHANGES"`
+	RandomizeRPC    bool       `json:"RANDOMIZE_RPC"`
+	Activities      []Activity `json:"activities"`
 }
 
 func DefaultConfig() *Config {
 	return &Config{
-		RPCEnabled:         true,
-		RPCIntervalSeconds: 30,
-		LogRPCChanges:      false,
-		RandomizeRPC:       true,
+		Enabled:         true,
+		IntervalSeconds: 30,
+		LogRPCChanges:   false,
+		RandomizeRPC:    true,
 		Activities: []Activity{
 			{Name: "lang.activity_default_1", Type: "Playing"},
 			{Name: "lang.activity_default_2", Type: "Listening"},
@@ -109,10 +109,10 @@ func LoadConfig() (*Config, error) {
 		return nil, fmt.Errorf("failed to parse config file: %w", err)
 	}
 
-	if cfg.RPCIntervalSeconds <= 0 {
-		fallback := DefaultConfig().RPCIntervalSeconds
-		logger.Warnf("Invalid RPC_INTERVAL_SECONDS=%d, falling back to %d", cfg.RPCIntervalSeconds, fallback)
-		cfg.RPCIntervalSeconds = fallback
+	if cfg.IntervalSeconds <= 0 {
+		fallback := DefaultConfig().IntervalSeconds
+		logger.Warnf("Invalid RPC_INTERVAL_SECONDS=%d, falling back to %d", cfg.IntervalSeconds, fallback)
+		cfg.IntervalSeconds = fallback
 	}
 
 	return &cfg, nil
@@ -127,7 +127,7 @@ var (
 
 func LoadIdentifyPresence() (discordgo.GatewayStatusUpdate, bool) {
 	cfg, err := LoadConfig()
-	if err != nil || !cfg.RPCEnabled || len(cfg.Activities) == 0 {
+	if err != nil || !cfg.Enabled || len(cfg.Activities) == 0 {
 		return discordgo.GatewayStatusUpdate{}, false
 	}
 
@@ -169,7 +169,7 @@ func UpdateRPC(session *discordgo.Session) {
 		return
 	}
 
-	if !cfg.RPCEnabled {
+	if !cfg.Enabled {
 		logger.Debug("RPC is disabled in the config.")
 		runningMu.Lock()
 		running = false
@@ -186,7 +186,7 @@ func UpdateRPC(session *discordgo.Session) {
 	}
 
 	activities := &updater{session: session, cfg: cfg}
-	ticker := time.NewTicker(time.Duration(cfg.RPCIntervalSeconds) * time.Second)
+	ticker := time.NewTicker(time.Duration(cfg.IntervalSeconds) * time.Second)
 	defer ticker.Stop()
 
 	activities.updateActivity()

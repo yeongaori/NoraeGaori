@@ -7,7 +7,7 @@ type guildVotes struct {
 	sessions map[Kind]*Session
 }
 
-type voteRegistry struct {
+type registry struct {
 	mu     sync.RWMutex
 	guilds map[string]*guildVotes
 
@@ -15,16 +15,16 @@ type voteRegistry struct {
 	byMessage map[string]*Session
 }
 
-func newVoteRegistry() *voteRegistry {
-	return &voteRegistry{
+func createRegistry() *registry {
+	return &registry{
 		guilds:    make(map[string]*guildVotes),
 		byMessage: make(map[string]*Session),
 	}
 }
 
-var activeVotes = newVoteRegistry()
+var activeVotes = createRegistry()
 
-func (r *voteRegistry) guildEntry(guildID string) *guildVotes {
+func (r *registry) guildEntry(guildID string) *guildVotes {
 	r.mu.RLock()
 	entry := r.guilds[guildID]
 	r.mu.RUnlock()
@@ -45,7 +45,7 @@ func (r *voteRegistry) guildEntry(guildID string) *guildVotes {
 	return entry
 }
 
-func (r *voteRegistry) snapshotOf(guildID string, kind Kind) (voteSnapshot, bool) {
+func (r *registry) snapshotOf(guildID string, kind Kind) (snapshot, bool) {
 	entry := r.guildEntry(guildID)
 
 	entry.mu.RLock()
@@ -53,12 +53,12 @@ func (r *voteRegistry) snapshotOf(guildID string, kind Kind) (voteSnapshot, bool
 
 	session := entry.sessions[kind]
 	if session == nil {
-		return voteSnapshot{}, false
+		return snapshot{}, false
 	}
 	return session.snapshot(), true
 }
 
-func (r *voteRegistry) claim(session *Session) (voteSnapshot, bool) {
+func (r *registry) claim(session *Session) (snapshot, bool) {
 	entry := r.guildEntry(session.guildID)
 
 	entry.mu.Lock()
@@ -69,10 +69,10 @@ func (r *voteRegistry) claim(session *Session) (voteSnapshot, bool) {
 	}
 
 	entry.sessions[session.kind] = session
-	return voteSnapshot{}, true
+	return snapshot{}, true
 }
 
-func (r *voteRegistry) attachMessage(session *Session, messageID, channelID string) bool {
+func (r *registry) attachMessage(session *Session, messageID, channelID string) bool {
 	entry := r.guildEntry(session.guildID)
 
 	entry.mu.Lock()
@@ -90,7 +90,7 @@ func (r *voteRegistry) attachMessage(session *Session, messageID, channelID stri
 	return true
 }
 
-func (r *voteRegistry) unindexMessage(messageID string, session *Session) {
+func (r *registry) unindexMessage(messageID string, session *Session) {
 	if messageID == "" {
 		return
 	}
@@ -103,14 +103,14 @@ func (r *voteRegistry) unindexMessage(messageID string, session *Session) {
 	}
 }
 
-func (r *voteRegistry) sessionForMessage(messageID string) *Session {
+func (r *registry) sessionForMessage(messageID string) *Session {
 	r.messageMu.RLock()
 	defer r.messageMu.RUnlock()
 
 	return r.byMessage[messageID]
 }
 
-func (r *voteRegistry) release(session *Session) {
+func (r *registry) release(session *Session) {
 	entry := r.guildEntry(session.guildID)
 
 	entry.mu.Lock()
@@ -126,7 +126,7 @@ func (r *voteRegistry) release(session *Session) {
 	}
 }
 
-func (r *voteRegistry) resolve(session *Session) bool {
+func (r *registry) resolve(session *Session) bool {
 	entry := r.guildEntry(session.guildID)
 
 	entry.mu.Lock()
@@ -143,7 +143,7 @@ func (r *voteRegistry) resolve(session *Session) bool {
 	return true
 }
 
-func (r *voteRegistry) cancel(guildID string, reason voteEndReason, kinds ...Kind) {
+func (r *registry) cancel(guildID string, reason endReason, kinds ...Kind) {
 	if len(kinds) == 0 {
 		kinds = allVoteKinds
 	}
@@ -174,7 +174,7 @@ func (r *voteRegistry) cancel(guildID string, reason voteEndReason, kinds ...Kin
 	}
 }
 
-func (r *voteRegistry) cancelOverlapping(guildID string, reason voteEndReason, kind Kind, target *Target) {
+func (r *registry) cancelOverlapping(guildID string, reason endReason, kind Kind, target *Target) {
 	entry := r.guildEntry(guildID)
 
 	entry.mu.Lock()
@@ -191,7 +191,7 @@ func (r *voteRegistry) cancelOverlapping(guildID string, reason voteEndReason, k
 	session.endWith(reason)
 }
 
-func (r *voteRegistry) cancelPlayingSongVotes(guildID string, reason voteEndReason) {
+func (r *registry) cancelPlayingSongVotes(guildID string, reason endReason) {
 	entry := r.guildEntry(guildID)
 
 	entry.mu.Lock()
@@ -213,7 +213,7 @@ func (r *voteRegistry) cancelPlayingSongVotes(guildID string, reason voteEndReas
 	}
 }
 
-func (r *voteRegistry) recordVote(session *Session, ballot voteBallot, threshold voteThreshold) (Progress, bool) {
+func (r *registry) recordVote(session *Session, voter voter, threshold requirement) (Progress, bool) {
 	entry := r.guildEntry(session.guildID)
 
 	entry.mu.Lock()
@@ -223,14 +223,14 @@ func (r *voteRegistry) recordVote(session *Session, ballot voteBallot, threshold
 		return Progress{}, false
 	}
 
-	if !session.castVote(ballot) {
+	if !session.castVote(voter) {
 		return Progress{}, false
 	}
 
 	return session.progress(threshold), true
 }
 
-func (r *voteRegistry) retractVote(session *Session, ballot voteBallot, threshold voteThreshold) (Progress, bool) {
+func (r *registry) retractVote(session *Session, voter voter, threshold requirement) (Progress, bool) {
 	entry := r.guildEntry(session.guildID)
 
 	entry.mu.Lock()
@@ -240,7 +240,7 @@ func (r *voteRegistry) retractVote(session *Session, ballot voteBallot, threshol
 		return Progress{}, false
 	}
 
-	if !session.withdrawVote(ballot) {
+	if !session.withdrawVote(voter) {
 		return Progress{}, false
 	}
 
@@ -250,7 +250,7 @@ func (r *voteRegistry) retractVote(session *Session, ballot voteBallot, threshol
 	return progress, true
 }
 
-func (r *voteRegistry) recount(session *Session, threshold voteThreshold) (Progress, bool) {
+func (r *registry) recount(session *Session, threshold requirement) (Progress, bool) {
 	entry := r.guildEntry(session.guildID)
 
 	entry.mu.Lock()
@@ -262,7 +262,7 @@ func (r *voteRegistry) recount(session *Session, threshold voteThreshold) (Progr
 	return session.progress(threshold), true
 }
 
-func (r *voteRegistry) sessionsInChannel(guildID, channelID string) []*Session {
+func (r *registry) sessionsInChannel(guildID, channelID string) []*Session {
 	entry := r.guildEntry(guildID)
 
 	entry.mu.RLock()

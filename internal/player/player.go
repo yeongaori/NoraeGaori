@@ -53,7 +53,7 @@ const (
 	framePacingWarnDelay   = 100 * time.Millisecond
 )
 
-type PlayerCommand struct {
+type Command struct {
 	Type    string
 	Session *discordgo.Session
 	GuildID string
@@ -72,12 +72,12 @@ type GuildPlayer struct {
 	Volume           float64
 	StopChan         chan struct{}
 	PlaybackDone     chan struct{}
-	CommandChan      chan PlayerCommand
+	CommandChan      chan Command
 	QuitChan         chan struct{}
 	PlaybackStart    time.Time
 	mu               sync.Mutex
 	processorRunning bool
-	dispatch         func(PlayerCommand) error
+	dispatch         func(Command) error
 	PendingStream    *PendingStream
 	FadingOut        bool
 	FadingIn         bool
@@ -239,7 +239,7 @@ func ensurePlayerLocked(guildID string) *GuildPlayer {
 
 			logger.Warnf("Processor not running for guild %s, restarting", guildID)
 
-			player.CommandChan = make(chan PlayerCommand, commandBufferSize)
+			player.CommandChan = make(chan Command, commandBufferSize)
 			player.QuitChan = make(chan struct{})
 
 			player.processorRunning = true
@@ -258,7 +258,7 @@ func ensurePlayerLocked(guildID string) *GuildPlayer {
 		Volume:           1.0,
 		StopChan:         make(chan struct{}),
 		PlaybackDone:     make(chan struct{}, 1),
-		CommandChan:      make(chan PlayerCommand, commandBufferSize),
+		CommandChan:      make(chan Command, commandBufferSize),
 		QuitChan:         make(chan struct{}),
 		processorRunning: true,
 	}
@@ -269,7 +269,7 @@ func ensurePlayerLocked(guildID string) *GuildPlayer {
 	return player
 }
 
-func sendCommandToPlayer(guildID string, cmd PlayerCommand) error {
+func sendCommandToPlayer(guildID string, cmd Command) error {
 	playersMu.Lock()
 	defer playersMu.Unlock()
 

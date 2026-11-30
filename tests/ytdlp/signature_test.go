@@ -34,10 +34,10 @@ func loadSignedFixtures(t *testing.T) (checksums, signature []byte) {
 }
 
 func TestSigningKeyIsEmbedded(t *testing.T) {
-	if len(*ytdlp.HookYtdlpSigningKey) == 0 {
-		t.Fatal("ytdlpSigningKey is empty, so the //go:embed directive above it was lost")
+	if len(*ytdlp.HookSigningKey) == 0 {
+		t.Fatal("signingKey is empty, so the //go:embed directive above it was lost")
 	}
-	if !bytes.Contains(*ytdlp.HookYtdlpSigningKey, []byte("BEGIN PGP PUBLIC KEY BLOCK")) {
+	if !bytes.Contains(*ytdlp.HookSigningKey, []byte("BEGIN PGP PUBLIC KEY BLOCK")) {
 		t.Error("the embedded key is not an armored PGP public key block")
 	}
 }

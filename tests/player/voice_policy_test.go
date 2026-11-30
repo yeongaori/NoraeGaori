@@ -128,7 +128,7 @@ func TestStopCommandFollowsAutoLeave(t *testing.T) {
 	conn := guildPlayer.HookCurrentVoice().(*mockVoiceConn)
 	setAutoLeave(t, guildID, false)
 
-	if err := guildPlayer.HookDefaultDispatch(player.PlayerCommand{Type: "stop", GuildID: guildID}); err != nil {
+	if err := guildPlayer.HookDefaultDispatch(player.Command{Type: "stop", GuildID: guildID}); err != nil {
 		t.Fatalf("the stop command returned %v, want nil", err)
 	}
 

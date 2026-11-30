@@ -150,7 +150,7 @@ func TestPlayNonBlocking(t *testing.T) {
 	}
 
 	done := make(chan error, 1)
-	if err := player.HookSendCommandToPlayer(guildID, player.PlayerCommand{Type: inertCommandType, GuildID: guildID, Done: done}); err != nil {
+	if err := player.HookSendCommandToPlayer(guildID, player.Command{Type: inertCommandType, GuildID: guildID, Done: done}); err != nil {
 		t.Fatalf("second command was not delivered: %v", err)
 	}
 

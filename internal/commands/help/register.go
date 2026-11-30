@@ -22,5 +22,5 @@ func Register(cmd func(string) messages.CommandStrings) {
 		},
 		Handler: HandleHelp,
 	})
-	discord.RegisterRoute(helpPageRoute, turnHelpPage)
+	discord.RegisterRoute(pageRoute, turnHelpPage)
 }

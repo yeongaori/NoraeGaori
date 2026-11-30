@@ -6,17 +6,17 @@ import (
 	"noraegaori/internal/logger"
 )
 
-type opusBackend int
+type backend int
 
 const (
-	backendUninitialized opusBackend = iota
+	backendUninitialized backend = iota
 	backendNative
 	backendWASM
 )
 
 var (
 	backendOnce   sync.Once
-	activeBackend opusBackend
+	activeBackend backend
 )
 
 func initBackend() {

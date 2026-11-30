@@ -334,8 +334,8 @@ func TestRemoveSongsByIDs(t *testing.T) {
 		t.Errorf("want 3 remaining, got %d", len(q.Songs))
 	}
 	for i, s := range q.Songs {
-		if s.QueuePosition != i {
-			t.Errorf("position corruption at %d: %d", i, s.QueuePosition)
+		if s.Position != i {
+			t.Errorf("position corruption at %d: %d", i, s.Position)
 		}
 	}
 }
@@ -376,8 +376,8 @@ func TestSkipToSong(t *testing.T) {
 		t.Errorf("want 3 after skipping 2, got %d", len(q.Songs))
 	}
 	for i, s := range q.Songs {
-		if s.QueuePosition != i {
-			t.Errorf("position corruption at %d: %d", i, s.QueuePosition)
+		if s.Position != i {
+			t.Errorf("position corruption at %d: %d", i, s.Position)
 		}
 	}
 }

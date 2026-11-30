@@ -194,7 +194,7 @@ func TestRecoverSessionEmptyQueue(t *testing.T) {
 }
 
 func TestRecentCommandRemembered(t *testing.T) {
-	guildPlayer := newTestPlayer("recover-remember", func(player.PlayerCommand) error { return nil })
+	guildPlayer := newTestPlayer("recover-remember", func(player.Command) error { return nil })
 	defer stopTestProcessor(guildPlayer)
 
 	if err := <-sendTestCommand(guildPlayer, "skip"); err != nil {

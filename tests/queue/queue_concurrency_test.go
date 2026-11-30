@@ -92,8 +92,8 @@ func TestConcurrentAddAndRemoveFirst(t *testing.T) {
 		t.Fatal("Queue should still exist")
 	}
 	for i, s := range q.Songs {
-		if s.QueuePosition != i {
-			t.Errorf("Position corruption: song at index %d has QueuePosition %d", i, s.QueuePosition)
+		if s.Position != i {
+			t.Errorf("Position corruption: song at index %d has Position %d", i, s.Position)
 		}
 	}
 }
@@ -131,8 +131,8 @@ func TestConcurrentSwapAndMove(t *testing.T) {
 	}
 	seen := make(map[int]bool)
 	for i, s := range q.Songs {
-		if s.QueuePosition != i {
-			t.Errorf("Position corruption at index %d: QueuePosition %d", i, s.QueuePosition)
+		if s.Position != i {
+			t.Errorf("Position corruption at index %d: Position %d", i, s.Position)
 		}
 		if seen[s.ID] {
 			t.Errorf("Duplicate song ID %d after concurrent swap/move", s.ID)

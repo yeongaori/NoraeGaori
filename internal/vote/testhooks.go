@@ -5,16 +5,16 @@ package vote
 import "github.com/bwmarrin/discordgo"
 
 const HookResolveFromCache = resolveFromCache
-const HookVoteEndCancelled = voteEndCancelled
-const HookVoteEndExpired = voteEndExpired
-const HookVoteEndPassed = voteEndPassed
-const HookVoteEndQueueEnded = voteEndQueueEnded
-const HookVoteEndSuperseded = voteEndSuperseded
+const HookEndCancelled = endCancelled
+const HookEndExpired = endExpired
+const HookEndPassed = endPassed
+const HookEndQueueEnded = endQueueEnded
+const HookEndSuperseded = endSuperseded
 
 type HookMemberResolution = memberResolution
-type HookVoteBallot = voteBallot
-type HookVoteEndReason = voteEndReason
-type HookVoteThreshold = voteThreshold
+type HookVoter = voter
+type HookEndReason = endReason
+type HookRequirement = requirement
 
 type HookProgressFields struct {
 	Current        int
@@ -25,13 +25,13 @@ type HookProgressFields struct {
 	ByAdderConsent bool
 }
 
-type HookVoteBallotFields struct {
+type HookVoterFields struct {
 	UserID    string
 	CountsFor bool
 	IsAdder   bool
 }
 
-type HookVoteThresholdFields struct {
+type HookRequirementFields struct {
 	Required int
 	Adders   []string
 }
@@ -45,17 +45,17 @@ var HookEditVoteMessage = &editVoteMessage
 var HookEndedBeforeAttach = endedBeforeAttach
 var HookEveryAdderVoted = everyAdderVoted
 var HookIsAdder = isAdder
-var HookNewVoteRegistry = newVoteRegistry
-var HookNewVoteSession = newVoteSession
+var HookCreateRegistry = createRegistry
+var HookCreateSession = createSession
 var HookOnVoteReactionAdd = onVoteReactionAdd
 var HookOnVoteVoiceStateUpdate = onVoteVoiceStateUpdate
 var HookOnVoteReactionRemove = onVoteReactionRemove
 var HookRenderVoteEnded = renderVoteEnded
-var HookVoteEndDescription = voteEndDescription
-var HookVoteExpirationTime = &voteExpirationTime
-var HookVoteForReaction = voteForReaction
-var HookVoteMessageURL = voteMessageURL
-var HookVoteProgressEmbed = voteProgressEmbed
+var HookEndDescription = endDescription
+var HookExpirationTime = &expirationTime
+var HookSessionForReaction = sessionForReaction
+var HookMessageURL = messageURL
+var HookProgressEmbed = progressEmbed
 
 func HookCreateProgress(fields HookProgressFields) *Progress {
 	return &Progress{
@@ -68,12 +68,12 @@ func HookCreateProgress(fields HookProgressFields) *Progress {
 	}
 }
 
-func HookCreateVoteBallot(fields HookVoteBallotFields) *voteBallot {
-	return &voteBallot{userID: fields.UserID, countsFor: fields.CountsFor, isAdder: fields.IsAdder}
+func HookCreateVoter(fields HookVoterFields) *voter {
+	return &voter{userID: fields.UserID, countsFor: fields.CountsFor, isAdder: fields.IsAdder}
 }
 
-func HookCreateVoteThreshold(fields HookVoteThresholdFields) *voteThreshold {
-	return &voteThreshold{required: fields.Required, adders: fields.Adders}
+func HookCreateRequirement(fields HookRequirementFields) *requirement {
+	return &requirement{required: fields.Required, adders: fields.Adders}
 }
 
 func (vs *Session) HookAdderVotes() *map[string]struct{} {
@@ -84,7 +84,7 @@ func (vs *Session) HookChannelID() *string {
 	return &vs.channelID
 }
 
-func (vs *Session) HookDone() *chan voteEndReason {
+func (vs *Session) HookDone() *chan endReason {
 	return &vs.done
 }
 
@@ -112,20 +112,20 @@ func (vs *Session) HookVotes() *map[string]struct{} {
 	return &vs.votes
 }
 
-func (vs *Session) HookCastVote(ballot voteBallot) bool {
-	return vs.castVote(ballot)
+func (vs *Session) HookCastVote(voter voter) bool {
+	return vs.castVote(voter)
 }
 
-func (vs *Session) HookEndWith(reason voteEndReason) {
+func (vs *Session) HookEndWith(reason endReason) {
 	vs.endWith(reason)
 }
 
-func (vs *Session) HookProgress(threshold voteThreshold) Progress {
+func (vs *Session) HookProgress(threshold requirement) Progress {
 	return vs.progress(threshold)
 }
 
-func (vs *Session) HookWithdrawVote(ballot voteBallot) bool {
-	return vs.withdrawVote(ballot)
+func (vs *Session) HookWithdrawVote(voter voter) bool {
+	return vs.withdrawVote(voter)
 }
 
 func (t *Progress) HookAdderTotal() *int {
@@ -152,58 +152,58 @@ func (t *Progress) HookRequired() *int {
 	return &t.required
 }
 
-func (v *voteBallot) HookCountsFor() *bool {
+func (v *voter) HookCountsFor() *bool {
 	return &v.countsFor
 }
 
-func (v *voteBallot) HookIsAdder() *bool {
+func (v *voter) HookIsAdder() *bool {
 	return &v.isAdder
 }
 
-func (v *voteSnapshot) HookChannelID() *string {
+func (v *snapshot) HookChannelID() *string {
 	return &v.channelID
 }
 
-func (v *voteSnapshot) HookMessageID() *string {
+func (v *snapshot) HookMessageID() *string {
 	return &v.messageID
 }
 
-func (v *voteThreshold) HookRequired() *int {
+func (v *requirement) HookRequired() *int {
 	return &v.required
 }
 
-func (r *voteRegistry) HookAttachMessage(session *Session, messageID string, channelID string) bool {
+func (r *registry) HookAttachMessage(session *Session, messageID string, channelID string) bool {
 	return r.attachMessage(session, messageID, channelID)
 }
 
-func (r *voteRegistry) HookCancel(guildID string, reason voteEndReason, kinds ...Kind) {
+func (r *registry) HookCancel(guildID string, reason endReason, kinds ...Kind) {
 	r.cancel(guildID, reason, kinds...)
 }
 
-func (r *voteRegistry) HookClaim(session *Session) (voteSnapshot, bool) {
+func (r *registry) HookClaim(session *Session) (snapshot, bool) {
 	return r.claim(session)
 }
 
-func (r *voteRegistry) HookRecordVote(session *Session, ballot voteBallot, threshold voteThreshold) (Progress, bool) {
-	return r.recordVote(session, ballot, threshold)
+func (r *registry) HookRecordVote(session *Session, voter voter, threshold requirement) (Progress, bool) {
+	return r.recordVote(session, voter, threshold)
 }
 
-func (r *voteRegistry) HookRelease(session *Session) {
+func (r *registry) HookRelease(session *Session) {
 	r.release(session)
 }
 
-func (r *voteRegistry) HookResolve(session *Session) bool {
+func (r *registry) HookResolve(session *Session) bool {
 	return r.resolve(session)
 }
 
-func (r *voteRegistry) HookRetractVote(session *Session, ballot voteBallot, threshold voteThreshold) (Progress, bool) {
-	return r.retractVote(session, ballot, threshold)
+func (r *registry) HookRetractVote(session *Session, voter voter, threshold requirement) (Progress, bool) {
+	return r.retractVote(session, voter, threshold)
 }
 
-func (r *voteRegistry) HookSessionForMessage(messageID string) *Session {
+func (r *registry) HookSessionForMessage(messageID string) *Session {
 	return r.sessionForMessage(messageID)
 }
 
-func (r *voteRegistry) HookSnapshotOf(guildID string, kind Kind) (voteSnapshot, bool) {
+func (r *registry) HookSnapshotOf(guildID string, kind Kind) (snapshot, bool) {
 	return r.snapshotOf(guildID, kind)
 }

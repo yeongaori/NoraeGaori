@@ -77,7 +77,7 @@ func TestCreatePanelControlsPicker(t *testing.T) {
 	dbtest.Setup(t)
 
 	for _, category := range *settings.HookSettingCategories {
-		specs := settings.HookSettingsInCategory(category, true)
+		specs := settings.HookSpecsInCategory(category, true)
 		if len(specs) == 0 {
 			continue
 		}
@@ -111,7 +111,7 @@ func TestCreatePanelControlsPicker(t *testing.T) {
 	}
 }
 
-func TestSettingsInCategoryHidesAdmin(t *testing.T) {
+func TestSpecsInCategoryHidesAdmin(t *testing.T) {
 	dbtest.Setup(t)
 
 	for index := range *settings.HookSettingSpecs {
@@ -119,7 +119,7 @@ func TestSettingsInCategoryHidesAdmin(t *testing.T) {
 		if !*spec.HookAdminOnly() {
 			continue
 		}
-		for _, visible := range settings.HookSettingsInCategory(*spec.HookCategory(), false) {
+		for _, visible := range settings.HookSpecsInCategory(*spec.HookCategory(), false) {
 			if *visible.HookKey() == *spec.HookKey() {
 				t.Errorf("admin-only setting %q is visible to a non-admin", *spec.HookKey())
 			}
@@ -140,7 +140,7 @@ func TestDefaultCategoryNonAdmin(t *testing.T) {
 	dbtest.Setup(t)
 
 	category := settings.HookDefaultCategory(false)
-	if len(settings.HookSettingsInCategory(category, false)) == 0 {
+	if len(settings.HookSpecsInCategory(category, false)) == 0 {
 		t.Errorf("default category %q is empty for a non-admin", category)
 	}
 	if admin := settings.HookDefaultCategory(true); admin != settings.HookCategoryGeneral {
@@ -156,7 +156,7 @@ func TestCreateSettingsEmbedLists(t *testing.T) {
 
 	for _, category := range *settings.HookSettingCategories {
 		embed := settings.HookCreateSettingsEmbed(settings.HookNewPanelView(checkGuildID, category, true))
-		specs := settings.HookSettingsInCategory(category, true)
+		specs := settings.HookSpecsInCategory(category, true)
 
 		if len(embed.Fields) != len(specs) {
 			t.Errorf("category %q shows %d fields, want %d", category, len(embed.Fields), len(specs))
@@ -178,7 +178,7 @@ func TestVoicePolicyToggles(t *testing.T) {
 	dbtest.Setup(t)
 
 	visible := make(map[string]bool)
-	for _, spec := range settings.HookSettingsInCategory(settings.HookCategoryPlayback, false) {
+	for _, spec := range settings.HookSpecsInCategory(settings.HookCategoryPlayback, false) {
 		visible[*spec.HookKey()] = true
 	}
 

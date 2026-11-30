@@ -15,9 +15,9 @@ import (
 )
 
 //go:embed keys/yt-dlp.asc
-var ytdlpSigningKey []byte
+var signingKey []byte
 
-var signingKeyArmor = ytdlpSigningKey
+var signingKeyArmor = signingKey
 
 type GitHubRelease = download.Release
 

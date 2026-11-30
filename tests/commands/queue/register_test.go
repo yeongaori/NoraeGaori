@@ -22,11 +22,11 @@ func TestRegisterQueueCommands(t *testing.T) {
 		"movetrack": {Handler: queuecommand.HandleMoveTrack, IsAdminOnly: true},
 	})
 
-	page := discordtest.ComponentInteraction(commandtest.GuildID, queuecommand.HookQueuePageRoute+":not-a-page", nil)
+	page := discordtest.ComponentInteraction(commandtest.GuildID, queuecommand.HookPageRoute+":not-a-page", nil)
 	mix := &discordgo.InteractionCreate{Interaction: &discordgo.Interaction{
 		Type:    discordgo.InteractionModalSubmit,
 		GuildID: commandtest.GuildID,
-		Data:    discordgo.ModalSubmitInteractionData{CustomID: queuecommand.HookQueueMixRoute},
+		Data:    discordgo.ModalSubmitInteractionData{CustomID: queuecommand.HookMixRoute},
 	}}
 	for _, ic := range []*discordgo.InteractionCreate{page, mix} {
 		if !discord.HandleComponentRoute(nil, ic) {

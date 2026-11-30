@@ -65,7 +65,7 @@ func (v *voteStubs) useAdders(adders []string) {
 func (v *voteStubs) shortenExpiry(t *testing.T, d time.Duration) {
 	t.Helper()
 
-	testutil.Swap(t, vote.HookVoteExpirationTime, d)
+	testutil.Swap(t, vote.HookExpirationTime, d)
 }
 
 func (v *voteStubs) snapshotEdits() []recordedEdit {
@@ -83,7 +83,7 @@ func (v *voteStubs) clearedMessages() []string {
 func liveVote(t *testing.T, guildID string, kind vote.Kind) *vote.Session {
 	t.Helper()
 
-	session := vote.HookNewVoteSession(guildID, kind, "Vote", "⏭", "voice1", 2)
+	session := vote.HookCreateSession(guildID, kind, "Vote", "⏭", "voice1", 2)
 	if _, claimed := (*vote.HookActiveVotes).HookClaim(session); !claimed {
 		t.Fatalf("failed to seed a vote for guild %s", guildID)
 	}
@@ -104,7 +104,7 @@ func TestAwaitVoteOutcomeCancelled(t *testing.T) {
 		close(done)
 	}()
 
-	(*vote.HookActiveVotes).HookCancel("lifecycle-cancel", vote.HookVoteEndSuperseded, vote.KindSkip)
+	(*vote.HookActiveVotes).HookCancel("lifecycle-cancel", vote.HookEndSuperseded, vote.KindSkip)
 
 	select {
 	case <-done:
@@ -116,7 +116,7 @@ func TestAwaitVoteOutcomeCancelled(t *testing.T) {
 	if len(edits) != 1 {
 		t.Fatalf("got %d edits, want exactly the ending notice", len(edits))
 	}
-	if want := vote.HookVoteEndDescription("", vote.HookVoteEndSuperseded); edits[0].embed.Description != want {
+	if want := vote.HookEndDescription("", vote.HookEndSuperseded); edits[0].embed.Description != want {
 		t.Errorf("ending description = %q, want %q", edits[0].embed.Description, want)
 	}
 	if cleared := stubs.clearedMessages(); len(cleared) != 1 || cleared[0] != *session.HookMessageID() {
@@ -139,7 +139,7 @@ func TestAwaitVoteOutcomePassed(t *testing.T) {
 		close(done)
 	}()
 
-	session.HookEndWith(vote.HookVoteEndPassed)
+	session.HookEndWith(vote.HookEndPassed)
 
 	select {
 	case <-done:
@@ -177,7 +177,7 @@ func TestAwaitVoteOutcomeExpires(t *testing.T) {
 	if len(edits) != 1 {
 		t.Fatalf("got %d edits, want exactly the expiry notice", len(edits))
 	}
-	if want := vote.HookVoteEndDescription("", vote.HookVoteEndExpired); edits[0].embed.Description != want {
+	if want := vote.HookEndDescription("", vote.HookEndExpired); edits[0].embed.Description != want {
 		t.Errorf("expiry description = %q, want %q", edits[0].embed.Description, want)
 	}
 	if _, live := (*vote.HookActiveVotes).HookSnapshotOf("lifecycle-expiry", vote.KindStop); live {
@@ -217,14 +217,14 @@ func TestAwaitVoteOutcomeResolved(t *testing.T) {
 }
 
 func TestEndedBeforeAttachReason(t *testing.T) {
-	session := vote.HookNewVoteSession("g1", vote.KindSkip, "Vote", "⏭", "voice1", 2)
+	session := vote.HookCreateSession("g1", vote.KindSkip, "Vote", "⏭", "voice1", 2)
 
-	if reason := vote.HookEndedBeforeAttach(session); reason != vote.HookVoteEndCancelled {
-		t.Errorf("endedBeforeAttach with no reason = %v, want voteEndCancelled", reason)
+	if reason := vote.HookEndedBeforeAttach(session); reason != vote.HookEndCancelled {
+		t.Errorf("endedBeforeAttach with no reason = %v, want endCancelled", reason)
 	}
 
-	session.HookEndWith(vote.HookVoteEndQueueEnded)
-	if reason := vote.HookEndedBeforeAttach(session); reason != vote.HookVoteEndQueueEnded {
-		t.Errorf("endedBeforeAttach = %v, want the recorded voteEndQueueEnded", reason)
+	session.HookEndWith(vote.HookEndQueueEnded)
+	if reason := vote.HookEndedBeforeAttach(session); reason != vote.HookEndQueueEnded {
+		t.Errorf("endedBeforeAttach = %v, want the recorded endQueueEnded", reason)
 	}
 }

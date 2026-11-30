@@ -210,7 +210,7 @@ func findSetting(key string) (*settingSpec, bool) {
 	return nil, false
 }
 
-func settingsInCategory(category string, isAdmin bool) []*settingSpec {
+func specsInCategory(category string, isAdmin bool) []*settingSpec {
 	visible := make([]*settingSpec, 0, len(settingSpecs))
 	for index := range settingSpecs {
 		spec := &settingSpecs[index]

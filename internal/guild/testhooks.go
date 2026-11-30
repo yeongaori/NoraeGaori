@@ -2,7 +2,7 @@
 
 package guild
 
-var HookGuildLocks = &guildLocks
+var HookLocks = &locks
 var HookLanguageCacheLoaded = &languageCache.isLoaded
 var HookLanguageCacheMux = &languageCache.mu
 var HookPrefixCacheLoaded = &prefixCache.isLoaded

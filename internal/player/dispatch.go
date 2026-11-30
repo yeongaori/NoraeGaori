@@ -65,7 +65,7 @@ func (player *GuildPlayer) processCommands() {
 	}
 }
 
-func (player *GuildPlayer) defaultDispatch(cmd PlayerCommand) error {
+func (player *GuildPlayer) defaultDispatch(cmd Command) error {
 	switch cmd.Type {
 	case "play":
 		return startPlaybackSession(cmd.Session, cmd.GuildID)
@@ -86,7 +86,7 @@ func (player *GuildPlayer) defaultDispatch(cmd PlayerCommand) error {
 }
 
 func Play(session *discordgo.Session, guildID string) error {
-	return sendCommandToPlayer(guildID, PlayerCommand{
+	return sendCommandToPlayer(guildID, Command{
 		Type:    "play",
 		Session: session,
 		GuildID: guildID,

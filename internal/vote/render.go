@@ -19,8 +19,8 @@ var editVoteMessage = func(s *discordgo.Session, channelID, messageID string, em
 	}
 }
 
-func voteProgressEmbed(guildID, title, description, emoji string, startTime time.Time, progress Progress) *discordgo.MessageEmbed {
-	remaining := int(voteExpirationTime.Seconds()) - int(time.Since(startTime).Seconds())
+func progressEmbed(guildID, title, description, emoji string, startTime time.Time, progress Progress) *discordgo.MessageEmbed {
+	remaining := int(expirationTime.Seconds()) - int(time.Since(startTime).Seconds())
 	if remaining < 0 {
 		remaining = 0
 	}
@@ -41,11 +41,11 @@ func addAdderField(embed *discordgo.MessageEmbed, guildID string, progress Progr
 }
 
 func renderVoteProgress(s *discordgo.Session, session *Session, progress Progress) {
-	editVoteMessage(s, session.channelID, session.messageID, voteProgressEmbed(session.guildID, session.title, session.description, session.emoji, session.startTime, progress))
+	editVoteMessage(s, session.channelID, session.messageID, progressEmbed(session.guildID, session.title, session.description, session.emoji, session.startTime, progress))
 }
 
-func renderVoteEnded(s *discordgo.Session, session *Session, reason voteEndReason) {
-	editVoteMessage(s, session.channelID, session.messageID, messages.CreateWarningEmbed(session.title, voteEndDescription(session.guildID, reason)))
+func renderVoteEnded(s *discordgo.Session, session *Session, reason endReason) {
+	editVoteMessage(s, session.channelID, session.messageID, messages.CreateWarningEmbed(session.title, endDescription(session.guildID, reason)))
 }
 
 func RenderFailure(s *discordgo.Session, session *Session, title, description string) {

@@ -2,7 +2,7 @@
 
 package help
 
-const HookHelpPageRoute = helpPageRoute
+const HookPageRoute = pageRoute
 
 var HookCreateHelpPage = createHelpPage
 var HookTurnHelpPage = turnHelpPage

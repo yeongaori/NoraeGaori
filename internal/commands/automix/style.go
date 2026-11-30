@@ -59,7 +59,7 @@ func currentGuildStyle(overrides map[string]string, category transition.Category
 	return strings.Join(values, " / ")
 }
 
-func autoMixStyleFields(guildID string, categories []transition.Category) []*discordgo.MessageEmbedField {
+func styleFields(guildID string, categories []transition.Category) []*discordgo.MessageEmbedField {
 	overrides, _ := queue.GetAutoMixOverrides(guildID)
 	fields := make([]*discordgo.MessageEmbedField, 0, len(categories))
 	for _, category := range categories {
@@ -85,7 +85,7 @@ func HandleAutoMixStyle(s *discordgo.Session, i *discordgo.InteractionCreate) er
 			Color:       messages.ColorSuccess,
 			Title:       t.Settings.AutoMixStyleTitle,
 			Description: t.Settings.AutoMixStyleDesc,
-			Fields:      autoMixStyleFields(guildID, transition.StyleCategories()),
+			Fields:      styleFields(guildID, transition.StyleCategories()),
 		})
 		return nil
 	}
@@ -102,7 +102,7 @@ func HandleAutoMixStyle(s *discordgo.Session, i *discordgo.InteractionCreate) er
 			Color:       messages.ColorSuccess,
 			Title:       t.Settings.AutoMixStyleTitle,
 			Description: t.Settings.AutoMixStyleDesc,
-			Fields:      autoMixStyleFields(guildID, []transition.Category{category}),
+			Fields:      styleFields(guildID, []transition.Category{category}),
 		})
 		return nil
 	}

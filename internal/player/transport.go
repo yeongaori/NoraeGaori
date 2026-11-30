@@ -32,7 +32,7 @@ func pauseInternal(guildID string) error {
 }
 
 func Leave(guildID string) error {
-	return sendCommandAndWait(PlayerCommand{Type: "leave", GuildID: guildID}, leaveCommandTimeout)
+	return sendCommandAndWait(Command{Type: "leave", GuildID: guildID}, leaveCommandTimeout)
 }
 
 func leaveInternal(guildID string) error {
@@ -99,7 +99,7 @@ func saveCurrentSeekTime(guildID string, seekTime int) {
 	}
 }
 
-func sendCommandAndWait(cmd PlayerCommand, timeout time.Duration) error {
+func sendCommandAndWait(cmd Command, timeout time.Duration) error {
 	done := make(chan error, 1)
 	cmd.Done = done
 
@@ -195,7 +195,7 @@ func RestartToNormalize(guildID string) {
 }
 
 func Resume(session *discordgo.Session, guildID string) error {
-	return sendCommandAndWait(PlayerCommand{Type: "resume", Session: session, GuildID: guildID}, resumeCommandTimeout)
+	return sendCommandAndWait(Command{Type: "resume", Session: session, GuildID: guildID}, resumeCommandTimeout)
 }
 
 func ResumeOrStart(session *discordgo.Session, guildID string) {

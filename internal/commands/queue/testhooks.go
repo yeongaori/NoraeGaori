@@ -2,8 +2,8 @@
 
 package queue
 
-const HookQueueMixRoute = queueMixRoute
-const HookQueuePageRoute = queuePageRoute
+const HookMixRoute = mixRoute
+const HookPageRoute = pageRoute
 
 var HookApplyRemoveVote = applyRemoveVote
 var HookApplySkipToVote = applySkipToVote

@@ -69,7 +69,7 @@ func TestLoadConfigCreatesDefault(t *testing.T) {
 	}
 
 	want := rpc.DefaultConfig()
-	if cfg.RPCEnabled != want.RPCEnabled || cfg.RPCIntervalSeconds != want.RPCIntervalSeconds {
+	if cfg.Enabled != want.Enabled || cfg.IntervalSeconds != want.IntervalSeconds {
 		t.Errorf("got %+v, want the defaults %+v", cfg, want)
 	}
 	if len(cfg.Activities) != len(want.Activities) {
@@ -101,11 +101,11 @@ func TestLoadConfigReadsExistingFile(t *testing.T) {
 		t.Fatalf("LoadConfig returned %v, want nil", err)
 	}
 
-	if cfg.RPCEnabled {
-		t.Error("got RPCEnabled true, want the value from the file")
+	if cfg.Enabled {
+		t.Error("got Enabled true, want the value from the file")
 	}
-	if cfg.RPCIntervalSeconds != 90 {
-		t.Errorf("got interval %d, want 90", cfg.RPCIntervalSeconds)
+	if cfg.IntervalSeconds != 90 {
+		t.Errorf("got interval %d, want 90", cfg.IntervalSeconds)
 	}
 	if !cfg.LogRPCChanges {
 		t.Error("got LogRPCChanges false, want true")
@@ -127,11 +127,11 @@ func TestLoadConfigMalformedJSON(t *testing.T) {
 func TestDefaultConfigIsUsable(t *testing.T) {
 	cfg := rpc.DefaultConfig()
 
-	if !cfg.RPCEnabled {
+	if !cfg.Enabled {
 		t.Error("the default config disables RPC")
 	}
-	if cfg.RPCIntervalSeconds <= 0 {
-		t.Errorf("got interval %d, want a positive value", cfg.RPCIntervalSeconds)
+	if cfg.IntervalSeconds <= 0 {
+		t.Errorf("got interval %d, want a positive value", cfg.IntervalSeconds)
 	}
 	if len(cfg.Activities) == 0 {
 		t.Fatal("the default config has no activities")
@@ -323,8 +323,8 @@ func TestLoadConfigFixesInterval(t *testing.T) {
 				t.Fatalf("LoadConfig returned an error: %v", err)
 			}
 
-			if cfg.RPCIntervalSeconds != rpc.DefaultConfig().RPCIntervalSeconds {
-				t.Errorf("got interval %d, want the default %d", cfg.RPCIntervalSeconds, rpc.DefaultConfig().RPCIntervalSeconds)
+			if cfg.IntervalSeconds != rpc.DefaultConfig().IntervalSeconds {
+				t.Errorf("got interval %d, want the default %d", cfg.IntervalSeconds, rpc.DefaultConfig().IntervalSeconds)
 			}
 		})
 	}
@@ -343,8 +343,8 @@ func TestLoadConfigKeepsInterval(t *testing.T) {
 		t.Fatalf("LoadConfig returned an error: %v", err)
 	}
 
-	if cfg.RPCIntervalSeconds != 45 {
-		t.Errorf("got interval %d, want 45", cfg.RPCIntervalSeconds)
+	if cfg.IntervalSeconds != 45 {
+		t.Errorf("got interval %d, want 45", cfg.IntervalSeconds)
 	}
 }
 
@@ -361,6 +361,6 @@ func TestUpdateRPCNoInterval(t *testing.T) {
 		t.Fatalf("LoadConfig returned an error: %v", err)
 	}
 
-	ticker := time.NewTicker(time.Duration(cfg.RPCIntervalSeconds) * time.Second)
+	ticker := time.NewTicker(time.Duration(cfg.IntervalSeconds) * time.Second)
 	ticker.Stop()
 }

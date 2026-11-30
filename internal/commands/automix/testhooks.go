@@ -67,7 +67,7 @@ func HookCreatePanelState(fields *HookPanelStateFields) *panelState {
 		guildOverrides: fields.GuildOverrides,
 		autoSelect:     fields.AutoSelect,
 		crossfade:      fields.Crossfade,
-		autoMixBeats:   fields.AutoMixBeats,
+		beats:          fields.AutoMixBeats,
 		crossfadeSec:   fields.CrossfadeSec,
 		pending:        fields.Pending,
 	}

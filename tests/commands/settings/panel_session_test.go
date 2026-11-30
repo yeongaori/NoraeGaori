@@ -73,8 +73,8 @@ func TestRenderPanelCategory(t *testing.T) {
 	if !strings.Contains(embed.Title, settings.HookCategoryLabel(checkGuildID, settings.HookCategoryMixing)) {
 		t.Errorf("embed title %q does not name the mixing category", embed.Title)
 	}
-	if len(embed.Fields) != len(settings.HookSettingsInCategory(settings.HookCategoryMixing, true)) {
-		t.Errorf("embed shows %d fields, want %d", len(embed.Fields), len(settings.HookSettingsInCategory(settings.HookCategoryMixing, true)))
+	if len(embed.Fields) != len(settings.HookSpecsInCategory(settings.HookCategoryMixing, true)) {
+		t.Errorf("embed shows %d fields, want %d", len(embed.Fields), len(settings.HookSpecsInCategory(settings.HookCategoryMixing, true)))
 	}
 	if len(components) != 2 {
 		t.Errorf("the rendered panel has %d rows, want 2", len(components))

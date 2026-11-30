@@ -72,7 +72,7 @@ func TestCreateHelpPageClamps(t *testing.T) {
 		}
 
 		buttons := helpButtons(t, components)
-		wantPrevious := discord.ComponentID(help.HookHelpPageRoute, discord.ViewArgument(check.isAdmin), strconv.Itoa(check.totalPages-1))
+		wantPrevious := discord.ComponentID(help.HookPageRoute, discord.ViewArgument(check.isAdmin), strconv.Itoa(check.totalPages-1))
 		if len(buttons) != 2 || buttons[0].CustomID != wantPrevious || !buttons[1].Disabled {
 			t.Errorf("admin=%v buttons = %+v, want previous %q and a disabled next", check.isAdmin, buttons, wantPrevious)
 		}
@@ -121,7 +121,7 @@ func TestTurnHelpPageRedraws(t *testing.T) {
 		Token:   "token",
 		Type:    discordgo.InteractionMessageComponent,
 		GuildID: helpCheckGuildID,
-		Data:    discordgo.MessageComponentInteractionData{CustomID: help.HookHelpPageRoute},
+		Data:    discordgo.MessageComponentInteractionData{CustomID: help.HookPageRoute},
 	}}
 
 	for _, ignored := range [][]string{{"2"}, {"owner", "2"}, {"admin", "two"}} {

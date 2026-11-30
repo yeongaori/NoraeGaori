@@ -88,7 +88,7 @@ type panelState struct {
 	guildOverrides map[string]string
 	autoSelect     bool
 	crossfade      bool
-	autoMixBeats   int
+	beats          int
 	crossfadeSec   float64
 	repeatSingle   bool
 	pending        map[int]int
@@ -151,7 +151,7 @@ func hydrateTransitionRow(guildID string, state *panelState, pair *transitionPai
 		fromAnalysis:   player.LookupDisplayAnalysis(guildID, pair.fromSong, analysis.SegmentTail),
 		fromAnalyzing:  state.pending[pair.fromSong.ID] > 0,
 	}
-	frames, _ := transition.CrossfadeFrames(state.autoSelect, state.autoMixBeats, state.crossfadeSec, row.fromAnalysis)
+	frames, _ := transition.CrossfadeFrames(state.autoSelect, state.beats, state.crossfadeSec, row.fromAnalysis)
 
 	if pair.isOutro() {
 		if state.autoSelect {
@@ -161,7 +161,7 @@ func hydrateTransitionRow(guildID string, state *panelState, pair *transitionPai
 		row.toAnalysis = player.LookupDisplayAnalysis(guildID, pair.toSong, analysis.SegmentHead)
 		row.toAnalyzing = state.pending[pair.toSong.ID] > 0
 		if state.autoSelect {
-			row.overlap = previewOverlap(pair, row.fromAnalysis, row.toAnalysis, state.autoMixBeats)
+			row.overlap = previewOverlap(pair, row.fromAnalysis, row.toAnalysis, state.beats)
 		}
 		if row.overlap != nil {
 			row.auto = transition.PresetRecipe(row.overlap.Preset)
@@ -209,7 +209,7 @@ func loadPanelState(guildID string) (*panelState, bool) {
 		guildOverrides: q.AutoMixOverrides,
 		autoSelect:     q.AutoMix,
 		crossfade:      q.Crossfade,
-		autoMixBeats:   q.AutoMixBeats,
+		beats:          q.AutoMixBeats,
 		crossfadeSec:   q.CrossfadeDuration,
 		repeatSingle:   q.RepeatMode == queue.RepeatSingle,
 		pending:        player.PendingAnalyses(guildID),

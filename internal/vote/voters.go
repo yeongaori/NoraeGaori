@@ -84,23 +84,23 @@ func RequiredInChannel(s *discordgo.Session, guildID, voiceChannelID string, mod
 	return required, nil
 }
 
-func classifyVoter(s *discordgo.Session, guildID, voiceChannelID, userID string, adders []string) (voteBallot, bool) {
+func classifyVoter(s *discordgo.Session, guildID, voiceChannelID, userID string, adders []string) (voter, bool) {
 	votesAsAdder := isAdder(adders, userID)
 
 	voiceState, err := s.State.VoiceState(guildID, userID)
 	if err != nil || voiceState.ChannelID != voiceChannelID {
 		if !votesAsAdder || isKnownBot(s, guildID, userID) {
-			return voteBallot{}, false
+			return voter{}, false
 		}
-		return voteBallot{userID: userID, isAdder: true}, true
+		return voter{userID: userID, isAdder: true}, true
 	}
 
 	member := resolveVoiceMember(s, guildID, userID, voiceState.Member, resolveFromCache)
 	if member == nil || member.User.Bot {
-		return voteBallot{}, false
+		return voter{}, false
 	}
 
-	return voteBallot{userID: userID, countsFor: true, isAdder: votesAsAdder}, true
+	return voter{userID: userID, countsFor: true, isAdder: votesAsAdder}, true
 }
 
 func isKnownBot(s *discordgo.Session, guildID, userID string) bool {

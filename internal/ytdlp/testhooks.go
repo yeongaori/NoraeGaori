@@ -52,7 +52,7 @@ var HookSigningKeyArmor = &signingKeyArmor
 var HookUpdateChannelFn = &updateChannelFn
 var HookUpdateFromChannel = updateFromChannel
 var HookVersionMgr = &versionMgr
-var HookYtdlpSigningKey = &ytdlpSigningKey
+var HookSigningKey = &signingKey
 
 func HookCreateChannelOutcome(fields *HookChannelOutcomeFields) *channelOutcome {
 	return &channelOutcome{updated: fields.Updated, canaryFailed: fields.CanaryFailed}

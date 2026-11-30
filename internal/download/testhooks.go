@@ -4,7 +4,7 @@ package download
 
 const HookUserAgent = userAgent
 
-var HookDownloadStallTimeout = &downloadStallTimeout
+var HookStallTimeout = &stallTimeout
 var HookEndProgress = &endProgress
 var HookReadRateLimit = readRateLimit
 var HookShowProgress = &showProgress

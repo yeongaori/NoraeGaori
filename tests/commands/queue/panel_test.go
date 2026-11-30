@@ -36,7 +36,7 @@ func queueButtons(t *testing.T, page, totalPages int) []discordgo.Button {
 func TestQueueButtons(t *testing.T) {
 	buttons := queueButtons(t, 2, 3)
 
-	want := []string{queuecommand.HookQueuePageRoute + ":1", queuecommand.HookQueuePageRoute + ":3", queuecommand.HookQueueMixRoute}
+	want := []string{queuecommand.HookPageRoute + ":1", queuecommand.HookPageRoute + ":3", queuecommand.HookMixRoute}
 	if len(buttons) != len(want) {
 		t.Fatalf("the row holds %d buttons, want %d", len(buttons), len(want))
 	}
@@ -98,7 +98,7 @@ func TestRenderQueuePagePositions(t *testing.T) {
 
 func TestTurnQueuePageMalformed(t *testing.T) {
 	fixture := commandtest.NewFixture(t, nil, queuetest.SongsBy(commandtest.CallerID, 25)...)
-	component := fixture.Component(queuecommand.HookQueuePageRoute)
+	component := fixture.Component(queuecommand.HookPageRoute)
 	modal := &discordgo.InteractionCreate{Interaction: &discordgo.Interaction{Type: discordgo.InteractionModalSubmit, GuildID: commandtest.GuildID}}
 
 	queuecommand.HookTurnQueuePage(fixture.Session, component, nil)

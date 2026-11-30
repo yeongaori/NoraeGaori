@@ -81,7 +81,7 @@ func TestStartPostsVote(t *testing.T) {
 	}
 	waitUntil(t, func() bool { return slices.Contains(stubs.addedMessages(), "333") }, "the vote prompt reaction was never added")
 
-	(*vote.HookActiveVotes).HookCancel(guildID, vote.HookVoteEndCancelled, vote.KindSkip)
+	(*vote.HookActiveVotes).HookCancel(guildID, vote.HookEndCancelled, vote.KindSkip)
 	waitUntil(t, func() bool { return slices.Contains(stubs.clearedMessages(), "333") }, "the vote did not finish after being cancelled")
 }
 
@@ -125,7 +125,7 @@ func TestStartRefusesSecondVote(t *testing.T) {
 		t.Fatalf("sent %v, want one edit of the original reply", requestPaths(sent))
 	}
 	body := string(sent[0].RawBody)
-	for _, want := range []string{messages.T(guildID).Votes.InProgress, vote.HookVoteMessageURL(guildID, "chan-"+guildID, "msg-"+guildID)} {
+	for _, want := range []string{messages.T(guildID).Votes.InProgress, vote.HookMessageURL(guildID, "chan-"+guildID, "msg-"+guildID)} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the in-progress reply %s does not contain %q", body, want)
 		}

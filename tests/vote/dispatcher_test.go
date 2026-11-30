@@ -9,10 +9,10 @@ import (
 	"noraegaori/tests/testutil/discordtest"
 )
 
-func TestVoteForReactionOwnMessage(t *testing.T) {
+func TestSessionForReactionOwnMessage(t *testing.T) {
 	session := discordtest.Session(t, "bot")
 
-	voteSession := vote.HookNewVoteSession("guild1", vote.KindSkip, "Skip", "⏭", "voice1", 2)
+	voteSession := vote.HookCreateSession("guild1", vote.KindSkip, "Skip", "⏭", "voice1", 2)
 	if _, claimed := (*vote.HookActiveVotes).HookClaim(voteSession); !claimed {
 		t.Fatal("failed to seed the vote")
 	}
@@ -34,20 +34,20 @@ func TestVoteForReactionOwnMessage(t *testing.T) {
 
 	for i := range cases {
 		testCase := &cases[i]
-		got := vote.HookVoteForReaction(session, testCase.userID, testCase.messageID, testCase.emoji) != nil
+		got := vote.HookSessionForReaction(session, testCase.userID, testCase.messageID, testCase.emoji) != nil
 		if got != testCase.want {
 			t.Errorf("%s: got %v, want %v", testCase.name, got, testCase.want)
 		}
 	}
 }
 
-func TestVoteForReactionEmptyState(t *testing.T) {
-	if vote.HookVoteForReaction(&discordgo.Session{}, "u1", "msg1", "⏭") != nil {
+func TestSessionForReactionEmptyState(t *testing.T) {
+	if vote.HookSessionForReaction(&discordgo.Session{}, "u1", "msg1", "⏭") != nil {
 		t.Error("a session with no state routed a reaction")
 	}
 
 	stateless := &discordgo.Session{State: discordgo.NewState()}
-	if vote.HookVoteForReaction(stateless, "u1", "msg1", "⏭") != nil {
+	if vote.HookSessionForReaction(stateless, "u1", "msg1", "⏭") != nil {
 		t.Error("a session with no cached user routed a reaction")
 	}
 }
@@ -56,7 +56,7 @@ func TestCurrentThresholdSeedFallback(t *testing.T) {
 	stubVoteEffects(t)
 	session := discordtest.Session(t, "bot")
 
-	voteSession := vote.HookNewVoteSession("missing-guild", vote.KindSkip, "Skip", "⏭", "voice1", 4)
+	voteSession := vote.HookCreateSession("missing-guild", vote.KindSkip, "Skip", "⏭", "voice1", 4)
 
 	if got := vote.HookCurrentThreshold(session, voteSession); *got.HookRequired() != 4 {
 		t.Errorf("currentThreshold on an uncached guild = %d, want the seed value 4", *got.HookRequired())
@@ -76,7 +76,7 @@ func TestCurrentThresholdRecomputes(t *testing.T) {
 		t.Fatalf("failed to seed the guild: %v", err)
 	}
 
-	voteSession := vote.HookNewVoteSession("required-guild", vote.KindSkip, "Skip", "⏭", "voice1", 9)
+	voteSession := vote.HookCreateSession("required-guild", vote.KindSkip, "Skip", "⏭", "voice1", 9)
 
 	if got := vote.HookCurrentThreshold(session, voteSession); *got.HookRequired() != 2 {
 		t.Errorf("currentThreshold = %d, want 2 recomputed from the three listeners", *got.HookRequired())

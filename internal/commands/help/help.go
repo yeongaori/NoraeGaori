@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	helpPageRoute   = "help_page"
+	pageRoute       = "help_page"
 	commandsPerPage = 5
 )
 
@@ -86,7 +86,7 @@ func createHelpPage(guildID string, isAdmin bool, page int) (*discordgo.MessageE
 	}
 
 	t := messages.T(guildID)
-	row := discord.PageButtonRow(helpPageRoute, page, totalPages, t.Buttons.Previous, t.Buttons.Next, []string{discord.ViewArgument(isAdmin)})
+	row := discord.PageButtonRow(pageRoute, page, totalPages, t.Buttons.Previous, t.Buttons.Next, []string{discord.ViewArgument(isAdmin)})
 	return embed, []discordgo.MessageComponent{row}, true
 }
 

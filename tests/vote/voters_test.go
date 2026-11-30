@@ -233,14 +233,14 @@ func TestClassifyVoterSorts(t *testing.T) {
 		t.Error("a member in a different voice channel was accepted")
 	}
 
-	ballot, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "human", nil)
-	if !ok || !*ballot.HookCountsFor() || *ballot.HookIsAdder() {
-		t.Errorf("present non-adder = %+v ok=%v, want a ballot that counts toward the votes", ballot, ok)
+	voter, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "human", nil)
+	if !ok || !*voter.HookCountsFor() || *voter.HookIsAdder() {
+		t.Errorf("present non-adder = %+v ok=%v, want a vote that counts toward the votes", voter, ok)
 	}
 
-	ballot, ok = vote.HookClassifyVoter(session, "guild1", "voice1", "attached", []string{"attached"})
-	if !ok || !*ballot.HookCountsFor() || !*ballot.HookIsAdder() {
-		t.Errorf("present adder = %+v ok=%v, want both flags set", ballot, ok)
+	voter, ok = vote.HookClassifyVoter(session, "guild1", "voice1", "attached", []string{"attached"})
+	if !ok || !*voter.HookCountsFor() || !*voter.HookIsAdder() {
+		t.Errorf("present adder = %+v ok=%v, want both flags set", voter, ok)
 	}
 }
 
@@ -254,15 +254,15 @@ func TestClassifyVoterAbsentAdders(t *testing.T) {
 		t.Fatalf("failed to seed the bot member: %v", err)
 	}
 
-	ballot, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "absentOwner", []string{"absentOwner"})
+	voter, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "absentOwner", []string{"absentOwner"})
 	if !ok {
 		t.Fatal("an absent requester was refused a consent vote")
 	}
-	if *ballot.HookCountsFor() {
-		t.Error("an absent requester's ballot counts toward the votes")
+	if *voter.HookCountsFor() {
+		t.Error("an absent requester's vote counts toward the votes")
 	}
-	if !*ballot.HookIsAdder() {
-		t.Error("an absent requester's ballot was not marked as consent")
+	if !*voter.HookIsAdder() {
+		t.Error("an absent requester's vote was not marked as consent")
 	}
 
 	if _, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "absentOther", []string{"absentOwner"}); ok {

@@ -2,8 +2,8 @@ package guild
 
 import "noraegaori/internal/lockmap"
 
-var guildLocks lockmap.Map
+var locks lockmap.Map
 
 func AcquireLock(guildID string) func() {
-	return guildLocks.Acquire(guildID)
+	return locks.Acquire(guildID)
 }

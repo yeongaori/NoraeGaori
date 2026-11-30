@@ -11,13 +11,13 @@ import (
 	"noraegaori/internal/queue"
 )
 
-func newTestPlayer(guildID string, handler func(player.PlayerCommand) error) *player.GuildPlayer {
+func newTestPlayer(guildID string, handler func(player.Command) error) *player.GuildPlayer {
 	p := player.HookCreateGuildPlayer(&player.HookGuildPlayerFields{
 		GuildID:          guildID,
 		Volume:           1.0,
 		StopChan:         make(chan struct{}),
 		PlaybackDone:     make(chan struct{}, 1),
-		CommandChan:      make(chan player.PlayerCommand, 10),
+		CommandChan:      make(chan player.Command, 10),
 		QuitChan:         make(chan struct{}),
 		ProcessorRunning: true,
 		Dispatch:         handler,
@@ -32,7 +32,7 @@ func stopTestProcessor(guildPlayer *player.GuildPlayer) {
 
 func sendTestCommand(p *player.GuildPlayer, cmdType string) chan error {
 	done := make(chan error, 1)
-	p.CommandChan <- player.PlayerCommand{Type: cmdType, GuildID: p.GuildID, Done: done}
+	p.CommandChan <- player.Command{Type: cmdType, GuildID: p.GuildID, Done: done}
 	return done
 }
 
@@ -40,7 +40,7 @@ func TestDispatchSerialization(t *testing.T) {
 	var mu sync.Mutex
 	var order []string
 
-	p := newTestPlayer("serialguild", func(cmd player.PlayerCommand) error {
+	p := newTestPlayer("serialguild", func(cmd player.Command) error {
 		time.Sleep(2 * time.Millisecond)
 		mu.Lock()
 		order = append(order, cmd.Type)
@@ -77,7 +77,7 @@ func TestDispatchSerialization(t *testing.T) {
 }
 
 func TestDispatchPanicRecovery(t *testing.T) {
-	p := newTestPlayer("panicguild", func(cmd player.PlayerCommand) error {
+	p := newTestPlayer("panicguild", func(cmd player.Command) error {
 		if cmd.Type == "boom" {
 			panic("simulated command panic")
 		}
@@ -120,7 +120,7 @@ func TestDispatchPanicRecovery(t *testing.T) {
 
 func TestDispatchErrorPropagation(t *testing.T) {
 	wantErr := fmt.Errorf("boom error")
-	p := newTestPlayer("errguild", func(cmd player.PlayerCommand) error {
+	p := newTestPlayer("errguild", func(cmd player.Command) error {
 		return wantErr
 	})
 	defer stopTestProcessor(p)
@@ -145,7 +145,7 @@ func TestForceSkipSpam(t *testing.T) {
 	guildID := "spamguild"
 	setupPlayerDB(t, guildID, 2)
 
-	p := newTestPlayer(guildID, func(cmd player.PlayerCommand) error {
+	p := newTestPlayer(guildID, func(cmd player.Command) error {
 		if cmd.Type == "skip" {
 			return queue.RemoveFirstSong(cmd.GuildID)
 		}
@@ -190,7 +190,7 @@ func TestForceSkipSpam(t *testing.T) {
 func TestCommandChanBufferFull(t *testing.T) {
 	started := make(chan struct{})
 	release := make(chan struct{})
-	p := newTestPlayer("fullguild", func(cmd player.PlayerCommand) error {
+	p := newTestPlayer("fullguild", func(cmd player.Command) error {
 		if cmd.Type == "block" {
 			close(started)
 			<-release
@@ -200,21 +200,21 @@ func TestCommandChanBufferFull(t *testing.T) {
 	defer stopTestProcessor(p)
 	defer close(release)
 
-	p.CommandChan <- player.PlayerCommand{Type: "block", GuildID: p.GuildID}
+	p.CommandChan <- player.Command{Type: "block", GuildID: p.GuildID}
 	<-started
 
 	for i := 0; i < cap(p.CommandChan); i++ {
-		p.CommandChan <- player.PlayerCommand{Type: "x", GuildID: p.GuildID}
+		p.CommandChan <- player.Command{Type: "x", GuildID: p.GuildID}
 	}
 
 	select {
-	case p.CommandChan <- player.PlayerCommand{Type: "overflow", GuildID: p.GuildID}:
+	case p.CommandChan <- player.Command{Type: "overflow", GuildID: p.GuildID}:
 		t.Error("send to a full CommandChan should not succeed (production returns 'queue full')")
 	default:
 	}
 }
 
-func registerTestPlayer(t *testing.T, guildID string, handler func(player.PlayerCommand) error) *player.GuildPlayer {
+func registerTestPlayer(t *testing.T, guildID string, handler func(player.Command) error) *player.GuildPlayer {
 	t.Helper()
 
 	p := newTestPlayer(guildID, handler)
@@ -237,7 +237,7 @@ func TestResumeOrStartResumed(t *testing.T) {
 	guildID := "resumeannounce"
 
 	dispatched := make(chan string, 4)
-	p := registerTestPlayer(t, guildID, func(cmd player.PlayerCommand) error {
+	p := registerTestPlayer(t, guildID, func(cmd player.Command) error {
 		dispatched <- cmd.Type
 		return nil
 	})
@@ -268,7 +268,7 @@ func TestResumeOrStartActive(t *testing.T) {
 	guildID := "resumeactive"
 
 	dispatched := make(chan string, 4)
-	p := registerTestPlayer(t, guildID, func(cmd player.PlayerCommand) error {
+	p := registerTestPlayer(t, guildID, func(cmd player.Command) error {
 		dispatched <- cmd.Type
 		return nil
 	})
@@ -296,7 +296,7 @@ func TestResumeOrStartFirstSong(t *testing.T) {
 	guildID := "resumeidle"
 
 	dispatched := make(chan string, 4)
-	registerTestPlayer(t, guildID, func(cmd player.PlayerCommand) error {
+	registerTestPlayer(t, guildID, func(cmd player.Command) error {
 		dispatched <- cmd.Type
 		return nil
 	})
@@ -327,7 +327,7 @@ func TestDeletePlayerDelivery(t *testing.T) {
 
 	t.Cleanup(func() { player.DeletePlayer(guildID) })
 
-	if err := player.HookSendCommandToPlayer(guildID, player.PlayerCommand{Type: inertCommandType, GuildID: guildID}); err != nil {
+	if err := player.HookSendCommandToPlayer(guildID, player.Command{Type: inertCommandType, GuildID: guildID}); err != nil {
 		t.Fatalf("send after DeletePlayer returned %v, want delivery to a fresh player", err)
 	}
 
@@ -351,7 +351,7 @@ func TestConcurrentSendAndDelete(t *testing.T) {
 				return
 			}
 
-			err := player.HookSendCommandToPlayer(guildID, player.PlayerCommand{Type: inertCommandType, GuildID: guildID})
+			err := player.HookSendCommandToPlayer(guildID, player.Command{Type: inertCommandType, GuildID: guildID})
 			if err != nil && !errors.Is(err, player.ErrCommandQueueFull) {
 				t.Errorf("send returned an undeclared error: %v", err)
 			}

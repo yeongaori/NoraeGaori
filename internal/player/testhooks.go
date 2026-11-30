@@ -39,10 +39,10 @@ type HookGuildPlayerFields struct {
 	Volume           float64
 	StopChan         chan struct{}
 	PlaybackDone     chan struct{}
-	CommandChan      chan PlayerCommand
+	CommandChan      chan Command
 	QuitChan         chan struct{}
 	ProcessorRunning bool
-	Dispatch         func(PlayerCommand) error
+	Dispatch         func(Command) error
 }
 
 type HookFadeSettingsFields struct {
@@ -223,7 +223,7 @@ func (player *GuildPlayer) HookCurrentVoice() voiceConnection {
 	return player.currentVoice()
 }
 
-func (player *GuildPlayer) HookDefaultDispatch(cmd PlayerCommand) error {
+func (player *GuildPlayer) HookDefaultDispatch(cmd Command) error {
 	return player.defaultDispatch(cmd)
 }
 

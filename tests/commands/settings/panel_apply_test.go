@@ -159,7 +159,7 @@ func TestCategoriesLocalizedAndUsed(t *testing.T) {
 		if panel.Categories[category] == "" {
 			t.Errorf("category %q has no label in settings_panel.categories", category)
 		}
-		if len(settings.HookSettingsInCategory(category, true)) == 0 {
+		if len(settings.HookSpecsInCategory(category, true)) == 0 {
 			t.Errorf("category %q holds no settings", category)
 		}
 	}

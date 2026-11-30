@@ -86,7 +86,7 @@ func analysisFailed(url, segment string) bool {
 	return true
 }
 
-func playerActive(guildID string) bool {
+func isActive(guildID string) bool {
 	playersMu.Lock()
 	defer playersMu.Unlock()
 	_, exists := players[guildID]
@@ -169,7 +169,7 @@ func runBackfillPass(ctx context.Context, guildID string, bitrate int) (int, err
 		return 0, context.Canceled
 	}
 
-	items := planBackfillWork(guildID, q.Songs, playerActive(guildID))
+	items := planBackfillWork(guildID, q.Songs, isActive(guildID))
 	markAnalysisPending(guildID, backfillSongIDs(items)...)
 	finished := 0
 	defer func() {

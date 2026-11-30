@@ -9,22 +9,22 @@ import (
 	"noraegaori/internal/messages"
 )
 
-type voiceAccess int
+type access int
 
 const (
-	accessAllowed voiceAccess = iota
+	accessAllowed access = iota
 	accessRefused
 	accessNeedsConfirmation
 )
 
 const (
-	voiceConfirmRoute = "voiceconfirm"
-	leaveAction       = "leave"
-	moveAction        = "move"
-	cancelAction      = "cancel"
+	confirmRoute = "voiceconfirm"
+	leaveAction  = "leave"
+	moveAction   = "move"
+	cancelAction = "cancel"
 )
 
-func checkVoiceAccess(s *discordgo.Session, i *discordgo.InteractionCreate, botChannelID string) voiceAccess {
+func checkVoiceAccess(s *discordgo.Session, i *discordgo.InteractionCreate, botChannelID string) access {
 	if botChannelID == "" {
 		return accessAllowed
 	}
@@ -79,12 +79,12 @@ func askVoiceConfirmation(s *discordgo.Session, i *discordgo.InteractionCreate, 
 		discordgo.Button{
 			Label:    label,
 			Style:    style,
-			CustomID: discord.ComponentID(voiceConfirmRoute, action, targetChannelID, botChannelID, callerID),
+			CustomID: discord.ComponentID(confirmRoute, action, targetChannelID, botChannelID, callerID),
 		},
 		discordgo.Button{
 			Label:    voice.ConfirmCancelButton,
 			Style:    discordgo.SecondaryButton,
-			CustomID: discord.ComponentID(voiceConfirmRoute, cancelAction, targetChannelID, botChannelID, callerID),
+			CustomID: discord.ComponentID(confirmRoute, cancelAction, targetChannelID, botChannelID, callerID),
 		},
 	}}}
 

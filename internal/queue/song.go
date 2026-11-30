@@ -27,7 +27,7 @@ type Song struct {
 	Thumbnail      string
 	RequestedByID  string
 	RequestedByTag string
-	QueuePosition  int
+	Position       int
 	SeekTime       int
 	Uploader       string
 	IsLive         bool
@@ -138,7 +138,7 @@ func (s *Song) Clone() *Song {
 		Thumbnail:        s.Thumbnail,
 		RequestedByID:    s.RequestedByID,
 		RequestedByTag:   s.RequestedByTag,
-		QueuePosition:    s.QueuePosition,
+		Position:         s.Position,
 		SeekTime:         s.SeekTime,
 		Uploader:         s.Uploader,
 		IsLive:           s.IsLive,

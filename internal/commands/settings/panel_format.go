@@ -60,7 +60,7 @@ type panelView struct {
 }
 
 func newPanelView(guildID, category string, isAdmin bool) *panelView {
-	specs := settingsInCategory(category, isAdmin)
+	specs := specsInCategory(category, isAdmin)
 	values := make(map[string]settingValue, len(specs))
 	for _, spec := range specs {
 		raw, ok := currentValue(guildID, spec)

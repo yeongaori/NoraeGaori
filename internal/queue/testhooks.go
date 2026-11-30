@@ -72,7 +72,7 @@ func (g *guildSettingsRow) HookVolume() *float64 {
 	return &g.volume
 }
 
-func (q *queueCache) HookDb() **sql.DB {
+func (q *cacheEntry) HookDb() **sql.DB {
 	return &q.db
 }
 

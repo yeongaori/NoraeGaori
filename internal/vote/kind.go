@@ -13,25 +13,25 @@ const (
 
 var allVoteKinds = []Kind{KindSkip, KindStop, KindRemove, KindSkipTo}
 
-type voteEndReason int
+type endReason int
 
 const (
-	voteEndExpired voteEndReason = iota
-	voteEndCancelled
-	voteEndSuperseded
-	voteEndQueueEnded
-	voteEndPassed
+	endExpired endReason = iota
+	endCancelled
+	endSuperseded
+	endQueueEnded
+	endPassed
 )
 
-func voteEndDescription(guildID string, reason voteEndReason) string {
+func endDescription(guildID string, reason endReason) string {
 	t := messages.T(guildID)
 
 	switch reason {
-	case voteEndExpired:
+	case endExpired:
 		return t.Votes.Expired
-	case voteEndSuperseded:
+	case endSuperseded:
 		return t.Votes.Superseded
-	case voteEndQueueEnded:
+	case endQueueEnded:
 		return t.Votes.QueueEnded
 	default:
 		return t.Votes.Cancelled

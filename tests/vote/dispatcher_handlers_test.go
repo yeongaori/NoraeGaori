@@ -25,7 +25,7 @@ func votingSession(t *testing.T, guildID string, listeners ...string) *discordgo
 func votingVote(t *testing.T, guildID string, requiredVotes int, onPassed func(*discordgo.Session, *vote.Session, vote.Progress)) *vote.Session {
 	t.Helper()
 
-	session := vote.HookNewVoteSession(guildID, vote.KindSkip, "Skip", "⏭", "voice1", requiredVotes)
+	session := vote.HookCreateSession(guildID, vote.KindSkip, "Skip", "⏭", "voice1", requiredVotes)
 	*session.HookOnPassed() = onPassed
 	if _, claimed := (*vote.HookActiveVotes).HookClaim(session); !claimed {
 		t.Fatalf("failed to seed a vote for guild %s", guildID)
@@ -99,8 +99,8 @@ func TestOnVoteReactionAddPasses(t *testing.T) {
 	if !*seen.HookPassed() || *seen.HookCurrent() != 2 || *seen.HookRequired() != 2 {
 		t.Errorf("passing progress = %+v, want 2 of 2 passed", seen)
 	}
-	if reason := <-*voteSession.HookDone(); reason != vote.HookVoteEndPassed {
-		t.Errorf("done delivered %v, want voteEndPassed", reason)
+	if reason := <-*voteSession.HookDone(); reason != vote.HookEndPassed {
+		t.Errorf("done delivered %v, want endPassed", reason)
 	}
 	if _, live := (*vote.HookActiveVotes).HookSnapshotOf("dispatch-pass", vote.KindSkip); live {
 		t.Error("the passed vote is still registered")
@@ -472,9 +472,9 @@ func TestOnVoteVoiceStateUpdateUnattached(t *testing.T) {
 	discord := votingSession(t, "voice-unattached", "u1", "u2", "u3")
 
 	var passes atomic.Int32
-	session := vote.HookNewVoteSession("voice-unattached", vote.KindSkip, "Skip", "⏭", "voice1", 2)
+	session := vote.HookCreateSession("voice-unattached", vote.KindSkip, "Skip", "⏭", "voice1", 2)
 	*session.HookOnPassed() = func(*discordgo.Session, *vote.Session, vote.Progress) { passes.Add(1) }
-	session.HookCastVote(presentBallot("u1"))
+	session.HookCastVote(presentVoter("u1"))
 	if _, claimed := (*vote.HookActiveVotes).HookClaim(session); !claimed {
 		t.Fatalf("failed to seed a vote for guild %s", "voice-unattached")
 	}

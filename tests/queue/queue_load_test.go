@@ -175,8 +175,8 @@ func TestLoadQueueFromDBOrder(t *testing.T) {
 		t.Fatalf("got %d songs, want 4", len(q.Songs))
 	}
 	for i, song := range q.Songs {
-		if song.QueuePosition != i {
-			t.Errorf("song %d has QueuePosition %d, want %d", i, song.QueuePosition, i)
+		if song.Position != i {
+			t.Errorf("song %d has Position %d, want %d", i, song.Position, i)
 		}
 	}
 }

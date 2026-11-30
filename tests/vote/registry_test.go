@@ -8,11 +8,11 @@ import (
 )
 
 func createRegistrySession(guildID string, kind vote.Kind) *vote.Session {
-	return vote.HookNewVoteSession(guildID, kind, "Vote", "⏭", "voice1", 2)
+	return vote.HookCreateSession(guildID, kind, "Vote", "⏭", "voice1", 2)
 }
 
 func TestClaimHoldsOneSessionPerKind(t *testing.T) {
-	registry := vote.HookNewVoteRegistry()
+	registry := vote.HookCreateRegistry()
 
 	first := createRegistrySession("g1", vote.KindSkip)
 	if _, claimed := registry.HookClaim(first); !claimed {
@@ -42,7 +42,7 @@ func TestClaimHoldsOneSessionPerKind(t *testing.T) {
 }
 
 func TestReleaseEvictsOwnSession(t *testing.T) {
-	registry := vote.HookNewVoteRegistry()
+	registry := vote.HookCreateRegistry()
 
 	session := createRegistrySession("g1", vote.KindSkip)
 	registry.HookClaim(session)
@@ -66,7 +66,7 @@ func TestReleaseEvictsOwnSession(t *testing.T) {
 }
 
 func TestResolveSucceedsExactlyOnce(t *testing.T) {
-	registry := vote.HookNewVoteRegistry()
+	registry := vote.HookCreateRegistry()
 
 	session := createRegistrySession("g1", vote.KindStop)
 	registry.HookClaim(session)
@@ -103,7 +103,7 @@ func TestResolveSucceedsExactlyOnce(t *testing.T) {
 }
 
 func TestCancelEndsNamedKindsOnly(t *testing.T) {
-	registry := vote.HookNewVoteRegistry()
+	registry := vote.HookCreateRegistry()
 
 	skip := createRegistrySession("g1", vote.KindSkip)
 	stop := createRegistrySession("g1", vote.KindStop)
@@ -112,10 +112,10 @@ func TestCancelEndsNamedKindsOnly(t *testing.T) {
 	registry.HookAttachMessage(skip, "msgSkip", "chan1")
 	registry.HookAttachMessage(stop, "msgStop", "chan1")
 
-	registry.HookCancel("g1", vote.HookVoteEndSuperseded, vote.KindSkip)
+	registry.HookCancel("g1", vote.HookEndSuperseded, vote.KindSkip)
 
-	if reason := <-*skip.HookDone(); reason != vote.HookVoteEndSuperseded {
-		t.Errorf("skip ended with %v, want voteEndSuperseded", reason)
+	if reason := <-*skip.HookDone(); reason != vote.HookEndSuperseded {
+		t.Errorf("skip ended with %v, want endSuperseded", reason)
 	}
 	if _, live := registry.HookSnapshotOf("g1", vote.KindStop); !live {
 		t.Error("cancel of one kind evicted the other")
@@ -124,73 +124,73 @@ func TestCancelEndsNamedKindsOnly(t *testing.T) {
 		t.Error("cancel left the message indexed")
 	}
 
-	registry.HookCancel("g1", vote.HookVoteEndQueueEnded)
-	if reason := <-*stop.HookDone(); reason != vote.HookVoteEndQueueEnded {
-		t.Errorf("stop ended with %v, want voteEndQueueEnded", reason)
+	registry.HookCancel("g1", vote.HookEndQueueEnded)
+	if reason := <-*stop.HookDone(); reason != vote.HookEndQueueEnded {
+		t.Errorf("stop ended with %v, want endQueueEnded", reason)
 	}
 }
 
 func TestRecordVoteReportsPass(t *testing.T) {
-	registry := vote.HookNewVoteRegistry()
+	registry := vote.HookCreateRegistry()
 
 	session := createRegistrySession("g1", vote.KindSkip)
 	registry.HookClaim(session)
 
-	progress, counted := registry.HookRecordVote(session, presentBallot("u1"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 2}))
+	progress, counted := registry.HookRecordVote(session, presentVoter("u1"), *vote.HookCreateRequirement(vote.HookRequirementFields{Required: 2}))
 	if !counted || *progress.HookCurrent() != 1 || *progress.HookRequired() != 2 || *progress.HookPassed() {
 		t.Errorf("first vote = %+v counted=%v, want current 1 of 2 and not passed", progress, counted)
 	}
 
-	if _, counted = registry.HookRecordVote(session, presentBallot("u1"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 2})); counted {
+	if _, counted = registry.HookRecordVote(session, presentVoter("u1"), *vote.HookCreateRequirement(vote.HookRequirementFields{Required: 2})); counted {
 		t.Error("a repeated vote from the same user was counted")
 	}
 
-	progress, counted = registry.HookRecordVote(session, presentBallot("u2"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 2}))
+	progress, counted = registry.HookRecordVote(session, presentVoter("u2"), *vote.HookCreateRequirement(vote.HookRequirementFields{Required: 2}))
 	if !counted || !*progress.HookPassed() {
 		t.Errorf("second voter = %+v counted=%v, want passed", progress, counted)
 	}
 }
 
 func TestEvictedSessionRejectsVotes(t *testing.T) {
-	registry := vote.HookNewVoteRegistry()
+	registry := vote.HookCreateRegistry()
 
 	session := createRegistrySession("g1", vote.KindSkip)
 	registry.HookClaim(session)
 	registry.HookResolve(session)
 
-	if _, counted := registry.HookRecordVote(session, presentBallot("u1"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 2})); counted {
+	if _, counted := registry.HookRecordVote(session, presentVoter("u1"), *vote.HookCreateRequirement(vote.HookRequirementFields{Required: 2})); counted {
 		t.Error("a vote on a resolved session was counted")
 	}
-	if _, withdrawn := registry.HookRetractVote(session, *vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: "u1"}), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 2})); withdrawn {
+	if _, withdrawn := registry.HookRetractVote(session, *vote.HookCreateVoter(vote.HookVoterFields{UserID: "u1"}), *vote.HookCreateRequirement(vote.HookRequirementFields{Required: 2})); withdrawn {
 		t.Error("a withdrawal on a resolved session was counted")
 	}
 }
 
 func TestRetractVoteDecrements(t *testing.T) {
-	registry := vote.HookNewVoteRegistry()
+	registry := vote.HookCreateRegistry()
 
 	session := createRegistrySession("g1", vote.KindSkip)
 	registry.HookClaim(session)
-	registry.HookRecordVote(session, presentBallot("u1"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 3}))
-	registry.HookRecordVote(session, presentBallot("u2"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 3}))
+	registry.HookRecordVote(session, presentVoter("u1"), *vote.HookCreateRequirement(vote.HookRequirementFields{Required: 3}))
+	registry.HookRecordVote(session, presentVoter("u2"), *vote.HookCreateRequirement(vote.HookRequirementFields{Required: 3}))
 
-	progress, withdrawn := registry.HookRetractVote(session, *vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: "u2"}), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 3}))
+	progress, withdrawn := registry.HookRetractVote(session, *vote.HookCreateVoter(vote.HookVoterFields{UserID: "u2"}), *vote.HookCreateRequirement(vote.HookRequirementFields{Required: 3}))
 	if !withdrawn || *progress.HookCurrent() != 1 {
 		t.Errorf("retract = %+v withdrawn=%v, want current 1", progress, withdrawn)
 	}
 
-	if _, withdrawn = registry.HookRetractVote(session, *vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: "u3"}), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 3})); withdrawn {
+	if _, withdrawn = registry.HookRetractVote(session, *vote.HookCreateVoter(vote.HookVoterFields{UserID: "u3"}), *vote.HookCreateRequirement(vote.HookRequirementFields{Required: 3})); withdrawn {
 		t.Error("a withdrawal from a non-voter was counted")
 	}
-	registry.HookRecordVote(session, presentBallot("u2"), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 1}))
-	progress, withdrawn = registry.HookRetractVote(session, *vote.HookCreateVoteBallot(vote.HookVoteBallotFields{UserID: "u2"}), *vote.HookCreateVoteThreshold(vote.HookVoteThresholdFields{Required: 1, Adders: []string{"u1"}}))
+	registry.HookRecordVote(session, presentVoter("u2"), *vote.HookCreateRequirement(vote.HookRequirementFields{Required: 1}))
+	progress, withdrawn = registry.HookRetractVote(session, *vote.HookCreateVoter(vote.HookVoterFields{UserID: "u2"}), *vote.HookCreateRequirement(vote.HookRequirementFields{Required: 1, Adders: []string{"u1"}}))
 	if !withdrawn || *progress.HookCurrent() != 1 || *progress.HookPassed() || *progress.HookByAdderConsent() {
 		t.Errorf("retract = %+v, want a withdrawal never to pass the vote even when the rest still meet the requirement", progress)
 	}
 }
 
 func TestClaimSnapshotConcurrent(t *testing.T) {
-	registry := vote.HookNewVoteRegistry()
+	registry := vote.HookCreateRegistry()
 
 	var wg sync.WaitGroup
 	claims := make(chan bool, 16)

@@ -11,10 +11,10 @@ import (
 )
 
 const (
-	analysisVersion       = 4
-	SegmentHead           = "head"
-	SegmentTail           = "tail"
-	analysisRetentionDays = 90
+	analysisVersion = 4
+	SegmentHead     = "head"
+	SegmentTail     = "tail"
+	retentionDays   = 90
 )
 
 func PruneTrackAnalysis() error {
@@ -22,7 +22,7 @@ func PruneTrackAnalysis() error {
 		return nil
 	}
 
-	cutoff := time.Now().Add(-analysisRetentionDays * 24 * time.Hour).Unix()
+	cutoff := time.Now().Add(-retentionDays * 24 * time.Hour).Unix()
 	result, err := database.DB.Exec(
 		`DELETE FROM track_analysis WHERE analyzed_at < ? OR analysis_version != ?`,
 		cutoff, analysisVersion,
@@ -39,7 +39,7 @@ func PruneTrackAnalysis() error {
 
 	if removed, err := result.RowsAffected(); err == nil {
 		logger.Debugf("Pruned %d stored rows (older than %d days or not version %d), %d remain",
-			removed, analysisRetentionDays, analysisVersion, remaining)
+			removed, retentionDays, analysisVersion, remaining)
 	}
 	return nil
 }

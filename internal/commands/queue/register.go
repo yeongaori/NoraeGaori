@@ -22,8 +22,8 @@ func Register(cmd func(string) messages.CommandStrings) {
 		},
 		Handler: HandleQueue,
 	})
-	discord.RegisterRoute(queuePageRoute, turnQueuePage)
-	discord.RegisterRoute(queueMixRoute, openMixPanel)
+	discord.RegisterRoute(pageRoute, turnQueuePage)
+	discord.RegisterRoute(mixRoute, openMixPanel)
 	command.RegisterLocalized(cmd, &command.Command{
 		Name: "remove",
 		Options: []*discordgo.ApplicationCommandOption{

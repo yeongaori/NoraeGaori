@@ -15,7 +15,7 @@ import (
 func OpenVote(t *testing.T, kind vote.Kind, target vote.Target) *vote.Session {
 	t.Helper()
 
-	session := vote.HookNewVoteSession(GuildID, kind, "", "", VoiceChannelID, 2)
+	session := vote.HookCreateSession(GuildID, kind, "", "", VoiceChannelID, 2)
 	*session.HookTarget() = target
 	if _, claimed := (*vote.HookActiveVotes).HookClaim(session); !claimed {
 		t.Fatalf("failed to seed a vote for guild %s", GuildID)
@@ -54,11 +54,11 @@ func WantVoteCancelled(session *vote.Session) func(t *testing.T, reply map[strin
 		}
 		select {
 		case reason := <-*session.HookDone():
-			if reason != vote.HookVoteEndCancelled {
-				t.Errorf("the vote ended with %v, want %v", reason, vote.HookVoteEndCancelled)
+			if reason != vote.HookEndCancelled {
+				t.Errorf("the vote ended with %v, want %v", reason, vote.HookEndCancelled)
 			}
 		default:
-			t.Errorf("the vote ended with %v, want %v", nil, vote.HookVoteEndCancelled)
+			t.Errorf("the vote ended with %v, want %v", nil, vote.HookEndCancelled)
 		}
 	}
 }

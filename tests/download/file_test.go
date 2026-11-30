@@ -133,7 +133,7 @@ func TestSaveFileFullProgress(t *testing.T) {
 }
 
 func TestSaveFileEndsLineOnStall(t *testing.T) {
-	testutil.Swap(t, download.HookDownloadStallTimeout, 150*time.Millisecond)
+	testutil.Swap(t, download.HookStallTimeout, 150*time.Millisecond)
 	_, ended := stubDownloadProgress(t)
 
 	if _, err := download.SaveFile(serveInChunks(t, 1, 0, true), filepath.Join(t.TempDir(), "downloaded")); err == nil {
@@ -156,13 +156,13 @@ func TestSaveFileUnknownSize(t *testing.T) {
 }
 
 func TestSaveFileStallTimeout(t *testing.T) {
-	if *download.HookDownloadStallTimeout != 2*time.Minute {
-		t.Errorf("got a stall window of %v, want 2m so a slow mirror is not abandoned after a short pause", *download.HookDownloadStallTimeout)
+	if *download.HookStallTimeout != 2*time.Minute {
+		t.Errorf("got a stall window of %v, want 2m so a slow mirror is not abandoned after a short pause", *download.HookStallTimeout)
 	}
 }
 
 func TestSaveFileStalled(t *testing.T) {
-	testutil.Swap(t, download.HookDownloadStallTimeout, 150*time.Millisecond)
+	testutil.Swap(t, download.HookStallTimeout, 150*time.Millisecond)
 	destination := filepath.Join(t.TempDir(), "downloaded")
 
 	started := time.Now()
@@ -176,7 +176,7 @@ func TestSaveFileStalled(t *testing.T) {
 }
 
 func TestSaveFileSlowSteady(t *testing.T) {
-	testutil.Swap(t, download.HookDownloadStallTimeout, 150*time.Millisecond)
+	testutil.Swap(t, download.HookStallTimeout, 150*time.Millisecond)
 	destination := filepath.Join(t.TempDir(), "downloaded")
 
 	sum, err := download.SaveFile(serveInChunks(t, 8, 60*time.Millisecond, false), destination)
@@ -189,7 +189,7 @@ func TestSaveFileSlowSteady(t *testing.T) {
 }
 
 func TestSaveFileNoResponse(t *testing.T) {
-	testutil.Swap(t, download.HookDownloadStallTimeout, 150*time.Millisecond)
+	testutil.Swap(t, download.HookStallTimeout, 150*time.Millisecond)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-r.Context().Done():

@@ -11,10 +11,10 @@ import (
 	"noraegaori/internal/recovery"
 )
 
-func replyVoteInProgress(s *discordgo.Session, i *discordgo.InteractionCreate, title string, snapshot voteSnapshot) {
+func replyVoteInProgress(s *discordgo.Session, i *discordgo.InteractionCreate, title string, snapshot snapshot) {
 	description := messages.T(i.GuildID).Votes.InProgress
 	if snapshot.messageID != "" && snapshot.channelID != "" {
-		description = fmt.Sprintf("%s\n%s", description, voteMessageURL(i.GuildID, snapshot.channelID, snapshot.messageID))
+		description = fmt.Sprintf("%s\n%s", description, messageURL(i.GuildID, snapshot.channelID, snapshot.messageID))
 	}
 
 	_ = discord.UpdateResponseEmbed(s, i, messages.CreateWarningEmbed(title, description))
@@ -42,14 +42,14 @@ type Request struct {
 }
 
 func Start(s *discordgo.Session, i *discordgo.InteractionCreate, request *Request) error {
-	session := newVoteSession(i.GuildID, request.Kind, request.Title, request.Emoji, request.VoiceChannelID, request.RequiredVotes)
+	session := createSession(i.GuildID, request.Kind, request.Title, request.Emoji, request.VoiceChannelID, request.RequiredVotes)
 	session.description = request.Description
 	session.target = request.Target
 	session.includesPlayingSong = request.IncludesPlayingSong
 	session.onPassed = request.OnPassed
 
 	adders := addersFor(i.GuildID, &request.Target)
-	session.castVote(voteBallot{
+	session.castVote(voter{
 		userID:    i.Member.User.ID,
 		countsFor: true,
 		isAdder:   isAdder(adders, i.Member.User.ID),
@@ -61,8 +61,8 @@ func Start(s *discordgo.Session, i *discordgo.InteractionCreate, request *Reques
 	}
 
 	listeners, _ := humansInChannel(s, i.GuildID, request.VoiceChannelID, resolveFromCache)
-	progress := session.progress(voteThreshold{required: request.RequiredVotes, adders: adders, listeners: listeners})
-	_ = discord.UpdateResponseEmbed(s, i, voteProgressEmbed(i.GuildID, request.Title, request.Description, request.Emoji, session.startTime, progress))
+	progress := session.progress(requirement{required: request.RequiredVotes, adders: adders, listeners: listeners})
+	_ = discord.UpdateResponseEmbed(s, i, progressEmbed(i.GuildID, request.Title, request.Description, request.Emoji, session.startTime, progress))
 
 	msg, err := discord.GetResponseMessage(s, i)
 	if err != nil || msg == nil {
@@ -88,31 +88,31 @@ func Start(s *discordgo.Session, i *discordgo.InteractionCreate, request *Reques
 	return nil
 }
 
-func endedBeforeAttach(session *Session) voteEndReason {
+func endedBeforeAttach(session *Session) endReason {
 	select {
 	case reason := <-session.done:
 		return reason
 	default:
-		return voteEndCancelled
+		return endCancelled
 	}
 }
 
 func awaitVoteOutcome(s *discordgo.Session, session *Session) {
 	discord.AddPromptReaction(s, session.channelID, session.messageID, session.emoji)
 
-	timer := time.NewTimer(voteExpirationTime)
+	timer := time.NewTimer(expirationTime)
 	defer timer.Stop()
 
 	select {
 	case reason := <-session.done:
 		logger.Debugf("%s vote ended for guild %s", session.title, session.guildID)
-		if reason != voteEndPassed {
+		if reason != endPassed {
 			renderVoteEnded(s, session, reason)
 		}
 	case <-timer.C:
 		logger.Debugf("%s vote expired for guild %s", session.title, session.guildID)
 		if activeVotes.resolve(session) {
-			renderVoteEnded(s, session, voteEndExpired)
+			renderVoteEnded(s, session, endExpired)
 		}
 	}
 
