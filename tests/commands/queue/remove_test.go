@@ -262,13 +262,7 @@ func TestRemoveVoteEndsWithPlayingSong(t *testing.T) {
 			if err := queuecommand.HandleRemove(fixture.Session, ic); err != nil {
 				t.Fatalf("HandleRemove returned %v, want nil", err)
 			}
-			var edits []discordtest.Request
-			for _, request := range fixture.Requests() {
-				if request.Method == http.MethodPatch {
-					edits = append(edits, request)
-				}
-			}
-			commandtest.WantReplyText(t, edits, messages.T(commandtest.GuildID).Titles.RemoveVote)
+			commandtest.WantEditText(t, fixture.Requests(), messages.T(commandtest.GuildID).Titles.RemoveVote)
 			vote.CancelSkipVotes(commandtest.GuildID)
 
 			_, isLive := (*vote.HookActiveVotes).HookSnapshotOf(commandtest.GuildID, vote.KindRemove)

@@ -8,9 +8,10 @@ const (
 	KindSkip Kind = iota
 	KindStop
 	KindRemove
+	KindSkipTo
 )
 
-var allVoteKinds = []Kind{KindSkip, KindStop, KindRemove}
+var allVoteKinds = []Kind{KindSkip, KindStop, KindRemove, KindSkipTo}
 
 type voteEndReason int
 

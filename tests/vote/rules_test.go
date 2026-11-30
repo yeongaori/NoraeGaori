@@ -58,6 +58,26 @@ func TestCancelSupersededSkipVote(t *testing.T) {
 	}
 }
 
+func TestCancelSupersededSkipToVote(t *testing.T) {
+	stopped := seedVote(t, "rules-skipto-stop", vote.KindSkipTo)
+
+	vote.CancelSuperseded("rules-skipto-stop", vote.KindStop, false)
+
+	reason, ended := endReasonOf(t, stopped)
+	if !ended || reason != vote.HookVoteEndSuperseded {
+		t.Errorf("skipto vote ended=%v reason=%v, want %v", ended, reason, vote.HookVoteEndSuperseded)
+	}
+
+	drained := seedVote(t, "rules-skipto-drained", vote.KindSkipTo)
+
+	vote.CancelSuperseded("rules-skipto-drained", vote.KindSkip, true)
+
+	reason, ended = endReasonOf(t, drained)
+	if !ended || reason != vote.HookVoteEndQueueEnded {
+		t.Errorf("skipto vote ended=%v reason=%v, want %v", ended, reason, vote.HookVoteEndQueueEnded)
+	}
+}
+
 func TestCancelSkipVotesKeepsStop(t *testing.T) {
 	skip := seedVote(t, "rules-new-song", vote.KindSkip)
 	stop := seedVote(t, "rules-new-song", vote.KindStop)

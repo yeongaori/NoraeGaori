@@ -139,6 +139,18 @@ func WantReplyText(t *testing.T, requests []discordtest.Request, want string) ma
 	return reply
 }
 
+func WantEditText(t *testing.T, requests []discordtest.Request, want string) map[string]any {
+	t.Helper()
+
+	var edits []discordtest.Request
+	for i := range requests {
+		if requests[i].Method == http.MethodPatch {
+			edits = append(edits, requests[i])
+		}
+	}
+	return WantReplyText(t, edits, want)
+}
+
 func ReplyContains(texts ...string) func(t *testing.T, reply map[string]any) {
 	return func(t *testing.T, reply map[string]any) {
 		t.Helper()

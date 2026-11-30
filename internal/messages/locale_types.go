@@ -99,6 +99,7 @@ type TitleMessages struct {
 	SkipVote      string `json:"skip_vote"`
 	StopVote      string `json:"stop_vote"`
 	RemoveVote    string `json:"remove_vote"`
+	SkipToVote    string `json:"skipto_vote"`
 	Duplicate     string `json:"duplicate"`
 	Unavailable   string `json:"unavailable"`
 	Error         string `json:"error"`
@@ -424,6 +425,8 @@ type QueueMessages struct {
 	SkipToCompleteDesc   string `json:"skipto_complete_desc"`
 	SkipToSkippedSongs   string `json:"skipto_skipped_songs"`
 	SkipToSongsCount     string `json:"skipto_songs_count"`
+	SkipToVoteDesc       string `json:"skipto_vote_desc"`
+	SkipToTargetGone     string `json:"skipto_target_gone"`
 	SwapEnterPositions   string `json:"swap_enter_positions"`
 	CannotSwapCurrent    string `json:"cannot_swap_current"`
 	OnlyOwnSwap          string `json:"only_own_swap"`

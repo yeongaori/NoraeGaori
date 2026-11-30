@@ -6,6 +6,7 @@ const HookQueueMixRoute = queueMixRoute
 const HookQueuePageRoute = queuePageRoute
 
 var HookApplyRemoveVote = applyRemoveVote
+var HookApplySkipToVote = applySkipToVote
 var HookCreateQueueButtons = createQueueButtons
 var HookOpenMixPanel = openMixPanel
 var HookOwnedBy = ownedBy
