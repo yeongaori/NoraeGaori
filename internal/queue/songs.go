@@ -85,31 +85,87 @@ func DeleteGuildData(guildID string) error {
 	return nil
 }
 
-func AddSongsBatch(guildID string, songs []*Song, position int) error {
+func AddSongsBatch(guildID string, songs []*Song, position int) (int, error) {
 	if len(songs) == 0 {
-		return nil
+		return 0, nil
 	}
 
 	release := guild.AcquireLock(guildID)
 	defer release()
 
 	if err := requireQueue(guildID); err != nil {
-		return err
+		return 0, err
 	}
 
-	position, err := reserveQueueSlots(guildID, position, len(songs))
+	tx, err := database.DB.Begin()
+	if err != nil {
+		return 0, fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	added, err := insertSongs(tx, guildID, songs, position)
+	if err != nil {
+		return 0, err
+	}
+	if err = tx.Commit(); err != nil {
+		return 0, fmt.Errorf("failed to commit transaction: %w", err)
+	}
+
+	InvalidateCache(guildID)
+	return added, nil
+}
+
+func AddSong(guildID string, song *Song, position int) error {
+	added, err := AddSongsBatch(guildID, []*Song{song}, position)
 	if err != nil {
 		return err
+	}
+	if added == 0 {
+		return fmt.Errorf("%w: %s", ErrSongInQueue, song.Title)
+	}
+	return nil
+}
+
+func insertSongs(tx *sql.Tx, guildID string, songs []*Song, position int) (int, error) {
+	rows, err := tx.Query(`SELECT url FROM songs WHERE guild_id = ?`, guildID)
+	if err != nil {
+		return 0, fmt.Errorf("failed to check for duplicate: %w", err)
+	}
+	queued := make(map[string]struct{}, len(songs))
+	for rows.Next() {
+		var url string
+		if err := rows.Scan(&url); err != nil {
+			rows.Close()
+			return 0, fmt.Errorf("failed to check for duplicate: %w", err)
+		}
+		queued[url] = struct{}{}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, fmt.Errorf("failed to check for duplicate: %w", err)
+	}
+
+	fresh := make([]*Song, 0, len(songs))
+	for _, song := range songs {
+		if _, isQueued := queued[song.URL]; isQueued {
+			continue
+		}
+		queued[song.URL] = struct{}{}
+		fresh = append(fresh, song)
+	}
+	if len(fresh) == 0 {
+		return 0, nil
+	}
+
+	position, err = reserveQueueSlots(tx, guildID, position, len(fresh))
+	if err != nil {
+		return 0, err
 	}
 
 	const maxSongsPerBatch = 66
 
-	for batchStart := 0; batchStart < len(songs); batchStart += maxSongsPerBatch {
-		batchEnd := batchStart + maxSongsPerBatch
-		if batchEnd > len(songs) {
-			batchEnd = len(songs)
-		}
-		batch := songs[batchStart:batchEnd]
+	for batchStart := 0; batchStart < len(fresh); batchStart += maxSongsPerBatch {
+		batch := fresh[batchStart:min(batchStart+maxSongsPerBatch, len(fresh))]
 
 		query := `INSERT INTO songs (guild_id, url, title, duration, thumbnail, requested_by_id,
 			requested_by_tag, queue_position, uploader, is_live, automix_overrides) VALUES ` +
@@ -124,54 +180,13 @@ func AddSongsBatch(guildID string, songs []*Song, position int) error {
 			)
 		}
 
-		_, err = database.DB.Exec(query, values...)
-		if err != nil {
-			return fmt.Errorf("failed to batch insert songs (batch %d): %w", batchStart/maxSongsPerBatch+1, err)
+		if _, err = tx.Exec(query, values...); err != nil {
+			return 0, fmt.Errorf("failed to batch insert songs (batch %d): %w", batchStart/maxSongsPerBatch+1, err)
 		}
 	}
 
-	InvalidateCache(guildID)
-	logger.Debugf("Added %d songs starting at position %d for guild: %s", len(songs), position, guildID)
-	return nil
-}
-
-func AddSong(guildID string, song *Song, position int) error {
-	release := guild.AcquireLock(guildID)
-	defer release()
-
-	if err := requireQueue(guildID); err != nil {
-		return err
-	}
-
-	var existingID int
-	err := database.DB.QueryRow(`SELECT id FROM songs WHERE guild_id = ? AND url = ? LIMIT 1`, guildID, song.URL).Scan(&existingID)
-	if err == nil {
-
-		return fmt.Errorf("%w: %s", ErrSongInQueue, song.Title)
-	} else if err != sql.ErrNoRows {
-		return fmt.Errorf("failed to check for duplicate: %w", err)
-	}
-
-	position, err = reserveQueueSlots(guildID, position, 1)
-	if err != nil {
-		return err
-	}
-
-	_, err = database.DB.Exec(
-		`INSERT INTO songs (guild_id, url, title, duration, thumbnail, requested_by_id,
-		 requested_by_tag, queue_position, uploader, is_live, automix_overrides)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		guildID, song.URL, song.Title, song.Duration, song.Thumbnail,
-		song.RequestedByID, song.RequestedByTag, position, song.Uploader, boolToInt(song.IsLive),
-		EncodeOverrides(song.AutoMixOverrides),
-	)
-	if err != nil {
-		return fmt.Errorf("failed to insert song: %w", err)
-	}
-
-	InvalidateCache(guildID)
-	logger.Debugf("Added song '%s' at position %d for guild: %s", song.Title, position, guildID)
-	return nil
+	logger.Debugf("Added %d songs starting at position %d for guild: %s", len(fresh), position, guildID)
+	return len(fresh), nil
 }
 
 func scanSongIDs(rows *sql.Rows) ([]int, error) {
@@ -197,9 +212,9 @@ func requireQueue(guildID string) error {
 	return nil
 }
 
-func reserveQueueSlots(guildID string, position, width int) (int, error) {
+func reserveQueueSlots(tx *sql.Tx, guildID string, position, width int) (int, error) {
 	var count int
-	if err := database.DB.QueryRow(`SELECT COUNT(*) FROM songs WHERE guild_id = ?`, guildID).Scan(&count); err != nil {
+	if err := tx.QueryRow(`SELECT COUNT(*) FROM songs WHERE guild_id = ?`, guildID).Scan(&count); err != nil {
 		return 0, fmt.Errorf("failed to count songs: %w", err)
 	}
 
@@ -208,7 +223,7 @@ func reserveQueueSlots(guildID string, position, width int) (int, error) {
 	}
 
 	if position < count {
-		_, err := database.DB.Exec(
+		_, err := tx.Exec(
 			`UPDATE songs SET queue_position = queue_position + ?
 			 WHERE guild_id = ? AND queue_position >= ?`,
 			width, guildID, position,

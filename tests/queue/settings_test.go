@@ -236,7 +236,7 @@ func TestAddSongsBatch(t *testing.T) {
 
 	guildID := "guild1"
 
-	if err := queue.AddSongsBatch(guildID, nil, -1); err != nil {
+	if _, err := queue.AddSongsBatch(guildID, nil, -1); err != nil {
 		t.Errorf("empty batch should be nil, got %v", err)
 	}
 
@@ -250,7 +250,7 @@ func TestAddSongsBatch(t *testing.T) {
 			RequestedByTag: "User#1234",
 		}
 	}
-	if err := queue.AddSongsBatch(guildID, songs, -1); err != nil {
+	if _, err := queue.AddSongsBatch(guildID, songs, -1); err != nil {
 		t.Fatalf("AddSongsBatch: %v", err)
 	}
 
@@ -268,7 +268,7 @@ func TestAddSongsBatchShift(t *testing.T) {
 	queuetest.Seed(t, guildID, queuetest.SongsBy("user1", 2)...)
 
 	batch := []*queue.Song{queuetest.Song("Batch 1", "user1"), queuetest.Song("Batch 2", "user1")}
-	if err := queue.AddSongsBatch(guildID, batch, 1); err != nil {
+	if _, err := queue.AddSongsBatch(guildID, batch, 1); err != nil {
 		t.Fatalf("AddSongsBatch returned %v, want nil", err)
 	}
 
@@ -292,8 +292,73 @@ func TestAddSongsBatchNoQueue(t *testing.T) {
 		t.Fatalf("DeleteQueue: %v", err)
 	}
 	songs := []*queue.Song{{URL: "https://youtube.com/watch?v=x", Title: "X", Duration: "1:00"}}
-	if err := queue.AddSongsBatch("guild1", songs, -1); err == nil {
+	if _, err := queue.AddSongsBatch("guild1", songs, -1); err == nil {
 		t.Error("AddSongsBatch on missing queue should error")
+	}
+}
+
+func TestAddSongsBatchSkipsDuplicates(t *testing.T) {
+	guildID := "guild1"
+	queuetest.Seed(t, guildID, queuetest.SongsBy("user1", 2)...)
+
+	batch := []*queue.Song{
+		queuetest.Song("Song 2", "user1"),
+		queuetest.Song("Batch 1", "user1"),
+		queuetest.Song("Batch 1", "user1"),
+		queuetest.Song("Batch 2", "user1"),
+	}
+	added, err := queue.AddSongsBatch(guildID, batch, -1)
+	if err != nil {
+		t.Fatalf("AddSongsBatch returned %v, want nil", err)
+	}
+
+	if added != 2 {
+		t.Errorf("added: got %d, want %d", added, 2)
+	}
+	if got, want := queueTitles(t, guildID), []string{"Song 1", "Song 2", "Batch 1", "Batch 2"}; !slices.Equal(got, want) {
+		t.Errorf("queue = %v, want %v", got, want)
+	}
+}
+
+func TestAddSongsBatchLargePlaylist(t *testing.T) {
+	guildID := "guild1"
+	queuetest.Seed(t, guildID)
+
+	added, err := queue.AddSongsBatch(guildID, queuetest.SongsBy("user1", 70), -1)
+	if err != nil {
+		t.Fatalf("AddSongsBatch returned %v, want nil", err)
+	}
+	if added != 70 {
+		t.Errorf("added: got %d, want %d", added, 70)
+	}
+
+	q, err := queue.GetQueue(guildID, true)
+	if err != nil {
+		t.Fatalf("failed to read the queue: %v", err)
+	}
+	for position, song := range q.Songs {
+		if song.Position != position {
+			t.Errorf("position corruption at %d: %d", position, song.Position)
+		}
+	}
+}
+
+func TestAddSongDuplicateKeepsPositions(t *testing.T) {
+	guildID := "guild1"
+	queuetest.Seed(t, guildID, queuetest.SongsBy("user1", 3)...)
+
+	if err := queue.AddSong(guildID, queuetest.Song("Song 3", "user1"), 0); !errors.Is(err, queue.ErrSongInQueue) {
+		t.Fatalf("AddSong returned %v, want %v", err, queue.ErrSongInQueue)
+	}
+
+	q, err := queue.GetQueue(guildID, true)
+	if err != nil {
+		t.Fatalf("failed to read the queue: %v", err)
+	}
+	for position, song := range q.Songs {
+		if song.Position != position {
+			t.Errorf("position corruption at %d: %d", position, song.Position)
+		}
 	}
 }
 

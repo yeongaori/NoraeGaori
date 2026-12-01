@@ -7,6 +7,7 @@ import (
 	"noraegaori/tests/testutil"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -316,6 +317,55 @@ func TestRunMigrationsDeletesSongsWithoutQueue(t *testing.T) {
 		if got != want {
 			t.Errorf("got %d songs for %s, want %d", got, guildID, want)
 		}
+	}
+}
+
+func TestDeleteDuplicateSongs(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "legacy.sqlite")
+	createLegacySchema(t, dbPath)
+
+	db := openTestDB(t, "file:"+dbPath)
+	useTestDB(t, db)
+	if _, err := db.Exec(`INSERT INTO queues (guild_id, text_channel_id, voice_channel_id) VALUES (?, ?, ?)`,
+		"dupe-guild", "dupe-guild", "dupe-guild"); err != nil {
+		t.Fatalf("failed to seed queue state: %v", err)
+	}
+	seeded := [][2]string{{"first", "first"}, {"repeated", "repeated"}, {"repeated", "repeated later"}, {"last", "last"}}
+	for i, song := range seeded {
+		if _, err := db.Exec(`INSERT INTO songs (guild_id, url, title, queue_position) VALUES (?, ?, ?, ?)`,
+			"dupe-guild", song[0], song[1], i); err != nil {
+			t.Fatalf("failed to seed song %d: %v", i, err)
+		}
+	}
+
+	if err := database.HookRunMigrations(); err != nil {
+		t.Fatalf("runMigrations returned %v, want nil", err)
+	}
+
+	rows, err := db.Query(`SELECT title, queue_position FROM songs WHERE guild_id = ? ORDER BY queue_position`, "dupe-guild")
+	if err != nil {
+		t.Fatalf("failed to read songs: %v", err)
+	}
+	defer rows.Close()
+	titles := make([]string, 0, 3)
+	for position := 0; rows.Next(); position++ {
+		var title string
+		var got int
+		if err := rows.Scan(&title, &got); err != nil {
+			t.Fatalf("failed to read songs: %v", err)
+		}
+		if got != position {
+			t.Errorf("position corruption at %d: %d", position, got)
+		}
+		titles = append(titles, title)
+	}
+	if want := []string{"first", "repeated", "last"}; !slices.Equal(titles, want) {
+		t.Errorf("song titles = %v, want %v", titles, want)
+	}
+
+	if _, err := db.Exec(`INSERT INTO songs (guild_id, url, title, queue_position) VALUES (?, ?, ?, ?)`,
+		"dupe-guild", "first", "first", 3); err == nil {
+		t.Error("a duplicate song was inserted, want the unique index to refuse it")
 	}
 }
 

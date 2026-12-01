@@ -179,7 +179,31 @@ func runMigrations() error {
 		}
 	}
 
-	return deleteSongsWithoutQueue()
+	if err := deleteSongsWithoutQueue(); err != nil {
+		return err
+	}
+	return deleteDuplicateSongs()
+}
+
+func deleteDuplicateSongs() error {
+	result, err := DB.Exec(`DELETE FROM songs WHERE id NOT IN (SELECT MIN(id) FROM songs GROUP BY guild_id, url)`)
+	if err != nil {
+		return fmt.Errorf("failed to delete duplicate songs: %w", err)
+	}
+	if deleted, _ := result.RowsAffected(); deleted > 0 {
+		logger.Infof("Deleted %d duplicate songs", deleted)
+		_, err := DB.Exec(`UPDATE songs SET queue_position = ranked.position
+			FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY guild_id ORDER BY queue_position, id) - 1 AS position FROM songs) AS ranked
+			WHERE songs.id = ranked.id`)
+		if err != nil {
+			return fmt.Errorf("failed to renumber song positions: %w", err)
+		}
+	}
+
+	if _, err := DB.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_songs_guild_url ON songs(guild_id, url)`); err != nil {
+		return fmt.Errorf("failed to create the unique song index: %w", err)
+	}
+	return nil
 }
 
 func deleteSongsWithoutQueue() error {

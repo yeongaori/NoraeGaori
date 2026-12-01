@@ -445,7 +445,7 @@ func processPlaylistRest(s *discordgo.Session, i *discordgo.InteractionCreate, s
 	logger.Debugf("Processing %d remaining songs with worker pool", len(songs))
 
 	results := checkAvailability(songs)
-	outcome := enqueueAvailable(i.GuildID, songs, results, true)
+	outcome := enqueueAvailable(i.GuildID, songs, results)
 
 	totalTime := time.Since(startTime)
 	logger.Debugf("Completed: %d added, %d skipped in %dms total",
@@ -486,7 +486,7 @@ func processPlaylist(s *discordgo.Session, i *discordgo.InteractionCreate, songs
 	checkTime := time.Since(startTime)
 	logger.Debugf("Availability check completed in %dms", checkTime.Milliseconds())
 
-	outcome := enqueueAvailable(i.GuildID, songs, results, false)
+	outcome := enqueueAvailable(i.GuildID, songs, results)
 
 	totalTime := time.Since(startTime)
 	logger.Debugf("Completed: %d added, %d skipped in %dms", outcome.added, outcome.skipped, totalTime.Milliseconds())
@@ -556,8 +556,9 @@ func checkAvailability(songs []*youtube.Song) []youtube.BatchResult {
 	return youtube.GetAvailabilityPool().CheckBatch(jobs)
 }
 
-func enqueueAvailable(guildID string, songs []*youtube.Song, results []youtube.BatchResult, isProgressLogged bool) playlistOutcome {
+func enqueueAvailable(guildID string, songs []*youtube.Song, results []youtube.BatchResult) playlistOutcome {
 	var outcome playlistOutcome
+	candidates := make([]*queue.Song, 0, len(results))
 	for i := range results {
 		result := &results[i]
 		song := songs[result.Index]
@@ -575,17 +576,15 @@ func enqueueAvailable(guildID string, songs []*youtube.Song, results []youtube.B
 		if result.IsLive {
 			markLive(song)
 		}
-
-		if !addPlaylistSong(guildID, song, "Error adding song: %v") {
-			outcome.skipped++
-			continue
-		}
-
-		outcome.added++
-		if isProgressLogged {
-			logger.Debugf("Added song %d/%d: %s", outcome.added, len(songs), song.Title)
-		}
+		candidates = append(candidates, queueSongFrom(song))
 	}
+
+	added, err := queue.AddSongsBatch(guildID, candidates, -1)
+	if err != nil {
+		logger.Errorf("Error adding song: %v", err)
+	}
+	outcome.added = added
+	outcome.skipped += len(candidates) - added
 	return outcome
 }
 

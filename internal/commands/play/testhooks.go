@@ -76,7 +76,7 @@ func HookSendSkipNotice(s *discordgo.Session, guildID, channelID, title, url, er
 }
 
 func HookEnqueueAvailable(guildID string, songs []*youtube.Song, results []youtube.BatchResult) (int, int, []string) {
-	outcome := enqueueAvailable(guildID, songs, results, false)
+	outcome := enqueueAvailable(guildID, songs, results)
 	skippedURLs := make([]string, 0, len(outcome.skippedSongs))
 	for i := range outcome.skippedSongs {
 		skippedURLs = append(skippedURLs, outcome.skippedSongs[i].URL)
