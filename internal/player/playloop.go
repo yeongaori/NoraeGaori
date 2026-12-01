@@ -1,6 +1,7 @@
 package player
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"sync"
@@ -145,7 +146,7 @@ func resolveSongStreamURL(player *GuildPlayer, song *queue.Song, guildID string,
 		return cached, hasPending, nil
 	}
 
-	streamURL, err := fetchStreamURL(song.URL, sponsorBlock, bitrate)
+	streamURL, err := fetchStreamURL(context.Background(), song.URL, sponsorBlock, bitrate)
 	return streamURL, hasPending, err
 }
 

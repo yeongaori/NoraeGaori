@@ -133,7 +133,7 @@ func TestReadFloat32SamplesFailure(t *testing.T) {
 func TestPreCacheNextOneFetch(t *testing.T) {
 	var mu sync.Mutex
 	fetches := make(map[string]int)
-	testutil.Swap(t, player.HookFetchStreamURL, func(url string, _ bool, _ int) (string, error) {
+	testutil.Swap(t, player.HookFetchStreamURL, func(_ context.Context, url string, _ bool, _ int) (string, error) {
 		mu.Lock()
 		fetches[url]++
 		mu.Unlock()
@@ -227,7 +227,7 @@ func runLoggedPreCache(t *testing.T, guildID string, prepare func(next *queue.So
 		prepare(next)
 	}
 
-	testutil.Swap(t, player.HookFetchStreamURL, func(url string, _ bool, _ int) (string, error) {
+	testutil.Swap(t, player.HookFetchStreamURL, func(_ context.Context, url string, _ bool, _ int) (string, error) {
 		time.Sleep(400 * time.Millisecond)
 		return url, nil
 	})
@@ -306,11 +306,10 @@ func TestPreCacheDropsCancelled(t *testing.T) {
 	next := q.Songs[1]
 
 	fetchStarted := make(chan struct{})
-	release := make(chan struct{})
-	testutil.Swap(t, player.HookFetchStreamURL, func(url string, _ bool, _ int) (string, error) {
+	testutil.Swap(t, player.HookFetchStreamURL, func(ctx context.Context, _ string, _ bool, _ int) (string, error) {
 		close(fetchStarted)
-		<-release
-		return url, nil
+		<-ctx.Done()
+		return "", ctx.Err()
 	})
 	analyses := 0
 	testutil.Swap(t, player.HookAnalyzeSegment, func(context.Context, string, float64, int) (*analysis.TrackAnalysis, error) {
@@ -329,7 +328,6 @@ func TestPreCacheDropsCancelled(t *testing.T) {
 		t.Fatalf("the pre-cache of %s did not start fetching", next.Title)
 	}
 	player.InvalidatePreCaches(guildID, []int{next.ID})
-	close(release)
 	select {
 	case <-finished:
 	case <-time.After(5 * time.Second):
@@ -375,7 +373,7 @@ func TestPreCacheRetriesFailure(t *testing.T) {
 	next := q.Songs[1]
 
 	fetches := 0
-	testutil.Swap(t, player.HookFetchStreamURL, func(url string, _ bool, _ int) (string, error) {
+	testutil.Swap(t, player.HookFetchStreamURL, func(_ context.Context, url string, _ bool, _ int) (string, error) {
 		fetches++
 		if fetches == 1 {
 			return "", io.ErrUnexpectedEOF
@@ -437,7 +435,7 @@ func TestPreCacheStaleFailure(t *testing.T) {
 	staleStarted := make(chan struct{})
 	releaseStale := make(chan struct{})
 	var fetches atomic.Int32
-	testutil.Swap(t, player.HookFetchStreamURL, func(url string, _ bool, _ int) (string, error) {
+	testutil.Swap(t, player.HookFetchStreamURL, func(_ context.Context, url string, _ bool, _ int) (string, error) {
 		if fetches.Add(1) == 1 {
 			close(staleStarted)
 			<-releaseStale
@@ -475,5 +473,39 @@ func TestPreCacheStaleFailure(t *testing.T) {
 	player.HookPreCacheStoreMu.Unlock()
 	if isMarked {
 		t.Errorf("got a failure time on the newer pre-cache of %s, want none", next.Title)
+	}
+	if got := player.GetCachedStreamURL(guildID, next.ID); got != next.URL {
+		t.Errorf("got stream URL %q on the newer pre-cache of %s, want %q", got, next.Title, next.URL)
+	}
+}
+
+func TestPreCacheTimeoutIsFailure(t *testing.T) {
+	const guildID = "precachetimeout"
+	setupPlayerDB(t, guildID, 2)
+	t.Cleanup(func() { player.ClearPreCache(guildID) })
+	q, err := queue.GetQueue(guildID, true)
+	if err != nil || q == nil || len(q.Songs) != 2 {
+		t.Fatalf("queue not ready: %v", err)
+	}
+	next := q.Songs[1]
+
+	testutil.Swap(t, player.HookPreCacheTimeout, 50*time.Millisecond)
+	testutil.Swap(t, player.HookFetchStreamURL, func(ctx context.Context, _ string, _ bool, _ int) (string, error) {
+		<-ctx.Done()
+		return "", ctx.Err()
+	})
+	finished := make(chan struct{}, 1)
+	testutil.Swap(t, player.HookStartAnalysisBackfill, func(string, int) {
+		finished <- struct{}{}
+	})
+
+	runPreCacheAndWait(t, guildID, next, finished)
+
+	failed := player.GetPreCache(guildID, next.ID)
+	player.HookPreCacheStoreMu.Lock()
+	isFailureRecorded := failed != nil && !failed.FailedAt.IsZero()
+	player.HookPreCacheStoreMu.Unlock()
+	if !isFailureRecorded {
+		t.Error("got no failure time after the fetch timed out, want one")
 	}
 }

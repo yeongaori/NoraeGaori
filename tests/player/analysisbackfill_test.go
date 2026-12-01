@@ -44,7 +44,7 @@ func installBackfillFake(t *testing.T) *backfillFake {
 	testutil.Swap(t, player.HookFetchBackfillStreamURL, func(_ context.Context, url string, _ bool, _ int) (string, error) {
 		return url, nil
 	})
-	testutil.Swap(t, player.HookFetchStreamURL, func(url string, _ bool, _ int) (string, error) {
+	testutil.Swap(t, player.HookFetchStreamURL, func(_ context.Context, url string, _ bool, _ int) (string, error) {
 		return url, nil
 	})
 	testutil.Swap(t, player.HookAnalyzeSegment, func(ctx context.Context, streamURL string, startSec float64, seconds int) (*analysis.TrackAnalysis, error) {
@@ -366,7 +366,7 @@ func TestPreCacheNextReadsUnderLock(t *testing.T) {
 	enableAutoMix(t, guildID)
 	t.Cleanup(func() { player.ClearPreCache(guildID) })
 	installBackfillFake(t)
-	testutil.Swap(t, player.HookFetchStreamURL, func(url string, _ bool, _ int) (string, error) {
+	testutil.Swap(t, player.HookFetchStreamURL, func(_ context.Context, url string, _ bool, _ int) (string, error) {
 		time.Sleep(10 * time.Millisecond)
 		return url, nil
 	})

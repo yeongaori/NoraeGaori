@@ -1,13 +1,16 @@
 package youtube_test
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"noraegaori/internal/youtube"
 	ytdlpUpdater "noraegaori/internal/ytdlp"
@@ -18,7 +21,7 @@ func TestRetryWithBackoffSkipsRateLimits(t *testing.T) {
 	for _, err := range []error{errors.New("HTTP Error 429: Too Many Requests"), youtube.ErrRateLimited} {
 		calls := 0
 
-		_ = youtube.HookRetryWithBackoff(func() error {
+		_ = youtube.HookRetryWithBackoff(context.Background(), func() error {
 			calls++
 			return err
 		}, "probe")
@@ -26,6 +29,50 @@ func TestRetryWithBackoffSkipsRateLimits(t *testing.T) {
 		if calls != 1 {
 			t.Errorf("called %d times, want 1 for a rate limit error", calls)
 		}
+	}
+}
+
+func TestRetryWithBackoffStopsOnCancel(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	calls := 0
+
+	err := youtube.HookRetryWithBackoff(ctx, func() error {
+		calls++
+		cancel()
+		return errors.New("network unreachable")
+	}, "probe")
+
+	if calls != 1 {
+		t.Errorf("called %d times, want 1 once the context was cancelled", calls)
+	}
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("retryWithBackoff returned %v, want %v", err, context.Canceled)
+	}
+}
+
+func TestGetStreamURLCancelSavesNoError(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("fake executables are not portable to windows")
+	}
+	useVersionManager(t)
+
+	path := filepath.Join("lib", "yt-dlp-2026.08.19", "yt-dlp")
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatalf("failed to create binary directory: %v", err)
+	}
+	if err := os.WriteFile(path, []byte("#!/bin/sh\nexec sleep 5\n"), 0755); err != nil {
+		t.Fatalf("failed to write the fake binary: %v", err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	time.AfterFunc(300*time.Millisecond, cancel)
+	_, err := youtube.GetStreamURLContext(ctx, "https://www.youtube.com/watch?v=SGmfjVIGUcY", false, 128000)
+
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("GetStreamURLContext returned %v, want %v", err, context.Canceled)
+	}
+	if saved := len(ytdlpUpdater.GetVersionManager().HookState().Versions["2026.08.19"].Errors); saved != 0 {
+		t.Errorf("a cancelled fetch saved %d version errors, want 0", saved)
 	}
 }
 

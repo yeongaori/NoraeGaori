@@ -134,6 +134,7 @@ var HookPreCacheNext = &preCacheNext
 var HookPreCacheSong = preCacheSong
 var HookPreCacheStore = &preCacheStore
 var HookPreCacheStoreMu = &preCacheStoreMu
+var HookPreCacheTimeout = &preCacheTimeout
 var HookPrepareVoice = prepareVoice
 var HookRateLimitCooldown = &rateLimitCooldown
 var HookRateLimitNotices = &rateLimitNotices

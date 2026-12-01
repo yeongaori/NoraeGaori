@@ -109,7 +109,7 @@ func Initialize() error {
 	return nil
 }
 
-func retryWithBackoff(operation func() error, operationName string) error {
+func retryWithBackoff(ctx context.Context, operation func() error, operationName string) error {
 	const maxRetries = 3
 	const baseDelay = 1000 * time.Millisecond
 	const maxDelay = 10 * time.Second
@@ -143,7 +143,11 @@ func retryWithBackoff(operation func() error, operationName string) error {
 
 			logger.Warnf("%s failed (attempt %d/%d): %v, retrying in %v",
 				operationName, attempt+1, maxRetries, err, delay)
-			time.Sleep(delay)
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(delay):
+			}
 		}
 	}
 
@@ -199,7 +203,7 @@ func fetchInfoWithYtDlp(guildID, url string) (*ytdlp.ExtractedInfo, error) {
 
 	var result *ytdlp.Result
 
-	retryErr := retryWithBackoff(func() error {
+	retryErr := retryWithBackoff(ctx, func() error {
 
 		cmd := videoInfoCommand()
 
@@ -308,7 +312,7 @@ func GetStreamURLContext(parent context.Context, url string, sponsorBlock bool, 
 
 	var streamURL string
 
-	retryErr := retryWithBackoff(func() error {
+	retryErr := retryWithBackoff(ctx, func() error {
 
 		cmd := ytdlpCommand().
 			GetURL().
@@ -323,6 +327,9 @@ func GetStreamURLContext(parent context.Context, url string, sponsorBlock bool, 
 
 		logger.Debugf("Running yt-dlp command for: %s", url)
 		result, err := cmd.Run(ctx, url)
+		if err != nil && ctx.Err() != nil {
+			return ctx.Err()
+		}
 		if err != nil {
 			logger.Errorf("yt-dlp failed: %v", err)
 			ytCircuitBreaker.recordFailure(err)

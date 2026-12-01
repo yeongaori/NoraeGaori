@@ -1,6 +1,7 @@
 package player_test
 
 import (
+	"context"
 	"errors"
 	"sync"
 	"testing"
@@ -18,7 +19,7 @@ var errNoStreamURL = errors.New("stream url unavailable")
 func stubStreamURL(t *testing.T, url string, err error) {
 	t.Helper()
 
-	testutil.Swap(t, player.HookFetchStreamURL, func(string, bool, int) (string, error) { return url, err })
+	testutil.Swap(t, player.HookFetchStreamURL, func(context.Context, string, bool, int) (string, error) { return url, err })
 }
 
 func stubJoinVoice(t *testing.T, conn player.HookVoiceConnection, err error) {

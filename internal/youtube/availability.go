@@ -249,7 +249,7 @@ func HasLiveStreamEnded(url string) (bool, error) {
 	var info *ytdlp.ExtractedInfo
 	var infos []*ytdlp.ExtractedInfo
 
-	retryErr := retryWithBackoff(func() error {
+	retryErr := retryWithBackoff(ctx, func() error {
 
 		cmd := ytdlpCommand().
 			DumpJSON().

@@ -1,6 +1,7 @@
 package player_test
 
 import (
+	"context"
 	"errors"
 	"sync"
 	"sync/atomic"
@@ -62,7 +63,7 @@ func TestLeaveDuringLoading(t *testing.T) {
 	resumeFrom := seedResumePoint(t, guildID, 30000)
 	joins := countVoiceJoins(t, newMockVoiceConn())
 	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, func()) (player.HookAudioStream, error) { return fakeAudioStream(), nil })
-	testutil.Swap(t, player.HookFetchStreamURL, func(string, bool, int) (string, error) {
+	testutil.Swap(t, player.HookFetchStreamURL, func(context.Context, string, bool, int) (string, error) {
 		if err := player.HookLeaveInternal(guildID); err != nil {
 			t.Errorf("leave returned %v, want nil", err)
 		}

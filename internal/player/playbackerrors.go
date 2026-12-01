@@ -1,6 +1,7 @@
 package player
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"time"
@@ -105,7 +106,7 @@ func resolveRestartURL(guildID string, song *queue.Song, sponsorBlock bool, bitr
 		return current, nil
 	}
 	invalidatePreCache(guildID, song.ID)
-	return fetchStreamURL(song.URL, sponsorBlock, bitrate)
+	return fetchStreamURL(context.Background(), song.URL, sponsorBlock, bitrate)
 }
 
 func clearRetryCount(guildID, songURL string) {

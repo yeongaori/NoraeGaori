@@ -142,7 +142,7 @@ var (
 		return youtube.GetStreamPipe(url, sponsorBlock, bitrate, seekTime, ffmpeg)
 	}
 
-	fetchStreamURL = youtube.GetStreamURL
+	fetchStreamURL = youtube.GetStreamURLContext
 
 	retryDelay = 2 * time.Second
 

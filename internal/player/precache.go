@@ -3,6 +3,7 @@ package player
 import (
 	"context"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -25,6 +26,7 @@ const (
 )
 
 var (
+	preCacheTimeout       = 2 * time.Minute
 	preCacheNext          = PreCacheNext
 	analyzeSegment        = analyzeStreamSegment
 	startAnalysisBackfill = StartBackfill
@@ -76,8 +78,8 @@ func PreCacheNext(guildID string, bitrate int) {
 func preCacheSong(ctx context.Context, guildID string, song *queue.Song, sponsorBlock bool, bitrate int) error {
 
 	fetchStart := time.Now()
-	streamURL, err := fetchStreamURL(song.URL, sponsorBlock, bitrate)
-	if err != nil {
+	streamURL, err := fetchStreamURL(ctx, song.URL, sponsorBlock, bitrate)
+	if err != nil && !errors.Is(ctx.Err(), context.Canceled) {
 		return fmt.Errorf("failed to get stream URL: %w", err)
 	}
 
@@ -85,7 +87,7 @@ func preCacheSong(ctx context.Context, guildID string, song *queue.Song, sponsor
 
 	preCacheStoreMu.Lock()
 	cache, exists := preCacheStore[cacheKey]
-	if !exists {
+	if !exists || errors.Is(ctx.Err(), context.Canceled) {
 		preCacheStoreMu.Unlock()
 		logger.Debugf("Dropped the stream URL for: %s (pre-cache cancelled while fetching)", song.Title)
 		return nil
@@ -120,7 +122,7 @@ func claimPreCache(cacheKey string, nextSong *queue.Song) (context.Context, cont
 		}
 		isRetry = true
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), preCacheTimeout)
 	claim := &PreCache{
 		SongID:     nextSong.ID,
 		Timestamp:  time.Now(),

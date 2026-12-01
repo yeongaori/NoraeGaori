@@ -68,7 +68,7 @@ func stubQueuedPreCache(t *testing.T, guildID string) {
 
 	testutil.Swap(t, player.HookPreCacheNext, player.PreCacheNext)
 	testutil.Swap(t, player.HookAnalysisBackfillGap, 0)
-	testutil.Swap(t, player.HookFetchStreamURL, func(url string, _ bool, _ int) (string, error) {
+	testutil.Swap(t, player.HookFetchStreamURL, func(_ context.Context, url string, _ bool, _ int) (string, error) {
 		time.Sleep(20 * time.Millisecond)
 		return url, nil
 	})
