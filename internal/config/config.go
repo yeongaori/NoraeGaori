@@ -1,13 +1,16 @@
 package config
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"noraegaori/internal/logger"
 
@@ -41,15 +44,19 @@ type AdminsConfig struct {
 	Admins []string `json:"admins"`
 }
 
+const reloadDelay = 100 * time.Millisecond
+
 var (
-	config      atomic.Pointer[Config]
-	adminsConf  atomic.Pointer[AdminsConfig]
-	configWrite sync.Mutex
-	watcher     *fsnotify.Watcher
-	configPath  = "config/config.json"
-	adminsPath  = "config/admins.json"
-	lastModTime = make(map[string]int64)
-	modTimeMux  sync.RWMutex
+	config     atomic.Pointer[Config]
+	adminsConf atomic.Pointer[AdminsConfig]
+	watcher    *fsnotify.Watcher
+	configPath = "config/config.json"
+	adminsPath = "config/admins.json"
+	lastHashes = make(map[string][sha256.Size]byte)
+	hashesMux  sync.Mutex
+
+	pendingReloads    = make(map[string]*time.Timer)
+	pendingReloadsMux sync.Mutex
 
 	onReloadCallbacks []func()
 	onReloadMux       sync.Mutex
@@ -82,11 +89,10 @@ func Initialize() error {
 		return fmt.Errorf("failed to create file watcher: %w", err)
 	}
 
-	if err := watcher.Add(configPath); err != nil {
-		logger.Warnf("Failed to watch config file: %v", err)
-	}
-	if err := watcher.Add(adminsPath); err != nil {
-		logger.Warnf("Failed to watch admins file: %v", err)
+	for _, dir := range slices.Compact([]string{filepath.Dir(configPath), filepath.Dir(adminsPath)}) {
+		if err := watcher.Add(dir); err != nil {
+			logger.Warnf("Failed to watch the config directory: %v", err)
+		}
 	}
 
 	go watchFiles(watcher)
@@ -211,28 +217,41 @@ func writeJSON(path string, value any) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, data, 0600)
+
+	temp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(temp.Name())
+
+	if _, err := temp.Write(data); err != nil {
+		temp.Close()
+		return err
+	}
+	if err := temp.Sync(); err != nil {
+		temp.Close()
+		return err
+	}
+	if err := temp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(temp.Name(), path)
 }
 
-func isDuplicateWrite(absPath string, fileInfo os.FileInfo) bool {
-	if fileInfo == nil {
+func isDuplicateWrite(absPath string, contents []byte) bool {
+	if contents == nil {
 		return false
 	}
 
-	currentModTime := fileInfo.ModTime().UnixNano()
+	hash := sha256.Sum256(contents)
 
-	modTimeMux.RLock()
-	lastMod, exists := lastModTime[absPath]
-	modTimeMux.RUnlock()
+	hashesMux.Lock()
+	defer hashesMux.Unlock()
 
-	if exists && lastMod == currentModTime {
+	if lastHash, exists := lastHashes[absPath]; exists && lastHash == hash {
 		return true
 	}
-
-	modTimeMux.Lock()
-	lastModTime[absPath] = currentModTime
-	modTimeMux.Unlock()
-
+	lastHashes[absPath] = hash
 	return false
 }
 
@@ -278,17 +297,45 @@ func handleWatchEvent(event fsnotify.Event) {
 			event.String(), event.Op.String(), event.Name, err)
 	}
 
-	if event.Op&fsnotify.Write != fsnotify.Write {
+	if !event.Has(fsnotify.Write) && !event.Has(fsnotify.Create) {
 		return
 	}
 
 	absPath, _ := filepath.Abs(event.Name)
-	if isDuplicateWrite(absPath, fileInfo) {
-		logger.Debugf("Skipping duplicate event for %s (same ModTime)", event.Name)
+	configAbsPath, _ := filepath.Abs(configPath)
+	adminsAbsPath, _ := filepath.Abs(adminsPath)
+	if absPath != configAbsPath && absPath != adminsAbsPath {
 		return
 	}
 
-	reloadWatchedFile(absPath)
+	scheduleReload(absPath)
+}
+
+func scheduleReload(absPath string) {
+	pendingReloadsMux.Lock()
+	defer pendingReloadsMux.Unlock()
+
+	if timer, exists := pendingReloads[absPath]; exists {
+		timer.Reset(reloadDelay)
+		return
+	}
+
+	var timer *time.Timer
+	timer = time.AfterFunc(reloadDelay, func() {
+		pendingReloadsMux.Lock()
+		if pendingReloads[absPath] == timer {
+			delete(pendingReloads, absPath)
+		}
+		pendingReloadsMux.Unlock()
+
+		contents, _ := os.ReadFile(absPath)
+		if isDuplicateWrite(absPath, contents) {
+			logger.Debugf("Skipping duplicate event for %s (same content)", absPath)
+			return
+		}
+		reloadWatchedFile(absPath)
+	})
+	pendingReloads[absPath] = timer
 }
 
 func watchFiles(fileWatcher *fsnotify.Watcher) {
@@ -319,28 +366,6 @@ func DefaultVolume() float64 {
 	return defaultVolume
 }
 
-func SetPrefix(prefix string) error {
-	configWrite.Lock()
-	defer configWrite.Unlock()
-
-	current := config.Load()
-	if current == nil {
-		return fmt.Errorf("config is not initialized")
-	}
-
-	updated := *current
-	updated.Prefix = prefix
-
-	if err := saveConfig(&updated); err != nil {
-		return fmt.Errorf("failed to save config: %w", err)
-	}
-
-	config.Store(&updated)
-
-	logger.Infof("Prefix updated to: %s", prefix)
-	return nil
-}
-
 func GetAdmins() []string {
 	current := adminsConf.Load()
 	if current == nil {
@@ -363,8 +388,17 @@ func IsAdmin(userID string) bool {
 }
 
 func Close() error {
+	var err error
 	if watcher != nil {
-		return watcher.Close()
+		err = watcher.Close()
 	}
-	return nil
+
+	pendingReloadsMux.Lock()
+	for absPath, timer := range pendingReloads {
+		timer.Stop()
+		delete(pendingReloads, absPath)
+	}
+	pendingReloadsMux.Unlock()
+
+	return err
 }

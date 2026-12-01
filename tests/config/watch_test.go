@@ -2,8 +2,10 @@ package config_test
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -26,49 +28,38 @@ func writeWatchedFile(t *testing.T, path, contents string) os.FileInfo {
 }
 
 func TestIsDuplicateWritePerPath(t *testing.T) {
-	t.Chdir(t.TempDir())
-
 	path := filepath.Join(t.TempDir(), "config.json")
-	info := writeWatchedFile(t, path, "{}")
 
-	if config.HookIsDuplicateWrite(path, info) {
+	if config.HookIsDuplicateWrite(path, []byte("{}")) {
 		t.Error("the first event for a path was reported as a duplicate")
 	}
-	if !config.HookIsDuplicateWrite(path, info) {
-		t.Error("a repeat event with the same ModTime was not reported as a duplicate")
+	if !config.HookIsDuplicateWrite(path, []byte("{}")) {
+		t.Error("a repeat event with the same content was not reported as a duplicate")
 	}
 
 	other := filepath.Join(t.TempDir(), "admins.json")
-	otherInfo := writeWatchedFile(t, other, "{}")
-	if config.HookIsDuplicateWrite(other, otherInfo) {
+	if config.HookIsDuplicateWrite(other, []byte("{}")) {
 		t.Error("a different path was reported as a duplicate")
 	}
 }
 
-func TestIsDuplicateWriteNewModTime(t *testing.T) {
+func TestIsDuplicateWriteNewContent(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.json")
-	info := writeWatchedFile(t, path, "{}")
 
-	if config.HookIsDuplicateWrite(path, info) {
+	if config.HookIsDuplicateWrite(path, []byte("{}")) {
 		t.Fatal("the first event was reported as a duplicate")
 	}
-
-	if err := os.Chtimes(path, info.ModTime().Add(time.Second), info.ModTime().Add(time.Second)); err != nil {
-		t.Fatalf("failed to change the modification time: %v", err)
-	}
-	changed, err := os.Stat(path)
-	if err != nil {
-		t.Fatalf("failed to stat the changed file: %v", err)
-	}
-
-	if config.HookIsDuplicateWrite(path, changed) {
+	if config.HookIsDuplicateWrite(path, []byte(`{"prefix":"?"}`)) {
 		t.Error("a genuinely modified file was skipped as a duplicate")
 	}
 }
 
 func TestIsDuplicateWriteMissingFile(t *testing.T) {
-	if config.HookIsDuplicateWrite(filepath.Join(t.TempDir(), "gone.json"), nil) {
-		t.Error("an event with no file info was reported as a duplicate, which would drop the reload")
+	path := filepath.Join(t.TempDir(), "gone.json")
+	for range 2 {
+		if config.HookIsDuplicateWrite(path, nil) {
+			t.Error("an event with no file contents was reported as a duplicate, which would drop the reload")
+		}
 	}
 }
 
@@ -221,5 +212,98 @@ func TestInitializeReloadsOnChange(t *testing.T) {
 	}
 	if got := config.GetConfig().Prefix; got != "?" {
 		t.Errorf("got prefix %q after the watched reload, want %q", got, "?")
+	}
+}
+
+func startWatchedConfig(t *testing.T) *atomic.Int32 {
+	t.Helper()
+
+	t.Chdir(t.TempDir())
+	setupTestConfig(t)
+	t.Cleanup(func() { teardownTestConfig(t) })
+	isolateReloads(t)
+
+	reloads := &atomic.Int32{}
+	config.OnReload(func() { reloads.Add(1) })
+
+	if err := config.Initialize(); err != nil {
+		t.Fatalf("Initialize failed: %v", err)
+	}
+	t.Cleanup(func() { config.Close() })
+	return reloads
+}
+
+func TestInitializeReloadsOnRename(t *testing.T) {
+	reloads := startWatchedConfig(t)
+
+	staged := filepath.Join(filepath.Dir(*config.HookConfigPath), "staged.json")
+	writeWatchedFile(t, staged, `{"prefix":"?","language":"en","default_volume":50}`)
+	if err := os.Rename(staged, *config.HookConfigPath); err != nil {
+		t.Fatalf("failed to write %s: %v", *config.HookConfigPath, err)
+	}
+
+	deadline := time.Now().Add(5 * time.Second)
+	for reloads.Load() == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("the file watcher did not reload the changed config")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if got := config.GetConfig().Prefix; got != "?" {
+		t.Errorf("got prefix %q after the watched reload, want %q", got, "?")
+	}
+}
+
+func TestHandleWatchEventIgnoresOtherFiles(t *testing.T) {
+	reloads := startWatchedConfig(t)
+
+	writeWatchedFile(t, filepath.Join(filepath.Dir(*config.HookConfigPath), "other.json"), "{}")
+	time.Sleep(300 * time.Millisecond)
+
+	if reloads.Load() != 0 {
+		t.Error("a change to another file reloaded the config")
+	}
+}
+
+func TestReloadWaitsForLastWrite(t *testing.T) {
+	reloads := startWatchedConfig(t)
+
+	for _, prefix := range []string{"a", "b", "c", "d", "?"} {
+		writeWatchedFile(t, *config.HookConfigPath, fmt.Sprintf(`{"prefix":%q,"language":"en","default_volume":50}`, prefix))
+		time.Sleep(40 * time.Millisecond)
+	}
+	time.Sleep(500 * time.Millisecond)
+
+	if got := reloads.Load(); got != 1 {
+		t.Errorf("the config reloaded %d times, want %d", got, 1)
+	}
+	if got := config.GetConfig().Prefix; got != "?" {
+		t.Errorf("got prefix %q after the watched reload, want %q", got, "?")
+	}
+}
+
+func TestReloadSkipsSameContent(t *testing.T) {
+	reloads := startWatchedConfig(t)
+
+	for range 2 {
+		writeWatchedFile(t, *config.HookConfigPath, `{"prefix":"?","language":"en","default_volume":50}`)
+		time.Sleep(300 * time.Millisecond)
+	}
+
+	if got := reloads.Load(); got != 1 {
+		t.Errorf("the config reloaded %d times, want %d", got, 1)
+	}
+}
+
+func TestCloseStopsPendingReload(t *testing.T) {
+	reloads := startWatchedConfig(t)
+
+	writeWatchedFile(t, *config.HookConfigPath, `{"prefix":"?","language":"en","default_volume":50}`)
+	time.Sleep(30 * time.Millisecond)
+	config.Close()
+	time.Sleep(300 * time.Millisecond)
+
+	if got := reloads.Load(); got != 0 {
+		t.Errorf("the config reloaded %d times after Close, want %d", got, 0)
 	}
 }

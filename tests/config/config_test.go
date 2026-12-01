@@ -78,47 +78,6 @@ func TestLoadDefaultAdmins(t *testing.T) {
 	}
 }
 
-func TestSetPrefix(t *testing.T) {
-	setupTestConfig(t)
-	defer teardownTestConfig(t)
-
-	config.HookLoadConfig()
-
-	testCases := []struct {
-		name      string
-		prefix    string
-		expectErr bool
-	}{
-		{"Valid single char", "!", false},
-		{"Valid double char", "!!", false},
-		{"Valid special char", "?", false},
-		{"Valid dot", ".", false},
-		{"Valid arrow", ">", false},
-		{"Empty prefix", "", false},
-		{"Long prefix", "verylongprefix", false},
-	}
-
-	for i := range testCases {
-		tc := &testCases[i]
-		t.Run(tc.name, func(t *testing.T) {
-			err := config.SetPrefix(tc.prefix)
-			if tc.expectErr && err == nil {
-				t.Error("Expected error but got none")
-			}
-			if !tc.expectErr && err != nil {
-				t.Errorf("Unexpected error: %v", err)
-			}
-
-			if !tc.expectErr {
-				cfg := config.GetConfig()
-				if cfg.Prefix != tc.prefix {
-					t.Errorf("Expected prefix %s, got %s", tc.prefix, cfg.Prefix)
-				}
-			}
-		})
-	}
-}
-
 func TestIsAdmin(t *testing.T) {
 	setupTestConfig(t)
 	defer teardownTestConfig(t)
@@ -179,36 +138,6 @@ func TestGetAdmins(t *testing.T) {
 	}
 }
 
-func TestGetConfigConcurrent(t *testing.T) {
-	setupTestConfig(t)
-	defer teardownTestConfig(t)
-
-	config.HookLoadConfig()
-
-	done := make(chan bool)
-
-	for i := 0; i < 10; i++ {
-		go func() {
-			cfg := config.GetConfig()
-			if cfg == nil {
-				t.Error("GetConfig returned nil")
-			}
-			done <- true
-		}()
-	}
-
-	for i := 0; i < 10; i++ {
-		go func(idx int) {
-			config.SetPrefix("!")
-			done <- true
-		}(i)
-	}
-
-	for i := 0; i < 20; i++ {
-		<-done
-	}
-}
-
 func TestSaveAndLoadConfig(t *testing.T) {
 	setupTestConfig(t)
 	defer teardownTestConfig(t)
@@ -245,6 +174,53 @@ func TestSaveAndLoadConfig(t *testing.T) {
 	}
 	if config.HookConfig.Load().DefaultVolume != 75 {
 		t.Errorf("Expected volume 75, got %g", config.HookConfig.Load().DefaultVolume)
+	}
+}
+
+func TestSaveConfigReplacesFile(t *testing.T) {
+	t.Chdir(t.TempDir())
+	setupTestConfig(t)
+	defer teardownTestConfig(t)
+
+	saved := &config.Config{Prefix: "?"}
+	if err := config.HookSaveConfig(saved); err != nil {
+		t.Fatalf("Failed to save config: %v", err)
+	}
+	before, err := os.Stat(*config.HookConfigPath)
+	if err != nil {
+		t.Fatalf("the saved config is missing: %v", err)
+	}
+
+	if err := config.HookSaveConfig(saved); err != nil {
+		t.Fatalf("Failed to save config: %v", err)
+	}
+	after, err := os.Stat(*config.HookConfigPath)
+	if err != nil {
+		t.Fatalf("the saved config is missing: %v", err)
+	}
+
+	if os.SameFile(before, after) {
+		t.Error("saveConfig wrote into the existing file, want it replaced so readers never see a partial write")
+	}
+}
+
+func TestSaveConfigRemovesTempFile(t *testing.T) {
+	t.Chdir(t.TempDir())
+	setupTestConfig(t)
+	defer teardownTestConfig(t)
+
+	if err := os.MkdirAll(*config.HookConfigPath, 0755); err != nil {
+		t.Fatalf("failed to write %s: %v", *config.HookConfigPath, err)
+	}
+	writeWatchedFile(t, filepath.Join(*config.HookConfigPath, "blocker.json"), "{}")
+
+	if err := config.HookSaveConfig(&config.Config{Prefix: "?"}); err == nil {
+		t.Fatal("saveConfig returned nil, want an error when the rename fails")
+	}
+
+	leftovers, _ := filepath.Glob(filepath.Join(filepath.Dir(*config.HookConfigPath), "*.tmp"))
+	if len(leftovers) != 0 {
+		t.Errorf("a failed save left temp files behind: %v", leftovers)
 	}
 }
 
