@@ -163,6 +163,9 @@ func (versionmanager *VersionManager) testExtraction(binaryPath, videoID string)
 		args = append([]string{"--js-runtimes", rt}, args...)
 	}
 
+	args, removeCookies := AddYouTubeCookies(args)
+	defer removeCookies()
+
 	cmd := exec.CommandContext(ctx, binaryPath, args...) // #nosec G204
 	output, err := cmd.Output()
 
@@ -172,7 +175,7 @@ func (versionmanager *VersionManager) testExtraction(binaryPath, videoID string)
 			errMsg = string(exitErr.Stderr)
 		}
 
-		if IsNetworkError(errMsg) || ctx.Err() != nil {
+		if IsNetworkError(errMsg) || IsBotCheckError(errMsg) || ctx.Err() != nil {
 			return canaryResult{videoID: videoID, network: true, errMsg: errMsg}
 		}
 		if IsDefinitiveUnavailable(errMsg) {

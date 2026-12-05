@@ -312,9 +312,13 @@ func (c *InnertubeClient) CheckVideoAvailability(guildID, url string) (*Availabi
 	}
 
 	reason := resp.PlayabilityStatus.Reason
-	errorMsg := parseRestriction(status, reason, resp.PlayabilityStatus.Messages).Message(guildID, reason)
+	restriction := parseRestriction(status, reason, resp.PlayabilityStatus.Messages)
+	errorMsg := restriction.Message(guildID, reason)
 
 	logger.Debugf("Video unavailable: %s (%v)", errorMsg, duration)
+	if restriction == RestrictionBotCheck {
+		return nil, &VideoError{Message: errorMsg, Reason: reason, Restriction: restriction}
+	}
 	return &AvailabilityResult{
 		Available: false,
 		Error:     errorMsg,

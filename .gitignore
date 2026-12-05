@@ -31,6 +31,7 @@ data/
 config/config.json
 config/admins.json
 config/rpcConfig.json
+config/*cookies.txt
 !config/*.example.json
 
 # IDE

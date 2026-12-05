@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"noraegaori/internal/ytdlp"
+	"noraegaori/tests/testutil"
 )
 
 func TestRecentCanaryIDsAreCapped(t *testing.T) {
@@ -103,6 +104,29 @@ func TestRunCanaryNetworkFailure(t *testing.T) {
 	if !networkError {
 		t.Error("got networkError=false, want network failures reported so the version stays pending")
 	}
+}
+
+func TestRunCanaryBotCheck(t *testing.T) {
+	versionmanager := createVersionManager(t)
+
+	path := writeFakeBinary(t, filepath.Join("lib", "yt-dlp-2026.07.04"), `echo "ERROR: [youtube] abc: Sign in to confirm you’re not a bot" >&2; exit 1`)
+	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: path, State: ytdlp.StatePending})
+
+	if _, networkError := versionmanager.RunCanary("2026.07.04"); !networkError {
+		t.Error("got networkError=false, want network failures reported so the version stays pending")
+	}
+}
+
+func TestRunCanaryPassesCookies(t *testing.T) {
+	versionmanager := createVersionManager(t)
+	testutil.UseYouTubeCookies(t)
+
+	path := writeFakeBinary(t, filepath.Join("lib", "yt-dlp-2026.07.04"), testutil.SaveCookiesScript)
+	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: path, State: ytdlp.StatePending})
+
+	versionmanager.RunCanary("2026.07.04")
+
+	testutil.WantPassedCookies(t)
 }
 
 func TestRunCanaryUnavailableVideos(t *testing.T) {

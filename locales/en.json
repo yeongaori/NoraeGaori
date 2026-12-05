@@ -635,6 +635,7 @@
     "error_unavailable": "This video is currently unavailable.",
     "error_unavailable_reason": "This video is currently unavailable: %s",
     "error_content_check": "Content check required.",
+    "error_bot_check": "YouTube is asking for a bot check, so this video cannot be played right now.",
     "error_age_verification": "Age verification is required for this content",
     "error_region_restricted": "This content is region-restricted",
     "error_private_or_deleted": "This video is private or has been deleted"

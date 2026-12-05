@@ -25,6 +25,7 @@ type Config struct {
 	MaxDownloadSpeedMbps float64 `json:"max_download_speed_mbps"`
 	LogFile              string  `json:"log_file"`
 	YtDlpChannel         string  `json:"ytdlp_channel"`
+	YouTubeCookiesFile   string  `json:"youtube_cookies_file"`
 }
 
 const (

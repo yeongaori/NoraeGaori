@@ -29,6 +29,15 @@ func ytdlpCommand() *ytdlp.Command {
 	return ytdlp.New().SetExecutable(ytdlpUpdater.GetBinaryPath())
 }
 
+func runYtDlp(ctx context.Context, cmd *ytdlp.Command, url string) (*ytdlp.Result, error) {
+	cookiesPath, removeCookies := ytdlpUpdater.CopyYouTubeCookies()
+	defer removeCookies()
+	if cookiesPath != "" {
+		cmd = cmd.Cookies(cookiesPath)
+	}
+	return cmd.Run(ctx, url)
+}
+
 func videoInfoCommand() *ytdlp.Command {
 	cmd := ytdlpCommand().
 		DumpJSON().
@@ -177,13 +186,15 @@ func GetVideoInfo(guildID, url, requesterName, requesterID string) (*Song, error
 
 	logger.Warnf("Innertube failed, falling back to yt-dlp: %v", innertubeErr)
 
-	availability, err := CheckVideoAvailability(guildID, url)
-	if err != nil {
-		logger.Debugf("Failed to check video availability (continuing anyway): %v", err)
-	} else if !availability.Available {
+	if videoErr == nil || videoErr.Restriction != RestrictionBotCheck {
+		availability, err := CheckVideoAvailability(guildID, url)
+		if err != nil {
+			logger.Debugf("Failed to check video availability (continuing anyway): %v", err)
+		} else if !availability.Available {
 
-		errMsg := fmt.Errorf("video is not available: %s", availability.Error)
-		return nil, parseYtDlpError(guildID, errMsg)
+			errMsg := fmt.Errorf("video is not available: %s", availability.Error)
+			return nil, parseYtDlpError(guildID, errMsg)
+		}
 	}
 
 	info, err := fetchInfoWithYtDlp(guildID, url)
@@ -208,7 +219,7 @@ func fetchInfoWithYtDlp(guildID, url string) (*ytdlp.ExtractedInfo, error) {
 		cmd := videoInfoCommand()
 
 		var err error
-		result, err = cmd.Run(ctx, url)
+		result, err = runYtDlp(ctx, cmd, url)
 		if err != nil {
 			return fmt.Errorf("failed to get video info: %w", err)
 		}
@@ -326,7 +337,7 @@ func fetchStreamURLWithYtDlp(url string, sponsorBlock bool, bitrate int) (string
 		}
 
 		logger.Debugf("Running yt-dlp command for: %s", url)
-		result, err := cmd.Run(ctx, url)
+		result, err := runYtDlp(ctx, cmd, url)
 		if err != nil && ctx.Err() != nil {
 			return ctx.Err()
 		}

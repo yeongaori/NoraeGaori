@@ -25,6 +25,8 @@ type StreamPipe struct {
 	closed     atomic.Bool
 	closeMu    sync.Mutex
 	stderrDone chan struct{}
+
+	removeCookies func()
 }
 
 func (sp *StreamPipe) Read(p []byte) (n int, err error) {
@@ -39,6 +41,10 @@ func (sp *StreamPipe) Close() error {
 
 	sp.closeMu.Lock()
 	defer sp.closeMu.Unlock()
+
+	if sp.removeCookies != nil {
+		defer sp.removeCookies()
+	}
 
 	logger.Debugf("Closing stream pipe")
 
@@ -186,22 +192,26 @@ func GetStreamPipe(url string, sponsorBlock bool, bitrate int, seekTime int, ffm
 		return nil, fmt.Errorf("yt-dlp binary unavailable; the updater will retry in the background")
 	}
 
+	args, removeCookies := ytdlpUpdater.AddYouTubeCookies(args)
 	cmd := exec.CommandContext(ctx, binaryPath, args...) // #nosec G204
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		cancel()
+		removeCookies()
 		return nil, fmt.Errorf("failed to create stdout pipe: %w", err)
 	}
 
 	stderrPipe, err := cmd.StderrPipe()
 	if err != nil {
 		cancel()
+		removeCookies()
 		return nil, fmt.Errorf("failed to create stderr pipe: %w", err)
 	}
 
 	if err := cmd.Start(); err != nil {
 		cancel()
+		removeCookies()
 		ytCircuitBreaker.recordFailure(err)
 		saveVersionResult(url, err)
 		return nil, fmt.Errorf("failed to start yt-dlp: %w", err)
@@ -221,5 +231,7 @@ func GetStreamPipe(url string, sponsorBlock bool, bitrate int, seekTime int, ffm
 		ctx:        ctx,
 		cancel:     cancel,
 		stderrDone: stderrDone,
+
+		removeCookies: removeCookies,
 	}, nil
 }

@@ -472,6 +472,7 @@ type YouTubeMessages struct {
 	ErrorUnavailable       string `json:"error_unavailable"`
 	ErrorUnavailableReason string `json:"error_unavailable_reason"`
 	ErrorContentCheck      string `json:"error_content_check"`
+	ErrorBotCheck          string `json:"error_bot_check"`
 	ErrorAgeVerification   string `json:"error_age_verification"`
 	ErrorRegionRestricted  string `json:"error_region_restricted"`
 	ErrorPrivateOrDeleted  string `json:"error_private_or_deleted"`

@@ -184,6 +184,17 @@ func TestSaveErrorIgnoresRateLimits(t *testing.T) {
 	}
 }
 
+func TestSaveErrorIgnoresBotChecks(t *testing.T) {
+	versionmanager := createVersionManager(t)
+	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: "lib/a/yt-dlp", State: ytdlp.StateActive})
+
+	versionmanager.SaveError("2026.07.04", "video1", "ERROR: [youtube] video1: Sign in to confirm you’re not a bot")
+
+	if got := len(versionmanager.HookState().Versions["2026.07.04"].Errors); got != 0 {
+		t.Errorf("a bot check saved %d version errors, want 0", got)
+	}
+}
+
 func TestSaveErrorDeduplicatesByVideo(t *testing.T) {
 	versionmanager := createVersionManager(t)
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: "lib/a/yt-dlp", State: ytdlp.StateActive})

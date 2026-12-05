@@ -27,6 +27,17 @@ func parseYtDlpError(guildID string, err error) error {
 		return nil
 	}
 
+	if message := findErrorMessage(guildID, err); message != "" {
+		return &VideoError{
+			Message: message,
+			Reason:  err.Error(),
+		}
+	}
+
+	return err
+}
+
+func findErrorMessage(guildID string, err error) string {
 	errorLower := strings.ToLower(err.Error())
 
 	yt := &messages.T(guildID).YouTube
@@ -34,6 +45,10 @@ func parseYtDlpError(guildID string, err error) error {
 		patterns []string
 		message  string
 	}{
+		{
+			patterns: []string{"not a bot"},
+			message:  yt.ErrorBotCheck,
+		},
 		{
 			patterns: []string{"sign in to confirm your age", "age-restricted", "age restricted"},
 			message:  yt.ErrorAgeRestricted,
@@ -72,15 +87,12 @@ func parseYtDlpError(guildID string, err error) error {
 		mapping := &errorMappings[i]
 		for _, pattern := range mapping.patterns {
 			if strings.Contains(errorLower, pattern) {
-				return &VideoError{
-					Message: mapping.message,
-					Reason:  err.Error(),
-				}
+				return mapping.message
 			}
 		}
 	}
 
-	return err
+	return ""
 }
 
 type circuitState int

@@ -11,6 +11,7 @@ dist/
 # Config with secrets
 .env
 config/*.json
+config/*cookies.txt
 !config/*.example.json
 
 # Git

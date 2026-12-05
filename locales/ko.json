@@ -635,6 +635,7 @@
     "error_unavailable": "이 영상은 현재 재생할 수 없습니다.",
     "error_unavailable_reason": "이 영상은 현재 재생할 수 없습니다: %s",
     "error_content_check": "콘텐츠 확인이 필요합니다.",
+    "error_bot_check": "YouTube가 봇 확인을 요구하여 지금은 이 영상을 재생할 수 없습니다.",
     "error_age_verification": "성인 인증이 필요한 콘텐츠입니다",
     "error_region_restricted": "지역 제한이 있는 콘텐츠입니다",
     "error_private_or_deleted": "비공개 또는 삭제된 영상입니다"

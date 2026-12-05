@@ -51,18 +51,8 @@ func TestRetryWithBackoffStopsOnCancel(t *testing.T) {
 }
 
 func TestGetStreamURLTimeoutSavesNoError(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("fake executables are not portable to windows")
-	}
 	useVersionManager(t)
-
-	path := filepath.Join("lib", "yt-dlp-2026.08.19", "yt-dlp")
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		t.Fatalf("failed to create binary directory: %v", err)
-	}
-	if err := os.WriteFile(path, []byte("#!/bin/sh\nexec sleep 5\n"), 0755); err != nil {
-		t.Fatalf("failed to write the fake binary: %v", err)
-	}
+	writeFakeBinary(t, "exec sleep 5")
 
 	testutil.Swap(t, youtube.HookStreamURLTimeout, 300*time.Millisecond)
 	_, err := youtube.GetStreamURLContext(context.Background(), "https://www.youtube.com/watch?v=SGmfjVIGUcY", false, 128000)
@@ -88,6 +78,22 @@ func useVersionManager(t *testing.T) {
 	versionmanager := ytdlpUpdater.GetVersionManager()
 	versionmanager.RegisterVersion("2026.08.19", filepath.Join("lib", "yt-dlp-2026.08.19", "yt-dlp"))
 	versionmanager.SetActiveVersion("2026.08.19")
+}
+
+func writeFakeBinary(t *testing.T, script string) {
+	t.Helper()
+
+	if runtime.GOOS == "windows" {
+		t.Skip("fake executables are not portable to windows")
+	}
+
+	path := filepath.Join("lib", "yt-dlp-2026.08.19", "yt-dlp")
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatalf("failed to create binary directory: %v", err)
+	}
+	if err := os.WriteFile(path, []byte("#!/bin/sh\n"+script+"\n"), 0755); err != nil {
+		t.Fatalf("failed to write the fake binary: %v", err)
+	}
 }
 
 func readRecentCanaryIDs(t *testing.T) []string {

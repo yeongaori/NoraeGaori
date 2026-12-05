@@ -67,6 +67,8 @@ func TestParseRestriction(t *testing.T) {
 		{status: "LOGIN_REQUIRED", reason: "This video is private", want: youtube.RestrictionPrivateVideo},
 		{status: "LOGIN_REQUIRED", msgs: []string{"This is a private video"}, want: youtube.RestrictionPrivateVideo},
 		{status: "LOGIN_REQUIRED", reason: "Sign in to confirm your age", want: youtube.RestrictionAgeRestricted},
+		{status: "LOGIN_REQUIRED", reason: botCheckReason, want: youtube.RestrictionBotCheck},
+		{status: "LOGIN_REQUIRED", msgs: []string{botCheckReason}, want: youtube.RestrictionBotCheck},
 		{status: "UNPLAYABLE", reason: "The uploader has not made this video available in your country", want: youtube.RestrictionGeoRestricted},
 		{status: "UNPLAYABLE", reason: "This video is not available in your region", want: youtube.RestrictionGeoRestricted},
 		{status: "UNPLAYABLE", reason: "Join this channel to get access to members-only content", want: youtube.RestrictionMembersOnly},
@@ -94,7 +96,7 @@ func TestParseRestriction(t *testing.T) {
 
 func TestRestrictionMessages(t *testing.T) {
 	useEachLocale(t, func(lang string) {
-		for restriction := youtube.RestrictionNone; restriction <= youtube.RestrictionContentCheck; restriction++ {
+		for restriction := youtube.RestrictionNone; restriction <= youtube.RestrictionBotCheck; restriction++ {
 			for _, reason := range []string{"", "Something went wrong"} {
 				if got := restriction.Message("", reason); got == "" || strings.Contains(got, "%!") {
 					t.Errorf("%s: Message(%v) = %q, want non-empty text", lang, restriction, got)

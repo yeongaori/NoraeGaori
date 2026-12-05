@@ -49,6 +49,10 @@ func IsRateLimitError(errorMsg string) bool {
 	return false
 }
 
+func IsBotCheckError(errorMsg string) bool {
+	return strings.Contains(strings.ToLower(errorMsg), "not a bot")
+}
+
 func IsNetworkError(errorMsg string) bool {
 	errorLower := strings.ToLower(errorMsg)
 	networkPatterns := []string{

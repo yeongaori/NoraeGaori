@@ -29,7 +29,7 @@ var runYtDlpAvailability = func(ctx context.Context, url string) (*ytdlp.Result,
 		FlatPlaylist()).
 		SkipDownload()
 
-	return cmd.Run(ctx, url)
+	return runYtDlp(ctx, cmd, url)
 }
 
 func handleYtDlpError(url, cacheKey string, startTime time.Time, err error) (*AvailabilityResult, error) {
@@ -211,7 +211,7 @@ func IsLiveStreamActive(url string) (bool, error) {
 
 	cmd := videoInfoCommand()
 
-	result, ytdlpErr := cmd.Run(ctx, url)
+	result, ytdlpErr := runYtDlp(ctx, cmd, url)
 	if ytdlpErr != nil {
 		return false, fmt.Errorf("failed to get video info: %w", ytdlpErr)
 	}
@@ -257,7 +257,7 @@ func HasLiveStreamEnded(url string) (bool, error) {
 		cmd = applyJsRuntime(cmd).
 			NoPlaylist()
 
-		result, err := cmd.Run(ctx, url)
+		result, err := runYtDlp(ctx, cmd, url)
 		if err != nil {
 			return fmt.Errorf("failed to get video info: %w", err)
 		}
@@ -301,7 +301,7 @@ func checkFallback(url string, startTime time.Time) (bool, bool, error) {
 	cmd = applyJsRuntime(cmd).
 		SkipDownload()
 
-	result, ytdlpErr := cmd.Run(ctx, url)
+	result, ytdlpErr := runYtDlp(ctx, cmd, url)
 	if ytdlpErr != nil {
 		ytCircuitBreaker.recordFailure(ytdlpErr)
 		saveVersionResult(url, ytdlpErr)

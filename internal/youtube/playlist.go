@@ -121,7 +121,7 @@ func fetchPlaylistEntries(url string) ([]*ytdlp.ExtractedInfo, error) {
 	cmd = applyJsRuntime(cmd).
 		IgnoreErrors()
 
-	result, err := cmd.Run(ctx, url)
+	result, err := runYtDlp(ctx, cmd, url)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get playlist info: %w", err)
 	}

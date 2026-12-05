@@ -4,5 +4,6 @@
   "show_started_track": true,
   "default_volume": 100,
   "max_download_speed_mbps": 10,
-  "log_file": "latest.log"
+  "log_file": "latest.log",
+  "youtube_cookies_file": ""
 }

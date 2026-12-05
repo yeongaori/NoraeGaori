@@ -301,7 +301,7 @@ func (versionmanager *VersionManager) SaveSuccess(version, videoID string) {
 
 func (versionmanager *VersionManager) SaveError(version, videoID string, errMsg string) {
 
-	if IsDefinitiveUnavailable(errMsg) || IsNetworkError(errMsg) || IsRateLimitError(errMsg) {
+	if IsDefinitiveUnavailable(errMsg) || IsNetworkError(errMsg) || IsRateLimitError(errMsg) || IsBotCheckError(errMsg) {
 		return
 	}
 

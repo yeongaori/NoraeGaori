@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"noraegaori/internal/messages"
+	ytdlpUpdater "noraegaori/internal/ytdlp"
 )
 
 type Restriction int
@@ -21,6 +22,7 @@ const (
 	RestrictionDeletedVideo
 	RestrictionUnavailable
 	RestrictionContentCheck
+	RestrictionBotCheck
 )
 
 func parseRestriction(status, reason string, msgs []string) Restriction {
@@ -31,6 +33,9 @@ func parseRestriction(status, reason string, msgs []string) Restriction {
 	case "LOGIN_REQUIRED":
 		if strings.Contains(reasonLower, "private") || strings.Contains(messagesStr, "private") {
 			return RestrictionPrivateVideo
+		}
+		if ytdlpUpdater.IsBotCheckError(reason) || ytdlpUpdater.IsBotCheckError(messagesStr) {
+			return RestrictionBotCheck
 		}
 		return RestrictionAgeRestricted
 
@@ -89,6 +94,8 @@ func (r Restriction) Message(guildID, reason string) string {
 		return yt.ErrorDeletedVideo
 	case RestrictionContentCheck:
 		return yt.ErrorContentCheck
+	case RestrictionBotCheck:
+		return yt.ErrorBotCheck
 	}
 	if reason != "" {
 		return fmt.Sprintf(yt.ErrorUnavailableReason, reason)
@@ -97,5 +104,5 @@ func (r Restriction) Message(guildID, reason string) string {
 }
 
 func (r Restriction) IsDefinitive() bool {
-	return r != RestrictionNone && r != RestrictionAgeRestricted
+	return r != RestrictionNone && r != RestrictionAgeRestricted && r != RestrictionBotCheck
 }

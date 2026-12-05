@@ -64,6 +64,16 @@ func TestIsRateLimitError(t *testing.T) {
 	}
 }
 
+func TestIsBotCheckError(t *testing.T) {
+	checkErrorClassifier(t, "IsBotCheckError", ytdlp.IsBotCheckError, map[string]bool{
+		"ERROR: [youtube] D3boQlSnHCg: Sign in to confirm you’re not a bot. This helps protect our community.": true,
+		"Sign in to confirm you're not a bot": true,
+		"Sign in to confirm your age":         false,
+		"ERROR: [youtube] abc: Private video": false,
+		"":                                    false,
+	})
+}
+
 func TestErrorClassifiersIgnoreCase(t *testing.T) {
 	if !ytdlp.IsDefinitiveUnavailable("PRIVATE VIDEO") {
 		t.Error("IsDefinitiveUnavailable missed an uppercase pattern")
