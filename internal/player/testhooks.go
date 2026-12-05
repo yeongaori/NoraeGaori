@@ -369,6 +369,10 @@ func (cs *crossfadeState) HookPlan(player *GuildPlayer, es *ffmpeg.EndState, sen
 	return cs.plan(player, es, sentFrames, originSec, fade, normalization, bitrate)
 }
 
+func (cs *crossfadeState) HookRefetchNextStream(player *GuildPlayer) {
+	cs.refetchNextStream(player)
+}
+
 func (cs *crossfadeState) HookSlideTransition(reason string) {
 	cs.slideTransition(reason)
 }

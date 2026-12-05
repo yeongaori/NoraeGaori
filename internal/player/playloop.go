@@ -9,6 +9,7 @@ import (
 
 	"noraegaori/internal/logger"
 	"noraegaori/internal/queue"
+	"noraegaori/internal/youtube"
 
 	"github.com/bwmarrin/discordgo"
 )
@@ -520,6 +521,10 @@ func (p *songPlayback) handleFailure(err error) playResult {
 			_ = disconnectVoice(conn, 2*time.Second)
 			p.player.setVoice(nil, "")
 		}
+	}
+
+	if !isVoiceError {
+		youtube.InvalidateStreamURL(p.song.URL, p.queue.SponsorBlock, p.bitrate)
 	}
 
 	logger.Errorf("Playback error: %v", err)

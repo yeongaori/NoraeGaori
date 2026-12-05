@@ -297,7 +297,7 @@ func GetStreamURL(url string, sponsorBlock bool, bitrate int) (string, error) {
 	return GetStreamURLContext(context.Background(), url, sponsorBlock, bitrate)
 }
 
-func GetStreamURLContext(parent context.Context, url string, sponsorBlock bool, bitrate int) (string, error) {
+func fetchStreamURLWithYtDlp(url string, sponsorBlock bool, bitrate int) (string, error) {
 
 	if err := ytCircuitBreaker.canAttempt(); err != nil {
 		logger.Warnf("Circuit breaker open: %v", err)
@@ -307,7 +307,7 @@ func GetStreamURLContext(parent context.Context, url string, sponsorBlock bool, 
 	audioFormat := GetAudioFormat(bitrate)
 	logger.Debugf("Getting stream URL for: %s (SponsorBlock: %v, Format: %s)", url, sponsorBlock, audioFormat)
 
-	ctx, cancel := context.WithTimeout(parent, 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), streamURLTimeout)
 	defer cancel()
 
 	var streamURL string

@@ -50,7 +50,7 @@ func TestRetryWithBackoffStopsOnCancel(t *testing.T) {
 	}
 }
 
-func TestGetStreamURLCancelSavesNoError(t *testing.T) {
+func TestGetStreamURLTimeoutSavesNoError(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("fake executables are not portable to windows")
 	}
@@ -64,15 +64,14 @@ func TestGetStreamURLCancelSavesNoError(t *testing.T) {
 		t.Fatalf("failed to write the fake binary: %v", err)
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	time.AfterFunc(300*time.Millisecond, cancel)
-	_, err := youtube.GetStreamURLContext(ctx, "https://www.youtube.com/watch?v=SGmfjVIGUcY", false, 128000)
+	testutil.Swap(t, youtube.HookStreamURLTimeout, 300*time.Millisecond)
+	_, err := youtube.GetStreamURLContext(context.Background(), "https://www.youtube.com/watch?v=SGmfjVIGUcY", false, 128000)
 
-	if !errors.Is(err, context.Canceled) {
-		t.Errorf("GetStreamURLContext returned %v, want %v", err, context.Canceled)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("GetStreamURLContext returned %v, want %v", err, context.DeadlineExceeded)
 	}
 	if saved := len(ytdlpUpdater.GetVersionManager().HookState().Versions["2026.08.19"].Errors); saved != 0 {
-		t.Errorf("a cancelled fetch saved %d version errors, want 0", saved)
+		t.Errorf("a timed-out fetch saved %d version errors, want 0", saved)
 	}
 }
 

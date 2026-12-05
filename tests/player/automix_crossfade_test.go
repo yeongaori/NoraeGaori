@@ -9,6 +9,7 @@ import (
 	"noraegaori/internal/audio/ffmpeg"
 	"noraegaori/internal/player"
 	"noraegaori/internal/queue"
+	"noraegaori/internal/youtube"
 	"noraegaori/tests/testutil"
 )
 
@@ -180,6 +181,27 @@ func TestCrossfadePlanClamps(t *testing.T) {
 
 	if *cs.HookTransitionFrame() != 8700 {
 		t.Errorf("got transition frame %d, want 8700", *cs.HookTransitionFrame())
+	}
+}
+
+func TestRefetchNextStreamSkipsCache(t *testing.T) {
+	guildID := "refetchnext"
+	next := seedCrossfadeQueue(t, guildID).Songs[1]
+	runs := countYtDlpRuns(t, next.URL)
+	if _, err := youtube.GetStreamURL(next.URL, false, 128000); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	stubAudioStream(t)
+
+	cs := player.HookNewCrossfadeState()
+	*cs.HookGuildID() = guildID
+	*cs.HookNextSongID() = next.ID
+	*cs.HookBitrate() = 128000
+	cs.HookRefetchNextStream(player.GetPlayer(guildID))
+	waitUntil(t, func() bool { return cs.HookBRefetch().Load() != nil }, "the next stream was never reopened")
+
+	if got := runs.Load(); got != 2 {
+		t.Errorf("yt-dlp ran %d times, want %d", got, 2)
 	}
 }
 

@@ -122,6 +122,21 @@ func TestResolveRestartURLReuses(t *testing.T) {
 	}
 }
 
+func TestResolveRestartURLRefetches(t *testing.T) {
+	song := &queue.Song{ID: 3, URL: "https://example.invalid/watch?v=refetch"}
+	runs := countYtDlpRuns(t, song.URL)
+
+	for range 2 {
+		if _, err := player.HookResolveRestartURL("check-restart-guild", song, false, 128000, ""); err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	}
+
+	if got := runs.Load(); got != 2 {
+		t.Errorf("yt-dlp ran %d times, want %d", got, 2)
+	}
+}
+
 func TestResolveRestartURLLive(t *testing.T) {
 	song := &queue.Song{ID: 2, URL: "https://example.invalid/watch?v=live", IsLive: true}
 

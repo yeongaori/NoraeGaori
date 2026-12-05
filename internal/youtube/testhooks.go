@@ -44,9 +44,12 @@ var HookParseYouTubeURL = parseYouTubeURL
 var HookResetCache = resetCache
 var HookRetryWithBackoff = retryWithBackoff
 var HookRunYtDlpAvailability = &runYtDlpAvailability
+var HookRunYtDlpStreamURL = &runYtDlpStreamURL
 var HookSaveAvailability = saveAvailability
 var HookSaveVersionResult = saveVersionResult
 var HookStreamPipeArgs = streamPipeArgs
+var HookStreamURLTimeout = &streamURLTimeout
+var HookStreamURLValidUntil = streamURLValidUntil
 var HookYtCircuitBreaker = &ytCircuitBreaker
 
 func HookCreateCircuitBreaker(fields *HookCircuitBreakerFields) *circuitBreaker {

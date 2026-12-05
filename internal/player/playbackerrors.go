@@ -106,6 +106,7 @@ func resolveRestartURL(guildID string, song *queue.Song, sponsorBlock bool, bitr
 		return current, nil
 	}
 	invalidatePreCache(guildID, song.ID)
+	youtube.InvalidateStreamURL(song.URL, sponsorBlock, bitrate)
 	return fetchStreamURL(context.Background(), song.URL, sponsorBlock, bitrate)
 }
 

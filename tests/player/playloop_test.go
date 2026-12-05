@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 
 	"noraegaori/internal/player"
 	"noraegaori/internal/queue"
+	"noraegaori/internal/youtube"
 	"noraegaori/tests/testutil"
 )
 
@@ -20,6 +22,19 @@ func stubStreamURL(t *testing.T, url string, err error) {
 	t.Helper()
 
 	testutil.Swap(t, player.HookFetchStreamURL, func(context.Context, string, bool, int) (string, error) { return url, err })
+}
+
+func countYtDlpRuns(t *testing.T, url string) *atomic.Int32 {
+	t.Helper()
+
+	runs := &atomic.Int32{}
+	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, bool, int) (string, error) {
+		runs.Add(1)
+		return "https://example.invalid/stream", nil
+	})
+	t.Cleanup(func() { youtube.InvalidateStreamURL(url, false, 128000) })
+
+	return runs
 }
 
 func stubJoinVoice(t *testing.T, conn player.HookVoiceConnection, err error) {
@@ -145,6 +160,48 @@ func TestPlaySingleSongRetriesURL(t *testing.T) {
 	}
 	if len(q.Songs) != 1 {
 		t.Errorf("got %d songs, want the song kept for a retry", len(q.Songs))
+	}
+}
+
+func TestPlaySingleSongRefetchesURL(t *testing.T) {
+	cases := []struct {
+		name     string
+		guildID  string
+		err      error
+		wantRuns int32
+	}{
+		{"a failed stream", "singlerefetch", errors.New("ffmpeg produced no audio: exit status 8"), 2},
+		{"a lost voice connection", "singlekeepurl", errors.New("voice connection died: closed"), 1},
+	}
+	for i := range cases {
+		tc := &cases[i]
+		t.Run(tc.name, func(t *testing.T) {
+			preparedPlayer(t, tc.guildID, 1)
+			runs := countYtDlpRuns(t, "https://youtube.com/watch?v="+tc.guildID+"0")
+			stubJoinVoice(t, newMockVoiceConn(), nil)
+			testutil.Swap(t, player.HookRetryDelay, time.Millisecond)
+			testutil.Swap(t, player.HookReportStreamFailure, func(string, error) {})
+
+			failed := newFakeStream(0)
+			failed.errs <- tc.err
+			close(failed.pcm)
+			streams := []player.HookAudioStream{failed, boundedAudioStream(3)}
+			testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, func()) (player.HookAudioStream, error) {
+				stream := streams[0]
+				streams = streams[1:]
+				return stream, nil
+			})
+
+			for range 2 {
+				if got := player.HookPlaySingleSong(nil, tc.guildID); got != player.HookPlayContinue {
+					t.Fatalf("got %v, want playContinue", got)
+				}
+			}
+
+			if got := runs.Load(); got != tc.wantRuns {
+				t.Errorf("yt-dlp ran %d times, want %d", got, tc.wantRuns)
+			}
+		})
 	}
 }
 

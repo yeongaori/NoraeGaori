@@ -1,0 +1,111 @@
+package youtube
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"noraegaori/internal/recovery"
+)
+
+const (
+	streamURLSafetyMargin = 30 * time.Minute
+	streamURLCacheTTL     = time.Hour
+)
+
+type streamURLCacheEntry struct {
+	streamURL  string
+	validUntil time.Time
+}
+
+type pendingStreamURL struct {
+	done      chan struct{}
+	streamURL string
+	err       error
+}
+
+var (
+	streamURLCacheEntries = make(map[string]streamURLCacheEntry)
+	pendingStreamURLs     = make(map[string]*pendingStreamURL)
+	streamURLCacheMutex   sync.Mutex
+
+	streamURLTimeout  = 30 * time.Second
+	runYtDlpStreamURL = fetchStreamURLWithYtDlp
+)
+
+func GetStreamURLContext(ctx context.Context, url string, sponsorBlock bool, bitrate int) (string, error) {
+	key := streamURLCacheKey(url, sponsorBlock, bitrate)
+
+	streamURLCacheMutex.Lock()
+	if entry, exists := streamURLCacheEntries[key]; exists && time.Now().Before(entry.validUntil) {
+		streamURLCacheMutex.Unlock()
+		return entry.streamURL, nil
+	}
+	pending, exists := pendingStreamURLs[key]
+	if !exists {
+		pending = &pendingStreamURL{done: make(chan struct{})}
+		pendingStreamURLs[key] = pending
+		go func() {
+			defer close(pending.done)
+
+			pending.err = recovery.Run("stream URL fetch", func() error {
+				var err error
+				pending.streamURL, err = runYtDlpStreamURL(url, sponsorBlock, bitrate)
+				return err
+			})
+
+			streamURLCacheMutex.Lock()
+			defer streamURLCacheMutex.Unlock()
+
+			delete(pendingStreamURLs, key)
+			if pending.err != nil {
+				return
+			}
+			now := time.Now()
+			for cachedKey, entry := range streamURLCacheEntries {
+				if !now.Before(entry.validUntil) {
+					delete(streamURLCacheEntries, cachedKey)
+				}
+			}
+			streamURLCacheEntries[key] = streamURLCacheEntry{streamURL: pending.streamURL, validUntil: streamURLValidUntil(pending.streamURL, now)}
+		}()
+	}
+	streamURLCacheMutex.Unlock()
+
+	select {
+	case <-pending.done:
+		return pending.streamURL, pending.err
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+}
+
+func InvalidateStreamURL(url string, sponsorBlock bool, bitrate int) {
+	streamURLCacheMutex.Lock()
+	defer streamURLCacheMutex.Unlock()
+	delete(streamURLCacheEntries, streamURLCacheKey(url, sponsorBlock, bitrate))
+}
+
+func streamURLCacheKey(url string, sponsorBlock bool, bitrate int) string {
+	video := extractVideoID(url)
+	if video == "" {
+		video = url
+	}
+	return fmt.Sprintf("%s|%s|%t", video, GetAudioFormat(bitrate), sponsorBlock)
+}
+
+func streamURLValidUntil(streamURL string, now time.Time) time.Time {
+	parsed, err := url.Parse(strings.TrimSpace(streamURL))
+	if err != nil {
+		return now.Add(streamURLCacheTTL)
+	}
+	expire, err := strconv.ParseInt(parsed.Query().Get("expire"), 10, 64)
+	if err != nil {
+		return now.Add(streamURLCacheTTL)
+	}
+	return time.Unix(expire, 0).Add(-streamURLSafetyMargin)
+}
