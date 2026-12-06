@@ -28,6 +28,7 @@ const (
 	rollbackWindow           = 30 * time.Minute
 	stableSuccessCount       = 10
 	stalePendingTimeout      = 48 * time.Hour
+	blacklistRetention       = 7 * 24 * time.Hour
 	recentCanaryLimit        = 10
 	canaryTestCount          = 3
 	recentCanaryFailureLimit = 2
@@ -485,6 +486,7 @@ func (versionmanager *VersionManager) cleanupOldVersions() {
 	fallback := versionmanager.selectBestVersion()
 
 	var toDelete []string
+	keptRecords := make(map[string]bool)
 	for ver, entry := range versionmanager.state.Versions {
 
 		if ver == active || ver == fallback {
@@ -496,7 +498,10 @@ func (versionmanager *VersionManager) cleanupOldVersions() {
 
 		switch entry.State {
 		case StateBlacklisted:
-			shouldDelete = true
+			_, statErr := os.Stat(entry.Path)
+			isExpired := time.Since(entry.BlacklistedAt) > blacklistRetention
+			keptRecords[ver] = !isExpired
+			shouldDelete = statErr == nil || isExpired
 			reason = "blacklisted"
 		case StateVerified:
 
@@ -524,6 +529,10 @@ func (versionmanager *VersionManager) cleanupOldVersions() {
 		}
 	}
 
+	versionmanager.removeVersions(toDelete, keptRecords)
+}
+
+func (versionmanager *VersionManager) removeVersions(toDelete []string, keptRecords map[string]bool) {
 	for _, ver := range toDelete {
 		entry := versionmanager.state.Versions[ver]
 
@@ -534,7 +543,9 @@ func (versionmanager *VersionManager) cleanupOldVersions() {
 			logger.Debugf("Removed version directory: %s", dir)
 		}
 
-		delete(versionmanager.state.Versions, ver)
+		if !keptRecords[ver] {
+			delete(versionmanager.state.Versions, ver)
+		}
 	}
 
 	if len(toDelete) > 0 {

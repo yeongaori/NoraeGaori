@@ -17,6 +17,7 @@ const HookRollbackThreshold = rollbackThreshold
 const HookRollbackWindow = rollbackWindow
 const HookStableRepo = stableRepo
 const HookStableSuccessCount = stableSuccessCount
+const HookBlacklistRetention = blacklistRetention
 const HookStalePendingTimeout = stalePendingTimeout
 const HookVersionDataFile = versionDataFile
 

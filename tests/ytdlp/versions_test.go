@@ -370,7 +370,7 @@ func TestCleanupOldVersionsKeeps(t *testing.T) {
 	}
 
 	addVersion(versionmanager, "2026.07.01", &ytdlp.VersionEntry{Path: paths["2026.07.01"], State: ytdlp.StateVerified, Successes: 4})
-	addVersion(versionmanager, "2026.07.02", &ytdlp.VersionEntry{Path: paths["2026.07.02"], State: ytdlp.StateBlacklisted, Successes: 2})
+	addVersion(versionmanager, "2026.07.02", &ytdlp.VersionEntry{Path: paths["2026.07.02"], State: ytdlp.StateBlacklisted, Successes: 2, BlacklistedAt: time.Now()})
 	addVersion(versionmanager, "2026.07.03", &ytdlp.VersionEntry{Path: paths["2026.07.03"], State: ytdlp.StateVerified, Successes: 0})
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: paths["2026.07.04"], State: ytdlp.StateActive, Successes: 10})
 	versionmanager.HookState().ActiveVersion = "2026.07.04"
@@ -383,8 +383,8 @@ func TestCleanupOldVersionsKeeps(t *testing.T) {
 	if _, ok := versionmanager.HookState().Versions["2026.07.01"]; !ok {
 		t.Error("the fallback version was removed")
 	}
-	if _, ok := versionmanager.HookState().Versions["2026.07.02"]; ok {
-		t.Error("the blacklisted version was kept")
+	if got, _ := versionmanager.GetVersionState("2026.07.02"); got != ytdlp.StateBlacklisted {
+		t.Errorf("got %q for the blacklisted version, want %q", got, ytdlp.StateBlacklisted)
 	}
 	if _, ok := versionmanager.HookState().Versions["2026.07.03"]; ok {
 		t.Error("the superseded verified version was kept")
@@ -395,6 +395,25 @@ func TestCleanupOldVersionsKeeps(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Dir(paths["2026.07.04"])); err != nil {
 		t.Error("the active version directory was deleted")
+	}
+}
+
+func TestCleanupOldVersionsExpiredBlacklist(t *testing.T) {
+	versionmanager := createVersionManager(t)
+
+	active := writeFakeBinary(t, filepath.Join("lib", "yt-dlp-2026.07.04"), "exit 0")
+	addVersion(versionmanager, "2026.07.02", &ytdlp.VersionEntry{
+		Path:          filepath.Join("lib", "yt-dlp-2026.07.02", "yt-dlp"),
+		State:         ytdlp.StateBlacklisted,
+		BlacklistedAt: time.Now().Add(-2 * ytdlp.HookBlacklistRetention),
+	})
+	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: active, State: ytdlp.StateActive, Successes: 10})
+	versionmanager.HookState().ActiveVersion = "2026.07.04"
+
+	versionmanager.HookCleanupOldVersions()
+
+	if got, _ := versionmanager.GetVersionState("2026.07.02"); got != "" {
+		t.Errorf("got %q for the expired blacklisted version, want %q", got, "")
 	}
 }
 

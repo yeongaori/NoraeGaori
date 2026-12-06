@@ -539,6 +539,25 @@ func TestUpdateFromChannelBlacklisted(t *testing.T) {
 	}
 }
 
+func TestUpdateFromChannelCleanedBlacklist(t *testing.T) {
+	versionmanager := useVersionManager(t)
+	stubLatestVersion(t, "2026.08.19")
+
+	rejected := writeFakeBinary(t, filepath.Join("lib", "yt-dlp-2026.08.19"), "echo 2026.08.19")
+	addVersion(versionmanager, "2026.08.19", &ytdlp.VersionEntry{Path: rejected, State: ytdlp.StateBlacklisted, BlacklistedAt: time.Now()})
+	addVersion(versionmanager, "2026.08.18.122307", &ytdlp.VersionEntry{Path: writeFakeBinary(t, filepath.Join("lib", "yt-dlp-2026.08.18.122307"), "echo 2026.08.18.122307"), State: ytdlp.StateActive, Successes: 40})
+	versionmanager.HookState().ActiveVersion = "2026.08.18.122307"
+	versionmanager.Cleanup()
+
+	outcome, err := ytdlp.HookUpdateFromChannel(config.YtDlpChannelStable, false)
+	if err != nil {
+		t.Fatalf("updateFromChannel returned %v, want nil", err)
+	}
+	if !*outcome.HookCanaryFailed() {
+		t.Error("got canaryFailed=false, want a blacklisted latest reported so the other channel is tried")
+	}
+}
+
 func TestUpdateFromChannelInstalls(t *testing.T) {
 	versionmanager := useVersionManager(t)
 	stubCanary(t, true, false)
