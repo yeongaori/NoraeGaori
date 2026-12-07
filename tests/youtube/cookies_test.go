@@ -17,20 +17,21 @@ import (
 
 const botCheckReason = "Sign in to confirm you’re not a bot"
 
+var ytDlpRuns = []struct {
+	name string
+	run  func()
+}{
+	{"video info", func() { _, _ = youtube.GetVideoInfo("", restrictedVideoURL, "requester", "requesterID") }},
+	{"playlist", func() { _, _ = youtube.GetPlaylistInfo(restrictedVideoURL, "requester", "requesterID") }},
+	{"single availability", func() { _, _ = youtube.CheckVideoAvailability("guild", restrictedVideoURL) }},
+	{"batch availability", func() { _, _, _ = youtube.CheckAvailability(restrictedVideoURL) }},
+	{"live check", func() { _, _ = youtube.IsLiveStreamActive(restrictedVideoURL) }},
+	{"live end check", func() { _, _ = youtube.HasLiveStreamEnded(restrictedVideoURL) }},
+}
+
 func TestYtDlpRunsPassCookies(t *testing.T) {
-	cases := []struct {
-		name string
-		run  func()
-	}{
-		{"video info", func() { _, _ = youtube.GetVideoInfo("", restrictedVideoURL, "requester", "requesterID") }},
-		{"playlist", func() { _, _ = youtube.GetPlaylistInfo(restrictedVideoURL, "requester", "requesterID") }},
-		{"single availability", func() { _, _ = youtube.CheckVideoAvailability("guild", restrictedVideoURL) }},
-		{"batch availability", func() { _, _, _ = youtube.CheckAvailability(restrictedVideoURL) }},
-		{"live check", func() { _, _ = youtube.IsLiveStreamActive(restrictedVideoURL) }},
-		{"live end check", func() { _, _ = youtube.HasLiveStreamEnded(restrictedVideoURL) }},
-	}
-	for i := range cases {
-		tc := &cases[i]
+	for i := range ytDlpRuns {
+		tc := &ytDlpRuns[i]
 		t.Run(tc.name, func(t *testing.T) {
 			resetAvailability(t)
 			useVersionManager(t)
@@ -53,7 +54,7 @@ func TestGetStreamURLPassesCookies(t *testing.T) {
 	const url = "https://www.youtube.com/watch?v=withCookies"
 	t.Cleanup(func() { youtube.InvalidateStreamURL(url, false, 128000) })
 
-	if _, err := youtube.GetStreamURL(url, false, 128000); err != nil {
+	if _, err := youtube.GetStreamURLContext(context.Background(), url, false, 128000); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 

@@ -88,8 +88,8 @@ func collectReasons(guildID string, info *ytdlp.ExtractedInfo, unavailableReason
 func checkWithYtDlp(guildID, url, cacheKey string, startTime time.Time) (*AvailabilityResult, bool, error) {
 	var availResult *AvailabilityResult
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
+	ctx, finish := createYtDlpContext(30 * time.Second)
+	defer finish()
 
 	result, err := runYtDlpAvailability(ctx, url)
 	if err != nil {
@@ -206,8 +206,8 @@ func IsLiveStreamActive(url string) (bool, error) {
 
 	logger.Warnf("Innertube failed, falling back to yt-dlp: %v", err)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
+	ctx, finish := createYtDlpContext(30 * time.Second)
+	defer finish()
 
 	cmd := videoInfoCommand()
 
@@ -243,8 +243,8 @@ func CheckIfLive(url string) (bool, error) {
 func HasLiveStreamEnded(url string) (bool, error) {
 	logger.Debugf("Checking if live stream has ended: %s", url)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
+	ctx, finish := createYtDlpContext(30 * time.Second)
+	defer finish()
 
 	var info *ytdlp.ExtractedInfo
 	var infos []*ytdlp.ExtractedInfo
@@ -292,8 +292,8 @@ func HasLiveStreamEnded(url string) (bool, error) {
 }
 
 func checkFallback(url string, startTime time.Time) (bool, bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	ctx, finish := createYtDlpContext(10 * time.Second)
+	defer finish()
 
 	cmd := ytdlpCommand().
 		DumpJSON().

@@ -1,7 +1,6 @@
 package youtube
 
 import (
-	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -111,8 +110,8 @@ func GetPlaylistInfo(url, requesterName, requesterID string) (*PlaylistInfo, err
 }
 
 func fetchPlaylistEntries(url string) ([]*ytdlp.ExtractedInfo, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
+	ctx, finish := createYtDlpContext(60 * time.Second)
+	defer finish()
 
 	cmd := ytdlpCommand().
 		ExtractorArgs("youtube:lang=" + messages.Lang()).

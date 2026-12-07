@@ -1,6 +1,8 @@
 package player
 
 import (
+	"context"
+
 	"noraegaori/internal/audio/dsp"
 	"noraegaori/internal/audio/ffmpeg"
 	"noraegaori/internal/audio/opus"
@@ -68,7 +70,7 @@ func (cs *crossfadeState) refetchNextStream(player *GuildPlayer) {
 		}
 
 		youtube.InvalidateStreamURL(next.URL, q.SponsorBlock, bitrate)
-		freshURL, err := youtube.GetStreamURL(next.URL, q.SponsorBlock, bitrate)
+		freshURL, err := youtube.GetStreamURLContext(youtube.WithPlaybackPriority(context.Background()), next.URL, q.SponsorBlock, bitrate)
 		if err != nil {
 			cs.scope.Debugf("refetch failed for song ID %d in guild %s: %v", songID, guildID, err)
 			return

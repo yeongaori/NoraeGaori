@@ -11,6 +11,8 @@ const HookAvailabilityCacheCapacity = availabilityCacheCapacity
 const HookAvailabilityCacheTTL = availabilityCacheTTL
 const HookCircuitHalfOpen = circuitHalfOpen
 const HookCircuitOpen = circuitOpen
+const HookPlaybackYtDlpSlotCount = playbackYtDlpSlotCount
+const HookSharedYtDlpSlotCount = sharedYtDlpSlotCount
 
 type HookCircuitBreaker = circuitBreaker
 
@@ -30,6 +32,7 @@ var HookAvailabilityCacheOrder = &availabilityCacheOrder
 var HookCheckAvailabilityViaInnertube = &checkAvailabilityViaInnertube
 var HookCircuitCooldownPeriod = &circuitCooldownPeriod
 var HookCircuitOpenThreshold = &circuitOpenThreshold
+var HookCreateYtDlpContext = createYtDlpContext
 var HookDurationLabel = durationLabel
 var HookExtractVideoID = extractVideoID
 var HookGetInnertubeClient = getInnertubeClient

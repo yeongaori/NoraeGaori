@@ -1,6 +1,7 @@
 package player_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"testing"
@@ -188,7 +189,7 @@ func TestRefetchNextStreamSkipsCache(t *testing.T) {
 	guildID := "refetchnext"
 	next := seedCrossfadeQueue(t, guildID).Songs[1]
 	runs := countYtDlpRuns(t, next.URL)
-	if _, err := youtube.GetStreamURL(next.URL, false, 128000); err != nil {
+	if _, err := youtube.GetStreamURLContext(context.Background(), next.URL, false, 128000); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	stubAudioStream(t)

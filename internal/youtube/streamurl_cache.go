@@ -39,42 +39,41 @@ var (
 
 func GetStreamURLContext(ctx context.Context, url string, sponsorBlock bool, bitrate int) (string, error) {
 	key := streamURLCacheKey(url, sponsorBlock, bitrate)
+	fetch := func() (string, error) {
+		return runYtDlpStreamURL(url, sponsorBlock, bitrate)
+	}
 
-	streamURLCacheMutex.Lock()
-	if entry, exists := streamURLCacheEntries[key]; exists && time.Now().Before(entry.validUntil) {
+	var release func()
+	var pending *pendingStreamURL
+	for pending == nil {
+		streamURLCacheMutex.Lock()
+		if entry, exists := streamURLCacheEntries[key]; exists && time.Now().Before(entry.validUntil) {
+			streamURLCacheMutex.Unlock()
+			if release != nil {
+				release()
+			}
+			return entry.streamURL, nil
+		}
+		pending = pendingStreamURLs[key]
+		if pending == nil && (release != nil || hasPlaybackPriority(ctx)) {
+			pending = &pendingStreamURL{done: make(chan struct{})}
+			pendingStreamURLs[key] = pending
+			go fetchPendingStreamURL(key, pending, release, fetch)
+			release = nil
+		}
 		streamURLCacheMutex.Unlock()
-		return entry.streamURL, nil
-	}
-	pending, exists := pendingStreamURLs[key]
-	if !exists {
-		pending = &pendingStreamURL{done: make(chan struct{})}
-		pendingStreamURLs[key] = pending
-		go func() {
-			defer close(pending.done)
 
-			pending.err = recovery.Run("stream URL fetch", func() error {
-				var err error
-				pending.streamURL, err = runYtDlpStreamURL(url, sponsorBlock, bitrate)
-				return err
-			})
-
-			streamURLCacheMutex.Lock()
-			defer streamURLCacheMutex.Unlock()
-
-			delete(pendingStreamURLs, key)
-			if pending.err != nil {
-				return
+		if pending == nil {
+			var err error
+			release, err = acquireYtDlpSlot(ctx)
+			if err != nil {
+				return "", err
 			}
-			now := time.Now()
-			for cachedKey, entry := range streamURLCacheEntries {
-				if !now.Before(entry.validUntil) {
-					delete(streamURLCacheEntries, cachedKey)
-				}
-			}
-			streamURLCacheEntries[key] = streamURLCacheEntry{streamURL: pending.streamURL, validUntil: streamURLValidUntil(pending.streamURL, now)}
-		}()
+		}
 	}
-	streamURLCacheMutex.Unlock()
+	if release != nil {
+		release()
+	}
 
 	select {
 	case <-pending.done:
@@ -82,6 +81,40 @@ func GetStreamURLContext(ctx context.Context, url string, sponsorBlock bool, bit
 	case <-ctx.Done():
 		return "", ctx.Err()
 	}
+}
+
+func fetchPendingStreamURL(key string, pending *pendingStreamURL, release func(), fetch func() (string, error)) {
+	defer close(pending.done)
+
+	pending.err = recovery.Run("stream URL fetch", func() error {
+		if release == nil {
+			var err error
+			release, err = acquireYtDlpSlot(WithPlaybackPriority(context.Background()))
+			if err != nil {
+				return err
+			}
+		}
+		defer release()
+
+		var err error
+		pending.streamURL, err = fetch()
+		return err
+	})
+
+	streamURLCacheMutex.Lock()
+	defer streamURLCacheMutex.Unlock()
+
+	delete(pendingStreamURLs, key)
+	if pending.err != nil {
+		return
+	}
+	now := time.Now()
+	for cachedKey, entry := range streamURLCacheEntries {
+		if !now.Before(entry.validUntil) {
+			delete(streamURLCacheEntries, cachedKey)
+		}
+	}
+	streamURLCacheEntries[key] = streamURLCacheEntry{streamURL: pending.streamURL, validUntil: streamURLValidUntil(pending.streamURL, now)}
 }
 
 func InvalidateStreamURL(url string, sponsorBlock bool, bitrate int) {

@@ -146,6 +146,7 @@ var HookReleasePlayback = releasePlayback
 var HookReportFailure = reportFailure
 var HookReportStreamFailure = &reportStreamFailure
 var HookResolveRestartURL = resolveRestartURL
+var HookResolveSongStreamURL = resolveSongStreamURL
 var HookResumeAfterOutage = &resumeAfterOutage
 var HookResumeAutoPaused = &resumeAutoPaused
 var HookResumePlayback = &resumePlayback

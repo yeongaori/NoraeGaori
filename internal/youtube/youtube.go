@@ -209,8 +209,8 @@ func GetVideoInfo(guildID, url, requesterName, requesterID string) (*Song, error
 }
 
 func fetchInfoWithYtDlp(guildID, url string) (*ytdlp.ExtractedInfo, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
+	ctx, finish := createYtDlpContext(30 * time.Second)
+	defer finish()
 
 	var result *ytdlp.Result
 
@@ -302,10 +302,6 @@ func GetAudioFormat(bitrate int) string {
 		logger.Debugf("Using maximum quality audio")
 		return "bestaudio/best"
 	}
-}
-
-func GetStreamURL(url string, sponsorBlock bool, bitrate int) (string, error) {
-	return GetStreamURLContext(context.Background(), url, sponsorBlock, bitrate)
 }
 
 func fetchStreamURLWithYtDlp(url string, sponsorBlock bool, bitrate int) (string, error) {
