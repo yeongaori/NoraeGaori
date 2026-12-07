@@ -88,7 +88,7 @@ func fetchAPIKey() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+	req.Header.Set("User-Agent", webUserAgent)
 
 	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
 	if err != nil {
@@ -145,9 +145,15 @@ func extractVideoID(url string) string {
 
 func (c *InnertubeClient) callPlayerEndpoint(ctx context.Context, videoID string) (*innertubeResponse, error) {
 
+	cookies := loadYouTubeCookies()
+
 	reqBody := innertubeRequest{}
 	reqBody.Context.Client.ClientName = c.clientName
 	reqBody.Context.Client.ClientVersion = c.clientVersion
+	if cookies != nil {
+		reqBody.Context.Client.ClientName = webClientName
+		reqBody.Context.Client.ClientVersion = webClientVersion
+	}
 	reqBody.Context.Client.HL = "en"
 	reqBody.Context.Client.GL = "US"
 	reqBody.VideoID = videoID
@@ -168,6 +174,10 @@ func (c *InnertubeClient) callPlayerEndpoint(ctx context.Context, videoID string
 
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", c.userAgent)
+	if cookies != nil {
+		req.Header.Set("User-Agent", webUserAgent)
+		addYouTubeCookies(req, cookies)
+	}
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {

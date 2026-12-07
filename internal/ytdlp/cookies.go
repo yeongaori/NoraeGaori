@@ -18,10 +18,10 @@ func AddYouTubeCookies(args []string) ([]string, func()) {
 	return append([]string{"--cookies", path}, args...), remove
 }
 
-func CopyYouTubeCookies() (string, func()) {
+func ReadYouTubeCookies() ([]byte, error) {
 	cfg := config.GetConfig()
 	if cfg == nil || cfg.YouTubeCookiesFile == "" {
-		return "", func() {}
+		return nil, nil
 	}
 
 	source := cfg.YouTubeCookiesFile
@@ -31,9 +31,16 @@ func CopyYouTubeCookies() (string, func()) {
 		}
 	}
 
-	contents, err := os.ReadFile(source) // #nosec G304
+	return os.ReadFile(source) // #nosec G304
+}
+
+func CopyYouTubeCookies() (string, func()) {
+	contents, err := ReadYouTubeCookies()
 	if err != nil {
 		logger.Warnf("Failed to copy the YouTube cookies file, running yt-dlp without cookies: %v", err)
+		return "", func() {}
+	}
+	if contents == nil {
 		return "", func() {}
 	}
 
