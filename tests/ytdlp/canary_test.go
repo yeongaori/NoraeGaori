@@ -129,6 +129,20 @@ func TestRunCanaryPassesCookies(t *testing.T) {
 	testutil.WantPassedCookies(t)
 }
 
+func TestRunCanaryLowersPriority(t *testing.T) {
+	versionmanager := createVersionManager(t)
+
+	path := writeFakeBinary(t, filepath.Join("lib", "yt-dlp-2026.07.04"), "sleep 0.2\nnice > niceness.txt\nexit 1")
+	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: path, State: ytdlp.StatePending})
+
+	versionmanager.RunCanary("2026.07.04")
+
+	niceness, _ := os.ReadFile("niceness.txt")
+	if got := strings.TrimSpace(string(niceness)); got != "10" {
+		t.Errorf("niceness = %q, want %q", got, "10")
+	}
+}
+
 func TestRunCanaryUnavailableVideos(t *testing.T) {
 	versionmanager := createVersionManager(t)
 

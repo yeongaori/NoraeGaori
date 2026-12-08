@@ -1,6 +1,7 @@
 package ytdlp
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 
 	"noraegaori/internal/dependency"
 	"noraegaori/internal/logger"
+	"noraegaori/internal/priority"
 )
 
 const canaryAudioFormat = "bestaudio/best"
@@ -166,15 +168,8 @@ func (versionmanager *VersionManager) testExtraction(binaryPath, videoID string)
 	args, removeCookies := AddYouTubeCookies(args)
 	defer removeCookies()
 
-	cmd := exec.CommandContext(ctx, binaryPath, args...) // #nosec G204
-	output, err := cmd.Output()
-
+	output, errMsg, err := runCanaryCommand(ctx, binaryPath, args)
 	if err != nil {
-		errMsg := err.Error()
-		if exitErr, ok := err.(*exec.ExitError); ok {
-			errMsg = string(exitErr.Stderr)
-		}
-
 		if IsNetworkError(errMsg) || IsBotCheckError(errMsg) || ctx.Err() != nil {
 			return canaryResult{videoID: videoID, network: true, errMsg: errMsg}
 		}
@@ -210,6 +205,27 @@ func (versionmanager *VersionManager) testExtraction(binaryPath, videoID string)
 	}
 
 	return canaryResult{videoID: videoID, success: true}
+}
+
+func runCanaryCommand(ctx context.Context, binaryPath string, args []string) ([]byte, string, error) {
+	var output, stderr bytes.Buffer
+	cmd := exec.CommandContext(ctx, binaryPath, args...) // #nosec G204
+	cmd.Stdout = &output
+	cmd.Stderr = &stderr
+	err := cmd.Start()
+	if err == nil {
+		priority.Lower(cmd.Process)
+		err = cmd.Wait()
+	}
+	if err == nil {
+		return output.Bytes(), "", nil
+	}
+
+	errMsg := err.Error()
+	if _, ok := err.(*exec.ExitError); ok {
+		errMsg = stderr.String()
+	}
+	return output.Bytes(), errMsg, err
 }
 
 func probeStreamReachable(ctx context.Context, streamURL string) error {

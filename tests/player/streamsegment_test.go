@@ -7,11 +7,17 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 	"time"
 
+	"noraegaori/internal/dependency"
 	"noraegaori/internal/player"
+	"noraegaori/tests/testutil"
 )
 
 const clickRate = 24000
@@ -38,6 +44,26 @@ func clickTrackWave(seconds, silentSeconds int) []byte {
 		_ = binary.Write(&wave, binary.LittleEndian, field)
 	}
 	return wave.Bytes()
+}
+
+func TestAnalyzeStreamSegmentLowersPriority(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("fake executables are not portable to windows")
+	}
+	dir := t.TempDir()
+	nicenessPath := filepath.Join(dir, "niceness.txt")
+	script := filepath.Join(dir, "ffmpeg")
+	if err := os.WriteFile(script, []byte("#!/bin/sh\nsleep 0.2\nnice > "+nicenessPath+"\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	testutil.Swap(t, dependency.HookPathFFmpeg, dependency.HookCreateBinary(&dependency.HookBinaryFields{Tool: "ffmpeg", Path: script, IsSystem: true}))
+
+	_, _ = player.HookAnalyzeStreamSegment(context.Background(), "https://example.invalid/stream", 0, 1)
+
+	niceness, _ := os.ReadFile(nicenessPath)
+	if got := strings.TrimSpace(string(niceness)); got != "10" {
+		t.Errorf("niceness = %q, want %q", got, "10")
+	}
 }
 
 func TestAnalyzeStreamSegmentTrims(t *testing.T) {

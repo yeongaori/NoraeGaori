@@ -14,6 +14,7 @@ import (
 
 	"noraegaori/internal/dependency"
 	"noraegaori/internal/logger"
+	"noraegaori/internal/priority"
 	"noraegaori/internal/queue"
 )
 
@@ -292,6 +293,7 @@ func analyzeStreamSegment(ctx context.Context, streamURL string, startSec float6
 	if err = ffmpeg.Start(); err != nil {
 		return nil, fmt.Errorf("failed to start ffmpeg: %w", err)
 	}
+	priority.Lower(ffmpeg.Process)
 
 	samples, err := readFloat32Samples(stdout, analysisReadBytes(seconds))
 	if err != nil {
