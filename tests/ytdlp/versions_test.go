@@ -462,6 +462,30 @@ func TestCleanupTakesLock(t *testing.T) {
 	if _, ok := versionmanager.HookState().Versions["2026.01.01"]; ok {
 		t.Error("the stale pending version survived a scheduled cleanup on a version far past its success trigger")
 	}
+	if _, err := os.Stat(filepath.Dir(stale)); !os.IsNotExist(err) {
+		t.Error("the stale pending version directory was left on disk")
+	}
+}
+
+func TestSaveSuccessCleansUp(t *testing.T) {
+	versionmanager := createVersionManager(t)
+
+	stale := writeFakeBinary(t, filepath.Join("lib", "yt-dlp-2026.01.01"), "exit 0")
+	active := writeFakeBinary(t, filepath.Join("lib", "yt-dlp-2026.07.04"), "exit 0")
+
+	addVersion(versionmanager, "2026.01.01", &ytdlp.VersionEntry{
+		Path:         stale,
+		State:        ytdlp.StatePending,
+		RegisteredAt: time.Now().Add(-2 * ytdlp.HookStalePendingTimeout),
+	})
+	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: active, State: ytdlp.StateActive, Successes: ytdlp.HookStableSuccessCount - 1})
+	versionmanager.HookState().ActiveVersion = "2026.07.04"
+
+	versionmanager.SaveSuccess("2026.07.04", "")
+
+	if _, err := os.Stat(filepath.Dir(stale)); !os.IsNotExist(err) {
+		t.Error("the stale pending version directory was left on disk")
+	}
 }
 
 func TestCleanupConcurrentResults(t *testing.T) {
@@ -513,6 +537,20 @@ func TestActiveBinaryPathRollsBack(t *testing.T) {
 	}
 	if versionmanager.GetActiveVersion() != "2026.07.01" {
 		t.Errorf("got active %q, want %q", versionmanager.GetActiveVersion(), "2026.07.01")
+	}
+}
+
+func TestActiveBinaryPathPromotesVerified(t *testing.T) {
+	versionmanager := createVersionManager(t)
+
+	current := writeFakeBinary(t, filepath.Join("lib", "yt-dlp-2026.07.04"), "exit 0")
+	newer := writeFakeBinary(t, filepath.Join("lib", "yt-dlp-2026.07.05"), "exit 0")
+	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: current, State: ytdlp.StateActive})
+	addVersion(versionmanager, "2026.07.05", &ytdlp.VersionEntry{Path: newer, State: ytdlp.StateVerified})
+	versionmanager.HookState().ActiveVersion = "2026.07.04"
+
+	if got := versionmanager.ActiveBinaryPath(); got != newer {
+		t.Errorf("got binary %q, want the promoted binary %q", got, newer)
 	}
 }
 

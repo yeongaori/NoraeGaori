@@ -84,7 +84,7 @@ func (versionmanager *VersionManager) HookAddRecentCanaryID(videoID string) {
 }
 
 func (versionmanager *VersionManager) HookCleanupOldVersions() {
-	versionmanager.cleanupOldVersions()
+	removeDirectories(versionmanager.cleanupOldVersions())
 }
 
 func (versionmanager *VersionManager) HookGetCanaryIDs() []string {

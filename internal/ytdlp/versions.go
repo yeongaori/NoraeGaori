@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"noraegaori/internal/config"
@@ -59,8 +60,10 @@ type persistedState struct {
 }
 
 type VersionManager struct {
-	state persistedState
-	mu    sync.RWMutex
+	state        persistedState
+	mu           sync.RWMutex
+	pendingState atomic.Pointer[[]byte]
+	writeMu      sync.Mutex
 }
 
 var versionMgr *VersionManager
@@ -108,15 +111,27 @@ func (versionmanager *VersionManager) load() error {
 	return nil
 }
 
-func (versionmanager *VersionManager) persist() {
-	if err := os.MkdirAll(filepath.Dir(versionDataFile), 0750); err != nil {
-		logger.Errorf("Failed to create data dir: %v", err)
-		return
-	}
-
+func (versionmanager *VersionManager) snapshotState() {
 	data, err := json.MarshalIndent(versionmanager.state, "", "  ")
 	if err != nil {
 		logger.Errorf("Failed to marshal state: %v", err)
+		return
+	}
+	versionmanager.pendingState.Store(&data)
+}
+
+func (versionmanager *VersionManager) writePendingState() {
+	versionmanager.writeMu.Lock()
+	defer versionmanager.writeMu.Unlock()
+
+	pending := versionmanager.pendingState.Swap(nil)
+	if pending == nil {
+		return
+	}
+	data := *pending
+
+	if err := os.MkdirAll(filepath.Dir(versionDataFile), 0750); err != nil {
+		logger.Errorf("Failed to create data dir: %v", err)
 		return
 	}
 
@@ -131,6 +146,7 @@ func (versionmanager *VersionManager) persist() {
 }
 
 func (versionmanager *VersionManager) RegisterVersion(version, path string) {
+	defer versionmanager.writePendingState()
 	versionmanager.mu.Lock()
 	defer versionmanager.mu.Unlock()
 
@@ -144,11 +160,12 @@ func (versionmanager *VersionManager) RegisterVersion(version, path string) {
 		State:        StatePending,
 		RegisteredAt: time.Now(),
 	}
-	versionmanager.persist()
+	versionmanager.snapshotState()
 	logger.Debugf("Registered version %s at %s", version, path)
 }
 
 func (versionmanager *VersionManager) SetVersionState(version string, state VersionState) {
+	defer versionmanager.writePendingState()
 	versionmanager.mu.Lock()
 	defer versionmanager.mu.Unlock()
 
@@ -161,7 +178,7 @@ func (versionmanager *VersionManager) SetVersionState(version string, state Vers
 	if state == StateBlacklisted {
 		entry.BlacklistedAt = time.Now()
 	}
-	versionmanager.persist()
+	versionmanager.snapshotState()
 	logger.Debugf("Version %s -> %s", version, state)
 }
 
@@ -184,6 +201,7 @@ func (versionmanager *VersionManager) hasActiveBinary() bool {
 }
 
 func (versionmanager *VersionManager) SetActiveVersion(version string) {
+	defer versionmanager.writePendingState()
 	versionmanager.mu.Lock()
 	defer versionmanager.mu.Unlock()
 
@@ -197,7 +215,7 @@ func (versionmanager *VersionManager) SetActiveVersion(version string) {
 		entry.State = StateActive
 	}
 	versionmanager.state.ActiveVersion = version
-	versionmanager.persist()
+	versionmanager.snapshotState()
 }
 
 func (versionmanager *VersionManager) GetVersionState(version string) (VersionState, bool) {
@@ -236,6 +254,7 @@ func (versionmanager *VersionManager) HasUsableBinary() bool {
 }
 
 func (versionmanager *VersionManager) ActivateProvisional(version, path string) {
+	defer versionmanager.writePendingState()
 	versionmanager.mu.Lock()
 	defer versionmanager.mu.Unlock()
 
@@ -254,7 +273,7 @@ func (versionmanager *VersionManager) ActivateProvisional(version, path string) 
 	entry.BlacklistedAt = time.Time{}
 
 	versionmanager.state.ActiveVersion = version
-	versionmanager.persist()
+	versionmanager.snapshotState()
 	logger.Warnf("Provisionally activated %s — canary did not pass; trusting based on real traffic", version)
 }
 
@@ -265,13 +284,19 @@ func (versionmanager *VersionManager) GetLastGitHubCheck() time.Time {
 }
 
 func (versionmanager *VersionManager) SetLastGitHubCheck(t time.Time) {
+	defer versionmanager.writePendingState()
 	versionmanager.mu.Lock()
 	defer versionmanager.mu.Unlock()
 	versionmanager.state.LastGitHubCheck = t
-	versionmanager.persist()
+	versionmanager.snapshotState()
 }
 
 func (versionmanager *VersionManager) SaveSuccess(version, videoID string) {
+	var dirs []string
+	defer func() {
+		removeDirectories(dirs)
+	}()
+	defer versionmanager.writePendingState()
 	versionmanager.mu.Lock()
 	defer versionmanager.mu.Unlock()
 
@@ -294,10 +319,10 @@ func (versionmanager *VersionManager) SaveSuccess(version, videoID string) {
 
 	if version == versionmanager.state.ActiveVersion && entry.Successes == stableSuccessCount {
 		logger.Debugf("Active version %s reached %d successes, running cleanup", version, stableSuccessCount)
-		versionmanager.cleanupOldVersions()
+		dirs = versionmanager.cleanupOldVersions()
 	}
 
-	versionmanager.persist()
+	versionmanager.snapshotState()
 }
 
 func (versionmanager *VersionManager) SaveError(version, videoID string, errMsg string) {
@@ -306,6 +331,7 @@ func (versionmanager *VersionManager) SaveError(version, videoID string, errMsg 
 		return
 	}
 
+	defer versionmanager.writePendingState()
 	versionmanager.mu.Lock()
 	defer versionmanager.mu.Unlock()
 
@@ -339,7 +365,7 @@ func (versionmanager *VersionManager) SaveError(version, videoID string, errMsg 
 	})
 
 	logger.Debugf("Saved error for version %s (video: %s), %d errors in window", version, videoID, len(entry.Errors))
-	versionmanager.persist()
+	versionmanager.snapshotState()
 }
 
 func (versionmanager *VersionManager) IsActiveFailing() bool {
@@ -415,6 +441,40 @@ func (versionmanager *VersionManager) selectBestVersion() string {
 }
 
 func (versionmanager *VersionManager) ActiveBinaryPath() string {
+	versionmanager.mu.RLock()
+	shouldUpdate := versionmanager.shouldUpdateActiveVersion()
+	versionmanager.mu.RUnlock()
+	if shouldUpdate {
+		versionmanager.updateActiveVersion()
+	}
+
+	versionmanager.mu.RLock()
+	entry, ok := versionmanager.state.Versions[versionmanager.state.ActiveVersion]
+	path := ""
+	if ok {
+		path = entry.Path
+	}
+	versionmanager.mu.RUnlock()
+
+	if ok {
+		if _, err := os.Stat(path); err == nil {
+			return path
+		}
+		logger.Errorf("Active binary %s missing on disk; falling back to legacy path", path)
+	}
+
+	return GetLegacyBinaryPath()
+}
+
+func (versionmanager *VersionManager) shouldUpdateActiveVersion() bool {
+	if bestVerified := versionmanager.findBestVerified(); bestVerified > versionmanager.state.ActiveVersion {
+		return true
+	}
+	return versionmanager.shouldRollback() && versionmanager.selectBestVersion() != versionmanager.state.ActiveVersion
+}
+
+func (versionmanager *VersionManager) updateActiveVersion() {
+	defer versionmanager.writePendingState()
 	versionmanager.mu.Lock()
 	defer versionmanager.mu.Unlock()
 
@@ -434,21 +494,12 @@ func (versionmanager *VersionManager) ActiveBinaryPath() string {
 				entry.State = StateActive
 			}
 			versionmanager.state.ActiveVersion = best
-			versionmanager.persist()
+			versionmanager.snapshotState()
 		}
 	}
-
-	if entry, ok := versionmanager.state.Versions[versionmanager.state.ActiveVersion]; ok {
-		if _, err := os.Stat(entry.Path); err == nil {
-			return entry.Path
-		}
-		logger.Errorf("Active binary %s missing on disk; falling back to legacy path", entry.Path)
-	}
-
-	return GetLegacyBinaryPath()
 }
 
-func (versionmanager *VersionManager) tryPromoteVerified() {
+func (versionmanager *VersionManager) findBestVerified() string {
 	var bestVerified string
 	for ver, entry := range versionmanager.state.Versions {
 		if entry.State == StateVerified {
@@ -457,7 +508,11 @@ func (versionmanager *VersionManager) tryPromoteVerified() {
 			}
 		}
 	}
+	return bestVerified
+}
 
+func (versionmanager *VersionManager) tryPromoteVerified() {
+	bestVerified := versionmanager.findBestVerified()
 	if bestVerified == "" || bestVerified <= versionmanager.state.ActiveVersion {
 		return
 	}
@@ -472,16 +527,21 @@ func (versionmanager *VersionManager) tryPromoteVerified() {
 
 	versionmanager.state.Versions[bestVerified].State = StateActive
 	versionmanager.state.ActiveVersion = bestVerified
-	versionmanager.persist()
+	versionmanager.snapshotState()
 }
 
 func (versionmanager *VersionManager) Cleanup() {
+	var dirs []string
+	defer func() {
+		removeDirectories(dirs)
+	}()
+	defer versionmanager.writePendingState()
 	versionmanager.mu.Lock()
 	defer versionmanager.mu.Unlock()
-	versionmanager.cleanupOldVersions()
+	dirs = versionmanager.cleanupOldVersions()
 }
 
-func (versionmanager *VersionManager) cleanupOldVersions() {
+func (versionmanager *VersionManager) cleanupOldVersions() []string {
 	active := versionmanager.state.ActiveVersion
 	fallback := versionmanager.selectBestVersion()
 
@@ -529,27 +589,31 @@ func (versionmanager *VersionManager) cleanupOldVersions() {
 		}
 	}
 
-	versionmanager.removeVersions(toDelete, keptRecords)
+	return versionmanager.removeVersions(toDelete, keptRecords)
 }
 
-func (versionmanager *VersionManager) removeVersions(toDelete []string, keptRecords map[string]bool) {
+func (versionmanager *VersionManager) removeVersions(toDelete []string, keptRecords map[string]bool) []string {
+	dirs := make([]string, 0, len(toDelete))
 	for _, ver := range toDelete {
-		entry := versionmanager.state.Versions[ver]
-
-		dir := filepath.Dir(entry.Path)
-		if err := os.RemoveAll(dir); err != nil {
-			logger.Debugf("Failed to remove directory %s: %v", dir, err)
-		} else {
-			logger.Debugf("Removed version directory: %s", dir)
-		}
-
+		dirs = append(dirs, filepath.Dir(versionmanager.state.Versions[ver].Path))
 		if !keptRecords[ver] {
 			delete(versionmanager.state.Versions, ver)
 		}
 	}
 
 	if len(toDelete) > 0 {
-		versionmanager.persist()
+		versionmanager.snapshotState()
 		logger.Debugf("Cleanup complete: removed %d version(s), %d remaining", len(toDelete), len(versionmanager.state.Versions))
+	}
+	return dirs
+}
+
+func removeDirectories(dirs []string) {
+	for _, dir := range dirs {
+		if err := os.RemoveAll(dir); err != nil {
+			logger.Debugf("Failed to remove directory %s: %v", dir, err)
+		} else {
+			logger.Debugf("Removed version directory: %s", dir)
+		}
 	}
 }

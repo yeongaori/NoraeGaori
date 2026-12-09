@@ -2,13 +2,101 @@ package ytdlp_test
 
 import (
 	"encoding/json"
+	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"sync"
+	"syscall"
 	"testing"
 	"time"
 
 	"noraegaori/internal/ytdlp"
 )
+
+func blockStateWrite(t *testing.T) func() {
+	t.Helper()
+
+	tempFile := ytdlp.HookVersionDataFile + ".tmp"
+	if err := os.MkdirAll(filepath.Dir(tempFile), 0750); err != nil {
+		t.Fatal(err)
+	}
+	if err := exec.Command("mkfifo", tempFile).Run(); err != nil {
+		t.Skipf("mkfifo is not available: %v", err)
+	}
+
+	release := sync.OnceFunc(func() {
+		reader, err := os.OpenFile(tempFile, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+		if err != nil {
+			t.Errorf("failed to open the state file pipe: %v", err)
+			return
+		}
+		_, _ = io.Copy(io.Discard, reader)
+		_ = reader.Close()
+	})
+	t.Cleanup(release)
+	return release
+}
+
+func TestStateWriteSkipsLock(t *testing.T) {
+	versionmanager := createVersionManager(t)
+	active := writeFakeBinary(t, filepath.Join("lib", "yt-dlp-2026.07.04"), "exit 0")
+	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: active, State: ytdlp.StateActive})
+	versionmanager.HookState().ActiveVersion = "2026.07.04"
+	release := blockStateWrite(t)
+
+	saved := make(chan struct{})
+	go func() {
+		defer close(saved)
+		versionmanager.SaveSuccess("2026.07.04", "")
+	}()
+	time.Sleep(100 * time.Millisecond)
+
+	lookups := []struct {
+		name   string
+		lookup func()
+	}{
+		{"GetActiveVersion", func() { versionmanager.GetActiveVersion() }},
+		{"ActiveBinaryPath", func() { versionmanager.ActiveBinaryPath() }},
+	}
+	for _, lookup := range lookups {
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			lookup.lookup()
+		}()
+		select {
+		case <-done:
+		case <-time.After(time.Second):
+			t.Errorf("%s waited for the state file write", lookup.name)
+		}
+	}
+
+	release()
+	<-saved
+}
+
+func TestConcurrentSaveSuccessPersistsAll(t *testing.T) {
+	versionmanager := createVersionManager(t)
+	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: "lib/a/yt-dlp", State: ytdlp.StateVerified})
+
+	const saves = 50
+	var wg sync.WaitGroup
+	for range saves {
+		wg.Go(func() {
+			versionmanager.SaveSuccess("2026.07.04", "")
+		})
+	}
+	wg.Wait()
+
+	reloaded := &ytdlp.VersionManager{}
+	if err := reloaded.HookLoad(); err != nil {
+		t.Fatalf("load returned %v, want nil", err)
+	}
+	if got := reloaded.HookState().Versions["2026.07.04"].Successes; got != saves {
+		t.Errorf("saved successes = %d, want %d", got, saves)
+	}
+}
 
 func TestPersistAndLoadRoundTrip(t *testing.T) {
 	versionmanager := createVersionManager(t)
