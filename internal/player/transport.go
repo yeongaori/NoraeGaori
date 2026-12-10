@@ -156,7 +156,6 @@ func Seek(guildID string, positionMs int) error {
 		player.mu.Unlock()
 		return ErrNotPlaying
 	}
-	song.SeekTime = positionMs
 	player.Seeking = true
 	player.SeekTargetMs = positionMs
 	select {

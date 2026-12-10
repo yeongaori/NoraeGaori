@@ -91,6 +91,32 @@ func TestSkipFadeOutGuard(t *testing.T) {
 	}
 }
 
+func TestSeekKeepsCachedQueue(t *testing.T) {
+	guildID := "seekcache"
+	setupPlayerDB(t, guildID, 1)
+
+	guildPlayer := player.GetPlayer(guildID)
+	guildPlayer.HookMu().Lock()
+	guildPlayer.Playing = true
+	guildPlayer.StopChan = make(chan struct{})
+	guildPlayer.HookMu().Unlock()
+
+	q, err := queue.GetQueue(guildID, false)
+	if err != nil || q == nil || len(q.Songs) == 0 {
+		t.Fatalf("queue not ready: %v", err)
+	}
+	song := q.Songs[0]
+	want := song.SeekTime
+
+	if err := player.Seek(guildID, 5000); err != nil {
+		t.Fatalf("Seek returned %v, want nil", err)
+	}
+
+	if song.SeekTime != want {
+		t.Errorf("cached seek time = %d, want %d", song.SeekTime, want)
+	}
+}
+
 func TestPlayAudioStopsOnSignal(t *testing.T) {
 	guildID := "stoptest"
 	setupPlayerDB(t, guildID, 1)

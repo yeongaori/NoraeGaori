@@ -465,7 +465,6 @@ func (p *songPlayback) takeRestartRequest() (string, bool) {
 		player.Seeking = false
 
 		p.seekTime = player.SeekTargetMs
-		p.song.SeekTime = p.seekTime
 		player.FadeInNext = true
 		player.StopChan = make(chan struct{})
 	}
@@ -498,8 +497,7 @@ func (p *songPlayback) saveCrashPosition() {
 	currentPosition := int(time.Since(p.player.PlaybackStart).Milliseconds())
 	p.player.mu.Unlock()
 
-	if currentPosition > p.song.SeekTime+1000 {
-		p.song.SeekTime = currentPosition
+	if currentPosition > p.seekTime+1000 {
 		logger.Infof("Crash recovery: will resume from position %dms for: %s", currentPosition, p.song.Title)
 
 		if err := queue.UpdateSongSeekTime(p.guildID, p.song.ID, currentPosition); err != nil {

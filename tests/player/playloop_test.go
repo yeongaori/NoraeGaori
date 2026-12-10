@@ -205,6 +205,43 @@ func TestPlaySingleSongRefetchesURL(t *testing.T) {
 	}
 }
 
+func TestPlaySingleSongKeepsSeekOnCrash(t *testing.T) {
+	guildID := "singlecrashseek"
+	preparedPlayer(t, guildID, 1)
+	stubStreamURL(t, "https://example.invalid/stream", nil)
+	stubJoinVoice(t, newMockVoiceConn(), nil)
+	testutil.Swap(t, player.HookRetryDelay, time.Millisecond)
+	testutil.Swap(t, player.HookReportStreamFailure, func(string, error) {})
+
+	q, err := queue.GetQueue(guildID, true)
+	if err != nil || q == nil || len(q.Songs) == 0 {
+		t.Fatalf("queue not ready: %v", err)
+	}
+	const want = 60000
+	if _, err := queue.SaveSeekTime(guildID, q.Songs[0].ID, want); err != nil {
+		t.Fatalf("failed to save the seek time: %v", err)
+	}
+
+	failed := newFakeStream(0)
+	failed.errs <- errors.New("ffmpeg produced no audio: exit status 8")
+	failed.sendFrames(5)
+	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, func()) (player.HookAudioStream, error) {
+		return failed, nil
+	})
+
+	if got := player.HookPlaySingleSong(nil, guildID); got != player.HookPlayContinue {
+		t.Fatalf("got %v, want playContinue", got)
+	}
+
+	reloaded, err := queue.GetQueue(guildID, true)
+	if err != nil || reloaded == nil || len(reloaded.Songs) == 0 {
+		t.Fatalf("failed to reload the queue: %v", err)
+	}
+	if got := reloaded.Songs[0].SeekTime; got != want {
+		t.Errorf("seek time = %d, want %d", got, want)
+	}
+}
+
 func TestPlaySingleSongExhausted(t *testing.T) {
 	guildID := "singleexhaust"
 	preparedPlayer(t, guildID, 1)
