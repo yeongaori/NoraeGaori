@@ -49,7 +49,6 @@
     "total_memory": "총 메모리",
     "memory_usage": "메모리 사용량",
     "bot_memory": "봇 메모리 사용량",
-    "server_memory": "현재 서버 메모리",
     "playing_servers": "재생 중인 서버"
   },
 
@@ -453,7 +452,7 @@
     "total_memory_value": "`%.2f GB`",
     "memory_usage_value": "`%.0f MB / %.2f GB (%.2f%%)`",
     "bot_memory_value": "```Heap: %.2f MB\nRSS: %.2f MB```",
-    "server_memory_value": "`%.2f MB`",
+    "bot_memory_unknown_rss_value": "```Heap: %.2f MB\nRSS: 알 수 없음```",
     "playing_servers_value": "`%d개 서버`"
   },
 

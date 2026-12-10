@@ -124,7 +124,6 @@ type FieldMessages struct {
 	TotalMemory    string `json:"total_memory"`
 	MemoryUsage    string `json:"memory_usage"`
 	BotMemory      string `json:"bot_memory"`
-	ServerMemory   string `json:"server_memory"`
 	PlayingServers string `json:"playing_servers"`
 }
 
@@ -281,17 +280,17 @@ type DropdownMenuMessages struct {
 }
 
 type StatusMessages struct {
-	LoadingTitle        string `json:"loading_title"`
-	LoadingDesc         string `json:"loading_desc"`
-	Title               string `json:"title"`
-	Description         string `json:"description"`
-	CPUInfoValue        string `json:"cpu_info_value"`
-	CPUUsageValue       string `json:"cpu_usage_value"`
-	TotalMemoryValue    string `json:"total_memory_value"`
-	MemoryUsageValue    string `json:"memory_usage_value"`
-	BotMemoryValue      string `json:"bot_memory_value"`
-	ServerMemoryValue   string `json:"server_memory_value"`
-	PlayingServersValue string `json:"playing_servers_value"`
+	LoadingTitle             string `json:"loading_title"`
+	LoadingDesc              string `json:"loading_desc"`
+	Title                    string `json:"title"`
+	Description              string `json:"description"`
+	CPUInfoValue             string `json:"cpu_info_value"`
+	CPUUsageValue            string `json:"cpu_usage_value"`
+	TotalMemoryValue         string `json:"total_memory_value"`
+	MemoryUsageValue         string `json:"memory_usage_value"`
+	BotMemoryValue           string `json:"bot_memory_value"`
+	BotMemoryUnknownRSSValue string `json:"bot_memory_unknown_rss_value"`
+	PlayingServersValue      string `json:"playing_servers_value"`
 }
 
 type MusicMessages struct {

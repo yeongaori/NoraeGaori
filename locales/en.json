@@ -49,7 +49,6 @@
     "total_memory": "Total Memory",
     "memory_usage": "Memory Usage",
     "bot_memory": "Bot Memory Usage",
-    "server_memory": "Current Server Memory",
     "playing_servers": "Playing Servers"
   },
 
@@ -453,7 +452,7 @@
     "total_memory_value": "`%.2f GB`",
     "memory_usage_value": "`%.0f MB / %.2f GB (%.2f%%)`",
     "bot_memory_value": "```Heap: %.2f MB\nRSS: %.2f MB```",
-    "server_memory_value": "`%.2f MB`",
+    "bot_memory_unknown_rss_value": "```Heap: %.2f MB\nRSS: Unknown```",
     "playing_servers_value": "`%d servers`"
   },
 

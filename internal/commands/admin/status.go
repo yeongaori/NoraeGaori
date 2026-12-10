@@ -3,16 +3,17 @@ package admin
 import (
 	"fmt"
 	"noraegaori/internal/discord"
+	"os"
 	"runtime"
 	"time"
 
 	"github.com/bwmarrin/discordgo"
 	"github.com/shirou/gopsutil/v3/cpu"
 	"github.com/shirou/gopsutil/v3/mem"
+	"github.com/shirou/gopsutil/v3/process"
 	"noraegaori/internal/logger"
 	"noraegaori/internal/messages"
 	"noraegaori/internal/player"
-	"noraegaori/internal/queue"
 )
 
 type systemStats struct {
@@ -24,11 +25,23 @@ type systemStats struct {
 	memoryUsagePercent float64
 	botHeapUsed        float64
 	botRSS             float64
-	guildMemoryUsage   float64
+	hasBotRSS          bool
 	playingGuildsCount int
 }
 
-func gatherSystemStats(s *discordgo.Session, guildID string) systemStats {
+var readBotRSS = func() (uint64, error) {
+	botProcess, err := process.NewProcess(int32(os.Getpid()))
+	if err != nil {
+		return 0, err
+	}
+	memory, err := botProcess.MemoryInfo()
+	if err != nil {
+		return 0, err
+	}
+	return memory.RSS, nil
+}
+
+func gatherSystemStats(s *discordgo.Session) systemStats {
 	var stats systemStats
 
 	cpuInfo, err := cpu.Info()
@@ -56,11 +69,14 @@ func gatherSystemStats(s *discordgo.Session, guildID string) systemStats {
 	var m runtime.MemStats
 	runtime.ReadMemStats(&m)
 	stats.botHeapUsed = float64(m.HeapAlloc) / 1024 / 1024
-	stats.botRSS = float64(m.Sys) / 1024 / 1024
+	rss, err := readBotRSS()
+	if err != nil {
+		logger.Debugf("Failed to read the bot RSS: %v", err)
+	} else {
+		stats.botRSS = float64(rss) / 1024 / 1024
+		stats.hasBotRSS = true
+	}
 	logger.Debugf("Bot memory: Heap %.2f MB, RSS %.2f MB", stats.botHeapUsed, stats.botRSS)
-
-	stats.guildMemoryUsage = getGuildMemoryUsage(guildID)
-	logger.Debugf("Guild memory: %.2f MB", stats.guildMemoryUsage)
 
 	stats.playingGuildsCount = countPlayingGuilds(s)
 	logger.Debugf("Playing guilds: %d", stats.playingGuildsCount)
@@ -69,6 +85,10 @@ func gatherSystemStats(s *discordgo.Session, guildID string) systemStats {
 
 func statusEmbed(guildID, requester string, stats *systemStats) *discordgo.MessageEmbed {
 	t := messages.T(guildID)
+	botMemory := fmt.Sprintf(t.Status.BotMemoryUnknownRSSValue, stats.botHeapUsed)
+	if stats.hasBotRSS {
+		botMemory = fmt.Sprintf(t.Status.BotMemoryValue, stats.botHeapUsed, stats.botRSS)
+	}
 	return &discordgo.MessageEmbed{
 		Color:       messages.ColorInfo,
 		Title:       t.Status.Title,
@@ -96,12 +116,7 @@ func statusEmbed(guildID, requester string, stats *systemStats) *discordgo.Messa
 			},
 			{
 				Name:   t.Fields.BotMemory,
-				Value:  fmt.Sprintf(t.Status.BotMemoryValue, stats.botHeapUsed, stats.botRSS),
-				Inline: true,
-			},
-			{
-				Name:   t.Fields.ServerMemory,
-				Value:  fmt.Sprintf(t.Status.ServerMemoryValue, stats.guildMemoryUsage),
+				Value:  botMemory,
 				Inline: true,
 			},
 			{
@@ -126,7 +141,7 @@ func HandleStatus(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 
 	logger.Debugf("Starting system info gathering")
 
-	stats := gatherSystemStats(s, i.GuildID)
+	stats := gatherSystemStats(s)
 	infoEmbed := statusEmbed(i.GuildID, i.Member.User.Username, &stats)
 
 	logger.Debugf("Updating response with info embed")
@@ -137,24 +152,6 @@ func HandleStatus(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	logger.Debugf("Successfully updated response")
 
 	return nil
-}
-
-func getGuildMemoryUsage(guildID string) float64 {
-	q, err := queue.GetQueue(guildID, false)
-	if err != nil || q == nil {
-		return 0.0
-	}
-
-	memoryUsage := 0.0
-
-	memoryUsage += 1.0
-
-	if len(q.Songs) > 0 {
-
-		memoryUsage += float64(len(q.Songs)) * 2.5
-	}
-
-	return memoryUsage
 }
 
 func countPlayingGuilds(s *discordgo.Session) int {
