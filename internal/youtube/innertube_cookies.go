@@ -25,7 +25,7 @@ const (
 func loadYouTubeCookies() []*http.Cookie {
 	contents, err := ytdlp.ReadYouTubeCookies()
 	if err != nil {
-		logger.Warnf("Failed to read the YouTube cookies file, calling innertube without cookies: %v", err)
+		logger.Warnf("Failed to read the YouTube cookies: %v", err)
 		return nil
 	}
 

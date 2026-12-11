@@ -63,7 +63,7 @@ func ReadYouTubeCookies() ([]byte, error) {
 func CopyYouTubeCookies() (string, func()) {
 	contents, err := ReadYouTubeCookies()
 	if err != nil {
-		logger.Warnf("Failed to copy the YouTube cookies file, running yt-dlp without cookies: %v", err)
+		logger.Warnf("Failed to copy the YouTube cookies: %v", err)
 		return "", func() {}
 	}
 	if contents == nil {
@@ -72,7 +72,7 @@ func CopyYouTubeCookies() (string, func()) {
 
 	temp, err := os.CreateTemp("", "www.youtube.com_cookies.txt")
 	if err != nil {
-		logger.Warnf("Failed to copy the YouTube cookies file, running yt-dlp without cookies: %v", err)
+		logger.Warnf("Failed to copy the YouTube cookies: %v", err)
 		return "", func() {}
 	}
 	remove := func() {
@@ -82,7 +82,7 @@ func CopyYouTubeCookies() (string, func()) {
 	_, writeErr := temp.Write(contents)
 	if err := errors.Join(writeErr, temp.Close()); err != nil {
 		remove()
-		logger.Warnf("Failed to copy the YouTube cookies file, running yt-dlp without cookies: %v", err)
+		logger.Warnf("Failed to copy the YouTube cookies: %v", err)
 		return "", func() {}
 	}
 	return temp.Name(), remove
