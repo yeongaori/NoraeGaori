@@ -35,7 +35,11 @@ func runYtDlp(ctx context.Context, cmd *ytdlp.Command, url string) (*ytdlp.Resul
 	if cookiesPath != "" {
 		cmd = cmd.Cookies(cookiesPath)
 	}
-	return cmd.Run(ctx, url)
+	result, err := cmd.Run(ctx, url)
+	if result != nil {
+		ytdlpUpdater.WarnInvalidYouTubeCookies(result.Stderr)
+	}
+	return result, err
 }
 
 func videoInfoCommand() *ytdlp.Command {

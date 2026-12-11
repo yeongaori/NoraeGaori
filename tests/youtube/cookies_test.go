@@ -3,16 +3,19 @@ package youtube_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/lrstanley/go-ytdlp"
 
 	"noraegaori/internal/messages"
 	"noraegaori/internal/youtube"
 	"noraegaori/tests/testutil"
+	"noraegaori/tests/testutil/logtest"
 )
 
 const botCheckReason = "Sign in to confirm you’re not a bot"
@@ -42,6 +45,49 @@ func TestYtDlpRunsPassCookies(t *testing.T) {
 			tc.run()
 
 			testutil.WantPassedCookies(t)
+		})
+	}
+}
+
+func TestRunYtDlpWarnsInvalidCookies(t *testing.T) {
+	const invalidCookiesScript = `echo "WARNING: [youtube] The provided YouTube account cookies are no longer valid. They have likely been rotated in the browser as a security measure." >&2
+echo https://example.invalid/stream`
+
+	resetAvailability(t)
+	useVersionManager(t)
+	stubInnertube(t, "LOGIN_REQUIRED", botCheckReason)
+	cookiesPath := testutil.UseYouTubeCookies(t)
+	readLog := logtest.Capture(t)
+	export := time.Now().UnixNano()
+
+	steps := []struct {
+		name       string
+		script     string
+		isExported bool
+		want       int
+	}{
+		{"invalid cookies", invalidCookiesScript, true, 1},
+		{"the same cookies again", invalidCookiesScript, false, 1},
+		{"re-exported cookies", invalidCookiesScript, true, 2},
+		{"valid cookies", "echo https://example.invalid/stream", true, 2},
+	}
+	for i := range steps {
+		step := &steps[i]
+		t.Run(step.name, func(t *testing.T) {
+			writeFakeBinary(t, step.script)
+			if step.isExported {
+				export++
+				contents := fmt.Sprintf("# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1900000000\tSAPISID\t%d\n", export)
+				if err := os.WriteFile(cookiesPath, []byte(contents), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			_, _ = youtube.IsLiveStreamActive(restrictedVideoURL)
+
+			if got := strings.Count(readLog(), "The YouTube cookies are no longer valid"); got != step.want {
+				t.Errorf("logged %d invalid cookie warnings, want %d", got, step.want)
+			}
 		})
 	}
 }

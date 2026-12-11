@@ -1,14 +1,40 @@
 package ytdlp
 
 import (
+	"crypto/sha256"
 	"errors"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"noraegaori/internal/config"
 	"noraegaori/internal/logger"
 )
+
+var (
+	warnedCookiesHash  [sha256.Size]byte
+	warnedCookiesMutex sync.Mutex
+)
+
+func WarnInvalidYouTubeCookies(stderr string) {
+	if !strings.Contains(stderr, "cookies are no longer valid") {
+		return
+	}
+	contents, err := ReadYouTubeCookies()
+	if err != nil || contents == nil {
+		return
+	}
+
+	hash := sha256.Sum256(contents)
+	warnedCookiesMutex.Lock()
+	defer warnedCookiesMutex.Unlock()
+	if hash == warnedCookiesHash {
+		return
+	}
+	warnedCookiesHash = hash
+	logger.Warnf("The YouTube cookies are no longer valid, export them again")
+}
 
 func AddYouTubeCookies(args []string) ([]string, func()) {
 	path, remove := CopyYouTubeCookies()
