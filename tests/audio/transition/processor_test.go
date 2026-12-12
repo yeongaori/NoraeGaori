@@ -42,7 +42,7 @@ func combinedRecipe(choices ...styleChoice) *transition.Recipe {
 	recipe := transition.DefaultRecipe()
 	for i := range choices {
 		choice := &choices[i]
-		recipe.Apply(transition.ExpandLegacy(choice.category, choice.style))
+		recipe.Apply(transition.OverrideMap(transition.ExpandLegacy(choice.category, choice.style)))
 	}
 	return &recipe
 }

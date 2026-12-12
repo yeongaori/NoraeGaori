@@ -27,7 +27,7 @@ type HookPanelLocationFields struct {
 
 type HookPanelStateFields struct {
 	Pairs          []transitionPair
-	GuildOverrides map[string]string
+	GuildOverrides queue.Overrides
 	AutoSelect     bool
 	Crossfade      bool
 	AutoMixBeats   int

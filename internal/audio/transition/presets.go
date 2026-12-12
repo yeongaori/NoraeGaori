@@ -43,7 +43,7 @@ func createPresetRecipes() map[int]*Recipe {
 	for preset, styles := range presetStyles {
 		recipe := DefaultRecipe()
 		for index, category := range presetCategories {
-			recipe.Apply(ExpandLegacy(category, styles[index]))
+			recipe.Apply(OverrideMap(ExpandLegacy(category, styles[index])))
 		}
 		recipes[preset] = &recipe
 	}

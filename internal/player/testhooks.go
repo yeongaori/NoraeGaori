@@ -54,7 +54,7 @@ type HookFadeSettingsFields struct {
 	CrossfadeSec   float64
 	AutoMixBeats   int
 	RepeatMode     int
-	StyleOverrides map[string]string
+	StyleOverrides queue.Overrides
 }
 
 var HookAnalysisMaxBytes = analysisReadBytes(analysisHeadSecs)

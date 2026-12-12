@@ -19,7 +19,7 @@ func mixInPhaseTones(t *testing.T, amplitude, volume float64, frames int) []int1
 		t.Fatalf("opus encoder: %v", err)
 	}
 	recipe := transition.DefaultRecipe()
-	recipe.Apply(transition.ExpandLegacy(transition.ShortcutVolume, "overlap"))
+	recipe.Apply(transition.OverrideMap(transition.ExpandLegacy(transition.ShortcutVolume, "overlap")))
 
 	cs := player.HookNewCrossfadeState()
 	*cs.HookCrossfadeFrames() = 200
@@ -100,10 +100,10 @@ func armLoopTransition(t *testing.T, guildID string, periodSec float64) (*player
 		Crossfade:    true,
 		AutoMixBeats: 16,
 		RepeatMode:   queue.RepeatOff,
-		StyleOverrides: map[string]string{
+		StyleOverrides: queue.CreateOverrides(map[string]string{
 			"volume_out": "fast_at_end", "volume_in": "slow", "eq_out": "none", "eq_in": "none",
 			"filter_out": "none", "filter_in": "none", "fx_out": "none", "loop": "four_beats",
-		},
+		}),
 	})
 	endState := &ffmpeg.EndState{
 		TotalFrames:    20000,

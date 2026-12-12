@@ -14,5 +14,5 @@ type Song struct {
 	Uploader       string
 	IsLive         bool
 
-	AutoMixOverrides map[string]string
+	AutoMixOverrides Overrides
 }

@@ -377,9 +377,9 @@ func (cs *crossfadeState) plan(player *GuildPlayer, es *ffmpeg.EndState, sentFra
 	return true
 }
 
-func songOverrides(song *queue.Song) map[string]string {
+func songOverrides(song *queue.Song) queue.Overrides {
 	if song == nil {
-		return nil
+		return queue.Overrides{}
 	}
 	return song.AutoMixOverrides
 }

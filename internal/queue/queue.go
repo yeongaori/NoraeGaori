@@ -41,7 +41,7 @@ type Queue struct {
 	Crossfade         bool
 	CrossfadeDuration float64
 	TrimSilence       bool
-	AutoMixOverrides  map[string]string
+	AutoMixOverrides  Overrides
 }
 
 type cacheEntry struct {
@@ -116,7 +116,7 @@ type guildSettingsRow struct {
 	crossfade         bool
 	crossfadeDuration float64
 	trimSilence       bool
-	autoMixOverrides  map[string]string
+	autoMixOverrides  Overrides
 	autoLeave         bool
 	autoPause         bool
 	autoResume        bool
@@ -215,7 +215,7 @@ func loadGuildSettingsRow(guildID string) (guildSettingsRow, error) {
 		crossfade:         crossfade == 1,
 		crossfadeDuration: crossfadeDuration,
 		trimSilence:       trimSilence == 1,
-		autoMixOverrides:  DecodeOverrides(overrides),
+		autoMixOverrides:  Overrides{values: DecodeOverrides(overrides)},
 		autoLeave:         autoLeave == 1,
 		autoPause:         autoPause == 1,
 		autoResume:        autoResume == 1,
@@ -250,7 +250,7 @@ func loadQueueSongs(guildID string) ([]*Song, error) {
 			return nil, fmt.Errorf("failed to scan song: %w", err)
 		}
 		song.IsLive = isLive == 1
-		song.AutoMixOverrides = DecodeOverrides(overrides)
+		song.AutoMixOverrides = Overrides{values: DecodeOverrides(overrides)}
 		songs = append(songs, &song)
 	}
 

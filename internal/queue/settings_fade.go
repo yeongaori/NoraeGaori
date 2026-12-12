@@ -58,8 +58,8 @@ func SetAutoMixBeats(guildID string, beats int) error {
 	return saveGuildSetting(guildID, "automix_beats", beats)
 }
 
-func GetAutoMixOverrides(guildID string) (map[string]string, error) {
-	return readSetting(guildID, autoMixOverridesColumn, nil, func(settings *guildSettingsRow) map[string]string {
+func GetAutoMixOverrides(guildID string) (Overrides, error) {
+	return readSetting(guildID, autoMixOverridesColumn, Overrides{}, func(settings *guildSettingsRow) Overrides {
 		return settings.autoMixOverrides
 	})
 }

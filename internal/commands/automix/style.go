@@ -43,14 +43,14 @@ func joinCategories(categories []transition.Category) string {
 	return strings.Join(names, ", ")
 }
 
-func currentGuildStyle(overrides map[string]string, category transition.Category) string {
+func currentGuildStyle(overrides queue.Overrides, category transition.Category) string {
 	targets := transition.ShortcutTargets(category)
 	if len(targets) == 0 {
 		targets = []transition.Category{category}
 	}
 	values := make([]string, 0, len(targets))
 	for _, target := range targets {
-		value, ok := overrides[string(target)]
+		value, ok := overrides.Lookup(string(target))
 		if !ok {
 			value = transition.StyleAuto
 		}

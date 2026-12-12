@@ -31,7 +31,7 @@ func checkSongs(count int, title string) []*queue.Song {
 func checkPanelState(songs []*queue.Song, guildOverrides map[string]string, autoSelect bool) *automix.HookPanelState {
 	return automix.HookCreatePanelState(&automix.HookPanelStateFields{
 		Pairs:          automix.HookTransitionPairs(songs),
-		GuildOverrides: guildOverrides,
+		GuildOverrides: queue.CreateOverrides(guildOverrides),
 		AutoSelect:     autoSelect,
 		Crossfade:      true,
 		AutoMixBeats:   16,

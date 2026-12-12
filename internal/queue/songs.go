@@ -176,7 +176,7 @@ func insertSongs(tx *sql.Tx, guildID string, songs []*Song, position int) (int, 
 			values = append(values,
 				guildID, song.URL, song.Title, song.Duration, song.Thumbnail,
 				song.RequestedByID, song.RequestedByTag, position+batchStart+i, song.Uploader, boolToInt(song.IsLive),
-				EncodeOverrides(song.AutoMixOverrides),
+				EncodeOverrides(song.AutoMixOverrides.values),
 			)
 		}
 

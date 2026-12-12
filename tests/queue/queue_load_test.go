@@ -1,6 +1,7 @@
 package queue_test
 
 import (
+	"maps"
 	"testing"
 
 	"noraegaori/internal/config"
@@ -57,8 +58,8 @@ func TestLoadQueueFromDBDefaults(t *testing.T) {
 		{"RepeatMode", q.RepeatMode, 0},
 	})
 
-	if len(q.AutoMixOverrides) != 0 {
-		t.Errorf("AutoMixOverrides = %v, want none so every style stays auto", q.AutoMixOverrides)
+	if got := maps.Collect(q.AutoMixOverrides.All()); len(got) != 0 {
+		t.Errorf("AutoMixOverrides = %v, want none so every style stays auto", got)
 	}
 
 	flags := map[string]bool{
@@ -133,8 +134,8 @@ func TestLoadQueueFromDBColumns(t *testing.T) {
 		t.Errorf("Paused/Playing/Loading = %v/%v/%v, want all true", q.Paused, q.Playing, q.Loading)
 	}
 
-	if len(q.AutoMixOverrides) != 2 || q.AutoMixOverrides["eq_out"] != "hi_fast" || q.AutoMixOverrides["fx_in"] != "phaser" {
-		t.Errorf("AutoMixOverrides = %v, want eq_out=hi_fast and fx_in=phaser", q.AutoMixOverrides)
+	if got := maps.Collect(q.AutoMixOverrides.All()); len(got) != 2 || got["eq_out"] != "hi_fast" || got["fx_in"] != "phaser" {
+		t.Errorf("AutoMixOverrides = %v, want eq_out=hi_fast and fx_in=phaser", got)
 	}
 }
 

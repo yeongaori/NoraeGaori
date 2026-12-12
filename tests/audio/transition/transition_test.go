@@ -2,17 +2,19 @@ package transition_test
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"noraegaori/internal/audio/transition"
+	"noraegaori/tests/testutil/logtest"
 )
 
 func allCategories() []transition.Category {
 	return slices.Concat(transition.StyleCategories(), transition.SettingCategories(), transition.ShortcutCategories())
 }
 
-func overridesOf(choices ...styleChoice) map[string]string {
-	overrides := make(map[string]string, len(choices))
+func overridesOf(choices ...styleChoice) transition.OverrideMap {
+	overrides := make(transition.OverrideMap, len(choices))
 	for i := range choices {
 		choice := &choices[i]
 		overrides[string(choice.category)] = choice.style
@@ -96,11 +98,16 @@ func TestValidStyleUnknown(t *testing.T) {
 }
 
 func TestResolveStylesUnknownIgnored(t *testing.T) {
-	resolved := transition.ResolveStyles(transition.PresetRecipe(2),
-		map[string]string{"fx": "phaser", "volume": "cut", "eq_out": "super_bass"},
-		map[string]string{"loop": "spin", "": "none"})
+	guild := transition.OverrideMap{"fx": "phaser", "volume": "cut", "eq_out": "super_bass"}
+	song := transition.OverrideMap{"loop": "spin", "": "none"}
+	readLog := logtest.Capture(t)
+
+	resolved := transition.ResolveStyles(transition.PresetRecipe(2), guild, song)
 	if resolved.Recipe != *transition.PresetRecipe(2) {
 		t.Errorf("unknown overrides changed the recipe to %s", &resolved.Recipe)
+	}
+	if got, want := strings.Count(readLog(), "Ignoring the unknown AutoMix"), len(guild)+len(song); got != want {
+		t.Errorf("logged %d unknown override errors, want %d", got, want)
 	}
 	for category, source := range resolved.Sources {
 		if source != "auto" {
@@ -252,7 +259,7 @@ func TestRecipeApplyKnownOnly(t *testing.T) {
 func TestResolveStylesSongWins(t *testing.T) {
 	resolved := transition.ResolveStyles(transition.PresetRecipe(2),
 		overridesOf(sideStyle(transition.CategoryVolumeOut, "fast"), sideStyle(transition.CategoryEQIn, "none")),
-		transition.CategoryVolumeOut.Override("crossfade"))
+		transition.OverrideMap(transition.CategoryVolumeOut.Override("crossfade")))
 
 	if resolved.Recipe.Out.Volume != transition.VolumeCrossfade || resolved.Sources[transition.CategoryVolumeOut] != "song" {
 		t.Errorf("volume out = %s from %s, want crossfade from the song",
@@ -311,7 +318,7 @@ func TestLoopBeatCounts(t *testing.T) {
 }
 
 func clampedStyle(category transition.Category, style string, periodSec float64, frames int) string {
-	resolved := transition.ResolveStyles(combinedRecipe(sideStyle(category, style)), nil, nil)
+	resolved := transition.ResolveStyles(combinedRecipe(sideStyle(category, style)), transition.OverrideMap{}, transition.OverrideMap{})
 	resolved.ClampRolls(periodSec, frames)
 	return transition.StyleOf(&resolved.Recipe, category)
 }
@@ -379,7 +386,7 @@ func TestOutroRecipeLeavesSong(t *testing.T) {
 
 func TestOutroRecipeOutgoingOnly(t *testing.T) {
 	cases := []struct {
-		overrides map[string]string
+		overrides transition.OverrideMap
 		isDefault bool
 	}{
 		{nil, true},
@@ -390,7 +397,7 @@ func TestOutroRecipeOutgoingOnly(t *testing.T) {
 	}
 	for i := range cases {
 		c := &cases[i]
-		resolved := transition.ResolveStyles(transition.OutroRecipe(), c.overrides, nil)
+		resolved := transition.ResolveStyles(transition.OutroRecipe(), c.overrides, transition.OverrideMap{})
 		if got := resolved.Recipe.IsOutroDefault(); got != c.isDefault {
 			t.Errorf("overrides %v give an outro default of %t, want %t", c.overrides, got, c.isDefault)
 		}

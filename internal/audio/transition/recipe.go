@@ -1,6 +1,8 @@
 package transition
 
 import (
+	"iter"
+	"maps"
 	"slices"
 	"strings"
 
@@ -194,9 +196,25 @@ func StyleOf(recipe *Recipe, category Category) string {
 	return StyleAuto
 }
 
-func (r *Recipe) Apply(overrides map[string]string) {
+type Overrides interface {
+	Lookup(category string) (string, bool)
+	All() iter.Seq2[string, string]
+}
+
+type OverrideMap map[string]string
+
+func (overrides OverrideMap) Lookup(category string) (string, bool) {
+	value, ok := overrides[category]
+	return value, ok
+}
+
+func (overrides OverrideMap) All() iter.Seq2[string, string] {
+	return maps.All(overrides)
+}
+
+func (r *Recipe) Apply(overrides Overrides) {
 	for _, category := range styleCategories {
-		if value, ok := overrides[string(category)]; ok {
+		if value, ok := overrides.Lookup(string(category)); ok {
 			categories[category].writeStyle(r, value)
 		}
 	}
@@ -209,16 +227,16 @@ type Resolved struct {
 
 var overrideLayers = [...]string{"guild", "song"}
 
-func ResolveStyles(auto *Recipe, guild, song map[string]string) *Resolved {
+func ResolveStyles(auto *Recipe, guild, song Overrides) *Resolved {
 	resolved := &Resolved{Recipe: *auto, Sources: make(map[Category]string, len(styleCategories))}
 	for _, category := range styleCategories {
 		resolved.Sources[category] = "auto"
 	}
 
-	for index, overrides := range [...]map[string]string{guild, song} {
+	for index, overrides := range [...]Overrides{guild, song} {
 		reportUnknownOverrides(overrides, overrideLayers[index])
 		for _, category := range styleCategories {
-			if value := overrides[string(category)]; value != StyleAuto && ValidStyle(category, value) {
+			if value, _ := overrides.Lookup(string(category)); value != StyleAuto && ValidStyle(category, value) {
 				resolved.Sources[category] = overrideLayers[index]
 			}
 		}
@@ -227,18 +245,18 @@ func ResolveStyles(auto *Recipe, guild, song map[string]string) *Resolved {
 	return resolved
 }
 
-func reportUnknownOverrides(overrides map[string]string, layer string) {
-	for key, value := range overrides {
+func reportUnknownOverrides(overrides Overrides, layer string) {
+	for key, value := range overrides.All() {
 		if category := Category(key); categories[category].names == nil || !ValidStyle(category, value) {
 			logger.Errorf("Ignoring the unknown AutoMix %s override %s=%s", layer, key, value)
 		}
 	}
 }
 
-func ResolveSettings(overrides map[string]string) Settings {
+func ResolveSettings(overrides Overrides) Settings {
 	var settings Settings
 	for _, category := range settingCategories {
-		if value, ok := overrides[string(category)]; ok {
+		if value, ok := overrides.Lookup(string(category)); ok {
 			categories[category].writeSetting(&settings, value)
 		}
 	}

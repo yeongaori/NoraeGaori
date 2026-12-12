@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"maps"
 	"strings"
 	"testing"
 
@@ -24,7 +25,8 @@ func TestConvertStoredStyles(t *testing.T) {
 	}
 
 	queue.InvalidateCache("guild1")
-	overrides, err := queue.GetAutoMixOverrides("guild1")
+	stored, err := queue.GetAutoMixOverrides("guild1")
+	overrides := maps.Collect(stored.All())
 	if err != nil || overrides["volume_out"] != "fast_at_end" || overrides["volume_in"] != "fast_at_start" {
 		t.Errorf("overrides = (%v, %v), want the overlap shortcut expanded to both sides", overrides, err)
 	}

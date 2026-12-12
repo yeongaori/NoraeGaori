@@ -85,7 +85,7 @@ type transitionRow struct {
 
 type panelState struct {
 	pairs          []transitionPair
-	guildOverrides map[string]string
+	guildOverrides queue.Overrides
 	autoSelect     bool
 	crossfade      bool
 	beats          int
@@ -252,7 +252,7 @@ func (row *transitionRow) source(category transition.Category) string {
 }
 
 func (row *transitionRow) override(category transition.Category) string {
-	if value, ok := row.fromSong.AutoMixOverrides[string(category)]; ok && transition.ValidStyle(category, value) {
+	if value, ok := row.fromSong.AutoMixOverrides.Lookup(string(category)); ok && transition.ValidStyle(category, value) {
 		return value
 	}
 	return transition.StyleAuto

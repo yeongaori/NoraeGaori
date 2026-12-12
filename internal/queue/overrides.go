@@ -2,6 +2,7 @@ package queue
 
 import (
 	"fmt"
+	"iter"
 	"maps"
 	"slices"
 	"strings"
@@ -9,6 +10,23 @@ import (
 	"noraegaori/internal/database"
 	"noraegaori/internal/logger"
 )
+
+type Overrides struct {
+	values map[string]string
+}
+
+func CreateOverrides(values map[string]string) Overrides {
+	return Overrides{values: maps.Clone(values)}
+}
+
+func (overrides Overrides) Lookup(category string) (string, bool) {
+	value, ok := overrides.values[category]
+	return value, ok
+}
+
+func (overrides Overrides) All() iter.Seq2[string, string] {
+	return maps.All(overrides.values)
+}
 
 const (
 	AutoMixStyleAuto       = "auto"

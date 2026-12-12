@@ -106,7 +106,7 @@ type fadeSettings struct {
 	crossfadeSec   float64
 	autoMixBeats   int
 	repeatMode     int
-	styleOverrides map[string]string
+	styleOverrides queue.Overrides
 }
 
 var (

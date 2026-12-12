@@ -16,7 +16,7 @@ func outroEndState() *ffmpeg.EndState {
 
 func outroFade(overrides map[string]string) *player.HookFadeSettings {
 	return player.HookCreateFadeSettings(&player.HookFadeSettingsFields{
-		AutoMix: true, Crossfade: true, AutoMixBeats: 64, RepeatMode: queue.RepeatOff, StyleOverrides: overrides,
+		AutoMix: true, Crossfade: true, AutoMixBeats: 64, RepeatMode: queue.RepeatOff, StyleOverrides: queue.CreateOverrides(overrides),
 	})
 }
 

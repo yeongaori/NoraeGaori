@@ -151,7 +151,7 @@ func TestHydrateRowsLiveLastSong(t *testing.T) {
 
 func TestHydrateRowsSongOverride(t *testing.T) {
 	songs := checkSongs(3, "Track")
-	songs[0].AutoMixOverrides = transition.CategoryFXOut.Override("echo_half_cut_end")
+	songs[0].AutoMixOverrides = queue.CreateOverrides(transition.CategoryFXOut.Override("echo_half_cut_end"))
 	rows := checkRowsFor(songs)
 
 	if len(rows) < 2 {
@@ -170,7 +170,7 @@ func TestHydrateRowsSongOverride(t *testing.T) {
 
 func TestHydrateRowsGuildDefaults(t *testing.T) {
 	songs := checkSongs(3, "Track")
-	songs[0].AutoMixOverrides = transition.CategoryFilterOut.Override("low_pass")
+	songs[0].AutoMixOverrides = queue.CreateOverrides(transition.CategoryFilterOut.Override("low_pass"))
 	rows := checkRowsWithGuild(songs, map[string]string{"filter_out": "high_pass", "fx_out": "reverb_out_end"})
 
 	if len(rows) < 2 {
@@ -199,7 +199,7 @@ func TestHydrateRowsGuildDefaults(t *testing.T) {
 
 func TestHydrateRowsInvalidStored(t *testing.T) {
 	songs := checkSongs(3, "Track")
-	songs[0].AutoMixOverrides = map[string]string{"fx_out": "bogus", "preset": "7", "length": "four_bars"}
+	songs[0].AutoMixOverrides = queue.CreateOverrides(map[string]string{"fx_out": "bogus", "preset": "7", "length": "four_bars"})
 	rows := checkRowsFor(songs)
 
 	if got := rows[0].HookSource(transition.CategoryFXOut); got != "auto" {
@@ -215,7 +215,7 @@ func TestHydrateRowsInvalidStored(t *testing.T) {
 
 func TestHydrateRowsAutoMixOff(t *testing.T) {
 	songs := checkSongs(3, "Track")
-	songs[0].AutoMixOverrides = transition.CategoryFXOut.Override("reverb_out_end")
+	songs[0].AutoMixOverrides = queue.CreateOverrides(transition.CategoryFXOut.Override("reverb_out_end"))
 
 	state := checkPanelState(songs, transition.ExpandLegacy(transition.ShortcutEQ, "quick_bass"), false)
 	rows := automix.HookHydrateRows("check-guild", state, *state.HookPairs())
@@ -250,7 +250,7 @@ func TestHydrateRowsAutoMixOff(t *testing.T) {
 
 func TestHydrateRowsDropsLoop(t *testing.T) {
 	songs := checkSongs(3, "Track")
-	songs[0].AutoMixOverrides = transition.CategoryLoop.Override("eight_beats")
+	songs[0].AutoMixOverrides = queue.CreateOverrides(transition.CategoryLoop.Override("eight_beats"))
 	rows := checkRowsFor(songs)
 
 	if len(rows) == 0 {
@@ -346,7 +346,7 @@ func TestDescribeRecipeSongSettings(t *testing.T) {
 	for _, song := range songs {
 		song.Duration = "3:00"
 	}
-	songs[0].AutoMixOverrides = map[string]string{"preset": "11", "length": "two_bars"}
+	songs[0].AutoMixOverrides = queue.CreateOverrides(map[string]string{"preset": "11", "length": "two_bars"})
 	row := checkRowsFor(songs)[0]
 
 	overlap := row.HookOverlap()
@@ -367,7 +367,7 @@ func TestDescribeRecipeSongSettings(t *testing.T) {
 
 func TestHydrateRowsOutroOverride(t *testing.T) {
 	songs := checkSongs(2, "Track")
-	songs[1].AutoMixOverrides = transition.CategoryFXOut.Override("reverb_out_center")
+	songs[1].AutoMixOverrides = queue.CreateOverrides(transition.CategoryFXOut.Override("reverb_out_center"))
 	rows := checkRowsFor(songs)
 	last := rows[len(rows)-1]
 

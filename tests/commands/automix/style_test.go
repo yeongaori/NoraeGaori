@@ -64,7 +64,7 @@ func wantStoredStyles(want map[transition.Category]string) func(t *testing.T, re
 			t.Fatalf("failed to read the stored styles: %v", err)
 		}
 		for category, style := range want {
-			got, ok := stored[string(category)]
+			got, ok := stored.Lookup(string(category))
 			if !ok {
 				got = transition.StyleAuto
 			}

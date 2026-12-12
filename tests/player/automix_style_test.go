@@ -62,7 +62,7 @@ func TestStylePrecedence(t *testing.T) {
 
 			for i := range cases {
 				testCase := &cases[i]
-				resolved := transition.ResolveStyles(autoRecipe, testCase.guild, testCase.song)
+				resolved := transition.ResolveStyles(autoRecipe, transition.OverrideMap(testCase.guild), transition.OverrideMap(testCase.song))
 				if got := transition.StyleOf(&resolved.Recipe, category); got != testCase.wantStyle {
 					t.Errorf("%s: style = %q, want %q", testCase.name, got, testCase.wantStyle)
 				}
@@ -75,7 +75,7 @@ func TestStylePrecedence(t *testing.T) {
 }
 
 func TestResolveStylesOwnCategory(t *testing.T) {
-	resolved := transition.ResolveStyles(autoRecipe, nil, transition.CategoryFXOut.Override("echo_half_cut_end"))
+	resolved := transition.ResolveStyles(autoRecipe, transition.OverrideMap{}, transition.OverrideMap(transition.CategoryFXOut.Override("echo_half_cut_end")))
 
 	for _, category := range transition.StyleCategories() {
 		want := expectedStyle{category, transition.StyleOf(autoRecipe, category), "auto"}
@@ -87,7 +87,7 @@ func TestResolveStylesOwnCategory(t *testing.T) {
 }
 
 func TestPresetRecipeFadeBassSwap(t *testing.T) {
-	resolved := transition.ResolveStyles(transition.PresetRecipe(transition.FadePreset), nil, nil)
+	resolved := transition.ResolveStyles(transition.PresetRecipe(transition.FadePreset), transition.OverrideMap{}, transition.OverrideMap{})
 
 	checkResolved(t, resolved, []expectedStyle{
 		{transition.CategoryVolumeOut, "cross_shape", "auto"},
@@ -102,7 +102,7 @@ func TestPresetRecipeFadeBassSwap(t *testing.T) {
 
 func TestResolveStylesOverCrossfade(t *testing.T) {
 	resolved := transition.ResolveStyles(transition.PresetRecipe(transition.NoPreset),
-		transition.ExpandLegacy(transition.ShortcutEQ, "quick_bass"), transition.CategoryFXOut.Override("reverb_out_end"))
+		transition.OverrideMap(transition.ExpandLegacy(transition.ShortcutEQ, "quick_bass")), transition.OverrideMap(transition.CategoryFXOut.Override("reverb_out_end")))
 
 	checkResolved(t, resolved, []expectedStyle{
 		{transition.CategoryEQOut, "bass_fast_one_bar_from_end", "guild"},
@@ -125,7 +125,7 @@ func TestOutroRecipeAutoNatural(t *testing.T) {
 
 func TestOutroRecipeLayering(t *testing.T) {
 	resolved := transition.ResolveStyles(transition.OutroRecipe(),
-		transition.ExpandLegacy(transition.ShortcutVolume, "fadein_cutout"), transition.CategoryFXOut.Override("reverb_out_center"))
+		transition.OverrideMap(transition.ExpandLegacy(transition.ShortcutVolume, "fadein_cutout")), transition.OverrideMap(transition.CategoryFXOut.Override("reverb_out_center")))
 
 	checkResolved(t, resolved, []expectedStyle{
 		{transition.CategoryVolumeOut, "fast_at_end", "guild"},
@@ -139,7 +139,7 @@ func TestOutroRecipeVolumeShapes(t *testing.T) {
 
 	for _, style := range transition.StyleValues(transition.CategoryVolumeOut)[1:] {
 		recipe := transition.DefaultRecipe()
-		recipe.Apply(transition.CategoryVolumeOut.Override(style))
+		recipe.Apply(transition.OverrideMap(transition.CategoryVolumeOut.Override(style)))
 		processor := transition.NewProcessor(&recipe, &transition.Window{Frames: 500, PeriodSec: 60.0 / 128, Bars: 8})
 		samples := make([]string, 0, 9)
 		for _, progress := range []float64{0, 0.25, 0.5, 0.505, 0.6, 0.8, 0.95, 0.999, 1} {

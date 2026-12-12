@@ -331,7 +331,7 @@ func TestLoopNoneStaysNone(t *testing.T) {
 }
 
 func clampedLoop(loop transition.LoopStyle, periodSec float64, frames int) transition.LoopStyle {
-	resolved := transition.ResolveStyles(&transition.Recipe{Loop: loop}, nil, nil)
+	resolved := transition.ResolveStyles(&transition.Recipe{Loop: loop}, transition.OverrideMap{}, transition.OverrideMap{})
 	resolved.ClampRolls(periodSec, frames)
 	return resolved.Recipe.Loop
 }

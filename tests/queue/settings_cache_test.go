@@ -2,7 +2,7 @@ package queue_test
 
 import (
 	"errors"
-	"fmt"
+	"maps"
 	"math"
 	"strings"
 	"testing"
@@ -228,7 +228,7 @@ func TestSetSongOverrides(t *testing.T) {
 	if err != nil || q == nil {
 		t.Fatalf("GetQueue = (%v, %v), want the queue", q, err)
 	}
-	if got := q.Songs[0].AutoMixOverrides; len(got) != 2 || got["eq_out"] != "hi_fast" || got["length"] != "four_bars" {
+	if got := maps.Collect(q.Songs[0].AutoMixOverrides.All()); len(got) != 2 || got["eq_out"] != "hi_fast" || got["length"] != "four_bars" {
 		t.Errorf("song overrides = %v, want eq_out kept, fx_in reset to auto and length added", got)
 	}
 	if err := queue.SetSongOverrides("guild1", songID+1000, map[string]string{"eq_out": "hi_fast"}); !errors.Is(err, queue.ErrSongNotInQueue) {
@@ -264,7 +264,8 @@ func TestSetAutoMixOverridesMerge(t *testing.T) {
 	if err := queue.SetAutoMixOverrides("guild1", map[string]string{"volume_in": "auto", "fx_out": "phaser"}); err != nil {
 		t.Fatalf("failed to change the styles: %v", err)
 	}
-	got, err := queue.GetAutoMixOverrides("guild1")
+	stored, err := queue.GetAutoMixOverrides("guild1")
+	got := maps.Collect(stored.All())
 	if err != nil || len(got) != 2 || got["volume_out"] != "slow" || got["fx_out"] != "phaser" {
 		t.Errorf("GetAutoMixOverrides = (%v, %v), want volume_out and fx_out with volume_in back on auto", got, err)
 	}
@@ -275,17 +276,12 @@ func TestGetAutoMixOverridesShared(t *testing.T) {
 	if err := queue.SetAutoMixOverrides("guild1", map[string]string{"fx_out": "phaser"}); err != nil {
 		t.Fatalf("failed to set a style: %v", err)
 	}
-	first := must(queue.GetAutoMixOverrides("guild1"))
 
 	allocations := testing.AllocsPerRun(50, func() {
 		_ = must(queue.GetAutoMixOverrides("guild1"))
 	})
 	if allocations != 0 {
 		t.Errorf("reading the cached overrides allocates %.0f times, want the cached map handed out", allocations)
-	}
-	second := must(queue.GetAutoMixOverrides("guild1"))
-	if fmt.Sprintf("%p", first) != fmt.Sprintf("%p", second) {
-		t.Error("two reads returned different maps, want the one decoded map shared")
 	}
 }
 
@@ -308,7 +304,7 @@ func TestGettersFallbackOnFailure(t *testing.T) {
 	if beats, err := queue.GetAutoMixBeats("guild1"); err == nil || beats != 64 {
 		t.Errorf("GetAutoMixBeats = (%d, %v), want 64 and an error", beats, err)
 	}
-	if overrides, err := queue.GetAutoMixOverrides("guild1"); err == nil || overrides != nil {
+	if overrides, err := queue.GetAutoMixOverrides("guild1"); err == nil || len(maps.Collect(overrides.All())) != 0 {
 		t.Errorf("GetAutoMixOverrides = (%v, %v), want none and an error", overrides, err)
 	}
 }

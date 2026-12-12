@@ -2,11 +2,13 @@ package queue_test
 
 import (
 	"fmt"
+	"maps"
 	"testing"
 
 	"noraegaori/internal/audio/transition"
 	"noraegaori/internal/database"
 	"noraegaori/internal/queue"
+	"noraegaori/tests/testutil/queuetest"
 )
 
 func TestEncodeOverridesStableOrder(t *testing.T) {
@@ -44,6 +46,29 @@ func TestChangesCopyOnWrite(t *testing.T) {
 	}
 	if len(merged) != 2 || merged["eq_in"] != "hi_fast" || merged["loop"] != "roll" {
 		t.Errorf("merged %v, want eq_in kept, fx_out removed and loop added", merged)
+	}
+}
+
+func TestCreateOverridesCopies(t *testing.T) {
+	source := map[string]string{"fx_out": "phaser"}
+	overrides := queue.CreateOverrides(source)
+	source["fx_out"] = "echo"
+	source["eq_in"] = "hi_fast"
+
+	want := map[string]string{"fx_out": "phaser"}
+	if got := maps.Collect(overrides.All()); fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("overrides = %v after the source map changed, want %v", got, want)
+	}
+}
+
+func TestAddSongKeepsOverrides(t *testing.T) {
+	want := map[string]string{"eq_in": "hi_fast", "fx_out": "phaser"}
+	song := queuetest.Song("Song 1", "user1")
+	song.AutoMixOverrides = queue.CreateOverrides(want)
+
+	seeded := queuetest.Seed(t, "guild1", song)
+	if got := maps.Collect(seeded.Songs[0].AutoMixOverrides.All()); fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("song overrides = %v, want %v", got, want)
 	}
 }
 
@@ -90,12 +115,12 @@ func TestConvertLegacyStylesOnce(t *testing.T) {
 		t.Fatalf("GetQueue = (%v, %v), want the queue with its song", q, err)
 	}
 	wantGuild := map[string]string{"volume_out": "cross_shape", "volume_in": "cross_shape", "loop": "two_beats"}
-	if fmt.Sprint(q.AutoMixOverrides) != fmt.Sprint(wantGuild) {
-		t.Errorf("guild overrides = %v, want %v with the legacy loop winning over the vinyl stop", q.AutoMixOverrides, wantGuild)
+	if got := maps.Collect(q.AutoMixOverrides.All()); fmt.Sprint(got) != fmt.Sprint(wantGuild) {
+		t.Errorf("guild overrides = %v, want %v with the legacy loop winning over the vinyl stop", got, wantGuild)
 	}
 	wantSong := map[string]string{"filter_out": "none", "filter_in": "none", "fx_out": "noise"}
-	if fmt.Sprint(q.Songs[0].AutoMixOverrides) != fmt.Sprint(wantSong) {
-		t.Errorf("song overrides = %v, want %v", q.Songs[0].AutoMixOverrides, wantSong)
+	if got := maps.Collect(q.Songs[0].AutoMixOverrides.All()); fmt.Sprint(got) != fmt.Sprint(wantSong) {
+		t.Errorf("song overrides = %v, want %v", got, wantSong)
 	}
 
 	for _, table := range []string{"guild_settings", "songs"} {
