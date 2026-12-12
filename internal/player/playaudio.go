@@ -50,8 +50,6 @@ func planFadeOutWindow(totalFrames, sentFrames int, fadeOutSec float64) (int, in
 func advanceForAutoMix(player *GuildPlayer, song *queue.Song, crossfade *crossfadeState, announceNext func(*queue.Song)) {
 	guildID := player.GuildID
 
-	song.ResetRetry()
-	song.SetState(queue.SongStateCompleted)
 	clearRetryCount(guildID, song.URL)
 
 	if err := advanceAfterSong(guildID, song); err != nil {
@@ -73,7 +71,6 @@ func advanceForAutoMix(player *GuildPlayer, song *queue.Song, crossfade *crossfa
 	if next.ID != crossfade.nextSongID {
 		return
 	}
-	next.StartPlayback()
 	if announceNext != nil {
 		go announceNext(next)
 	}
@@ -299,8 +296,6 @@ func markPlaybackStarted(player *GuildPlayer, song *queue.Song, seekTime int) st
 	player.PlaybackStart = time.Now().Add(-time.Duration(seekTime) * time.Millisecond)
 	guildID := player.GuildID
 	player.mu.Unlock()
-
-	song.StartPlayback()
 
 	if err := queue.SetPlaying(guildID, true); err != nil {
 		logger.Errorf("Failed to set playing state: %v", err)

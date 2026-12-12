@@ -50,9 +50,6 @@ func TestPlaySingleSongRateLimited(t *testing.T) {
 	if len(q.Songs) != 1 {
 		t.Fatalf("got %d songs, want the rate-limited song kept", len(q.Songs))
 	}
-	if q.Songs[0].GetState() == queue.SongStateFailed {
-		t.Error("the rate-limited song was marked failed")
-	}
 	if *notices != player.HookMaxRetries+2 {
 		t.Errorf("announced the rate limit %d times, want every rate-limited attempt reported", *notices)
 	}

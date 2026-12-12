@@ -162,9 +162,6 @@ func TestVoiceDropsKeepRetries(t *testing.T) {
 			t.Fatalf("attempt %d: got false, want a dropped voice connection retried", attempt)
 		}
 	}
-	if song.GetState() == queue.SongStateFailed {
-		t.Error("the song was marked failed because the voice connection dropped")
-	}
 
 	for attempt := 1; attempt < player.HookMaxRetries; attempt++ {
 		if !player.HookHandlePlaybackError(nil, guildID, song, errors.New("stream stalled")) {

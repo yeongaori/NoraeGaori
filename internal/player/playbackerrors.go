@@ -188,7 +188,6 @@ func handlePlaybackError(session *discordgo.Session, guildID string, song *queue
 	if isDefinitiveError(errMsg) {
 		reason := cleanErrorMessage(guildID, errMsg)
 		logger.Warnf("Definitive error for song %s in guild %s: %s", song.Title, guildID, reason)
-		song.SetState(queue.SongStateFailed)
 		announceSongError(session, guildID, song, reason)
 		clearRetryCount(guildID, song.URL)
 		return false
@@ -227,7 +226,6 @@ func handlePlaybackError(session *discordgo.Session, guildID string, song *queue
 		return true
 	}
 
-	song.SetState(queue.SongStateFailed)
 	logger.Errorf("Max retries exceeded for song %s in guild: %s", song.Title, guildID)
 
 	if reconnectMsg := reconnectNotices.get(guildID); reconnectMsg != nil {

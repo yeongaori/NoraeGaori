@@ -372,7 +372,6 @@ func skipInternal(session *discordgo.Session, guildID string) error {
 func removeSkippedSong(guildID string, logEmpty func(format string, args ...interface{})) error {
 	q, err := queue.GetQueue(guildID, false)
 	if err == nil && q != nil && len(q.Songs) > 0 {
-		q.Songs[0].ResetRetry()
 		logger.Debugf("Removing song: %s", q.Songs[0].Title)
 	}
 

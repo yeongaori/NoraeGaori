@@ -267,8 +267,6 @@ func playSingleSong(session *discordgo.Session, guildID string) playResult {
 
 	p.bitrate = lookupVoiceChannelBitrate(session, p.queue.VoiceChannelID)
 
-	p.song.SetState(queue.SongStateLoading)
-
 	streamURL, hasPending, streamErr := resolveSongStreamURL(p.player, p.song, guildID, p.queue.SponsorBlock, p.bitrate)
 	if streamErr != nil {
 		return p.handleStreamURLError(streamErr)
@@ -567,8 +565,6 @@ func (p *songPlayback) finishSong() playResult {
 		return playContinue
 	}
 
-	p.song.ResetRetry()
-	p.song.SetState(queue.SongStateCompleted)
 	clearRetryCount(p.guildID, p.song.URL)
 	clearAnnounced(p.guildID)
 
