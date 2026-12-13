@@ -63,13 +63,13 @@ func seedBackfillQueue(t *testing.T, guildID string, durations ...string) []*que
 	t.Helper()
 	songs := make([]*queue.Song, 0, len(durations))
 	for index, duration := range durations {
-		songs = append(songs, &queue.Song{
+		songs = append(songs, queue.CreateSong(&queue.SongFields{
 			URL:            fmt.Sprintf("https://youtube.com/watch?v=%s%d", guildID, index),
 			Title:          fmt.Sprintf("Song %d", index),
 			Duration:       duration,
 			RequestedByID:  "user1",
 			RequestedByTag: "User#1234",
-		})
+		}))
 	}
 	return queuetest.SeedWithVoice(t, guildID, "voice", songs...).Songs
 }
@@ -108,9 +108,9 @@ func TestRunBackfillPassEndingFirst(t *testing.T) {
 	}
 	reads := fake.snapshot()
 	want := []segmentRead{
-		{url: songs[0].URL, start: 90, seconds: 90},
-		{url: songs[1].URL, start: 0, seconds: player.HookAnalysisHeadSecs},
-		{url: songs[2].URL, start: 0, seconds: player.HookAnalysisHeadSecs},
+		{url: songs[0].URL(), start: 90, seconds: 90},
+		{url: songs[1].URL(), start: 0, seconds: player.HookAnalysisHeadSecs},
+		{url: songs[2].URL(), start: 0, seconds: player.HookAnalysisHeadSecs},
 	}
 	if len(reads) != len(want) {
 		t.Fatalf("read %d segments, want %d: %+v", len(reads), len(want), reads)
@@ -120,13 +120,13 @@ func TestRunBackfillPassEndingFirst(t *testing.T) {
 			t.Errorf("read %d = %+v, want %+v", index, reads[index], want[index])
 		}
 	}
-	if analysis.LoadTrackAnalysis(songs[0].URL, analysis.SegmentTail) == nil {
+	if analysis.LoadTrackAnalysis(songs[0].URL(), analysis.SegmentTail) == nil {
 		t.Error("the playing song's ending was not stored")
 	}
-	if analysis.LoadTrackAnalysis(songs[0].URL, analysis.SegmentHead) != nil {
+	if analysis.LoadTrackAnalysis(songs[0].URL(), analysis.SegmentHead) != nil {
 		t.Error("the playing song's start was analyzed, want only its ending")
 	}
-	if analysis.LoadTrackAnalysis(songs[1].URL, analysis.SegmentTail) != nil {
+	if analysis.LoadTrackAnalysis(songs[1].URL(), analysis.SegmentTail) != nil {
 		t.Error("a queued song's ending was analyzed, want only its start")
 	}
 }
@@ -146,7 +146,7 @@ func TestPlanBackfillWorkShortSong(t *testing.T) {
 func TestPlanBackfillWorkSkipsEnding(t *testing.T) {
 	const guildID = "backfill-tail-skips"
 	songs := seedBackfillQueue(t, guildID, "3:00", "")
-	if err := analysis.SaveTrackAnalysis(songs[0].URL, analysis.SegmentTail, &analysis.TrackAnalysis{BPM: 120, Duration: 90}); err != nil {
+	if err := analysis.SaveTrackAnalysis(songs[0].URL(), analysis.SegmentTail, &analysis.TrackAnalysis{BPM: 120, Duration: 90}); err != nil {
 		t.Fatalf("saving the stored tail: %v", err)
 	}
 
@@ -158,7 +158,7 @@ func TestPlanBackfillWorkSkipsEnding(t *testing.T) {
 	if len(unknown) != 0 {
 		t.Errorf("planned %d items for a playing song of unknown length, want none", len(unknown))
 	}
-	live := &queue.Song{ID: 99, URL: "https://youtube.com/watch?v=live-tail", Duration: "3:00", IsLive: true}
+	live := queue.CreateSong(&queue.SongFields{ID: 99, URL: "https://youtube.com/watch?v=live-tail", Duration: "3:00", IsLive: true})
 	if items := player.HookPlanBackfillWork(guildID, []*queue.Song{live}, true); len(items) != 0 {
 		t.Errorf("planned %d items for a playing live stream, want none", len(items))
 	}
@@ -172,12 +172,12 @@ func TestPlanBackfillWorkSkipsEnding(t *testing.T) {
 func TestMarkAnalysisFailedEnding(t *testing.T) {
 	const guildID = "backfill-failed-tail"
 	songs := seedBackfillQueue(t, guildID, "3:00")
-	player.HookMarkAnalysisFailed(songs[0].URL, analysis.SegmentTail)
+	player.HookMarkAnalysisFailed(songs[0].URL(), analysis.SegmentTail)
 
 	if items := player.HookPlanBackfillWork(guildID, songs, true); len(items) != 0 {
 		t.Errorf("planned %d items for an ending that just failed, want none", len(items))
 	}
-	if player.HookAnalysisFailed(songs[0].URL, analysis.SegmentHead) {
+	if player.HookAnalysisFailed(songs[0].URL(), analysis.SegmentHead) {
 		t.Error("a failed ending marked the start as failed too")
 	}
 	items := player.HookPlanBackfillWork(guildID, songs, false)
@@ -198,10 +198,10 @@ func TestAnalysisFailedMarksSegment(t *testing.T) {
 	if analyzed := runBackfillPass(t, guildID); analyzed != 0 {
 		t.Fatalf("analyzed %d songs from a failing decoder, want 0", analyzed)
 	}
-	if !player.HookAnalysisFailed(songs[0].URL, analysis.SegmentTail) {
+	if !player.HookAnalysisFailed(songs[0].URL(), analysis.SegmentTail) {
 		t.Error("the failed ending was not marked")
 	}
-	if player.HookAnalysisFailed(songs[0].URL, analysis.SegmentHead) {
+	if player.HookAnalysisFailed(songs[0].URL(), analysis.SegmentHead) {
 		t.Error("the failed ending marked the start as failed")
 	}
 }
@@ -213,7 +213,7 @@ func TestRunBackfillPassKeepsStored(t *testing.T) {
 	fake := installBackfillFake(t)
 	fake.analyze = func(context.Context, segmentRead) (*analysis.TrackAnalysis, error) {
 		live := &analysis.TrackAnalysis{BPM: 128, Duration: 77}
-		if err := analysis.SaveTrackAnalysis(songs[0].URL, analysis.SegmentTail, live); err != nil {
+		if err := analysis.SaveTrackAnalysis(songs[0].URL(), analysis.SegmentTail, live); err != nil {
 			t.Errorf("saving the live tail: %v", err)
 		}
 		return &analysis.TrackAnalysis{BPM: 120, Duration: 90}, nil
@@ -222,7 +222,7 @@ func TestRunBackfillPassKeepsStored(t *testing.T) {
 	if analyzed := runBackfillPass(t, guildID); analyzed != 0 {
 		t.Errorf("counted %d analyzed songs, want 0 when the playback stream stored its own ending first", analyzed)
 	}
-	stored := analysis.LoadTrackAnalysis(songs[0].URL, analysis.SegmentTail)
+	stored := analysis.LoadTrackAnalysis(songs[0].URL(), analysis.SegmentTail)
 	if stored == nil || stored.Duration != 77 {
 		t.Errorf("stored tail = %+v, want the one the playback stream saved", stored)
 	}
@@ -231,7 +231,7 @@ func TestRunBackfillPassKeepsStored(t *testing.T) {
 func TestPlanBackfillWorkLimit(t *testing.T) {
 	songs := make([]*queue.Song, 0, player.HookAnalysisBackfillLimit+3)
 	for index := 0; index < cap(songs); index++ {
-		songs = append(songs, &queue.Song{ID: index + 1, URL: fmt.Sprintf("https://youtube.com/watch?v=limit%d", index), Duration: "3:00"})
+		songs = append(songs, queue.CreateSong(&queue.SongFields{ID: index + 1, URL: fmt.Sprintf("https://youtube.com/watch?v=limit%d", index), Duration: "3:00"}))
 	}
 	items := player.HookPlanBackfillWork("backfill-limit", songs, false)
 	if len(items) != player.HookAnalysisBackfillLimit {
@@ -239,8 +239,8 @@ func TestPlanBackfillWorkLimit(t *testing.T) {
 	}
 	for i := range items {
 		item := &items[i]
-		if item.HookSong().ID > player.HookAnalysisBackfillLimit {
-			t.Errorf("planned song %d past the limit", item.HookSong().ID)
+		if item.HookSong().ID() > player.HookAnalysisBackfillLimit {
+			t.Errorf("planned song %d past the limit", item.HookSong().ID())
 		}
 	}
 }
@@ -256,7 +256,7 @@ func TestPreCacheSongMarksPending(t *testing.T) {
 	const guildID = "precache-pending"
 	songs := seedBackfillQueue(t, guildID, "3:00", "3:00")
 	enableAutoMix(t, guildID)
-	cacheNextStreamURL(t, guildID, songs[1].ID, "")
+	cacheNextStreamURL(t, guildID, songs[1].ID(), "")
 	fake := installBackfillFake(t)
 	release := make(chan struct{})
 	fake.analyze = func(context.Context, segmentRead) (*analysis.TrackAnalysis, error) {
@@ -269,7 +269,7 @@ func TestPreCacheSongMarksPending(t *testing.T) {
 		done <- player.HookPreCacheSong(context.Background(), guildID, songs[1], false, 128000)
 	}()
 	waitForReads(t, fake, 1)
-	if got := player.PendingAnalyses(guildID); got[songs[1].ID] != 1 || len(got) != 1 {
+	if got := player.PendingAnalyses(guildID); got[songs[1].ID()] != 1 || len(got) != 1 {
 		t.Errorf("pending while pre-cache analyzes = %v, want only the next song", got)
 	}
 	close(release)
@@ -282,7 +282,7 @@ func TestPreCacheSongMarksPending(t *testing.T) {
 	if read := &fake.snapshot()[0]; read.start != 0 || read.seconds != player.HookAnalysisHeadSecs {
 		t.Errorf("pre-cache read %+v, want the start of the song", *read)
 	}
-	if player.GetCachedAnalysis(guildID, songs[1].ID) == nil {
+	if player.GetCachedAnalysis(guildID, songs[1].ID()) == nil {
 		t.Error("pre-cache did not keep the analysis it made")
 	}
 }
@@ -292,24 +292,24 @@ func TestPreCacheNextAnalyzesEnding(t *testing.T) {
 		name string
 		next *queue.Song
 	}{
-		{"live next", &queue.Song{URL: "https://youtube.com/watch?v=precache-live-next", Title: "Live", IsLive: true}},
-		{"seeked next", &queue.Song{URL: "https://youtube.com/watch?v=precache-seek-next", Title: "Seeked", Duration: "3:00", SeekTime: 30000}},
+		{"live next", queue.CreateSong(&queue.SongFields{URL: "https://youtube.com/watch?v=precache-live-next", Title: "Live", IsLive: true})},
+		{"seeked next", queue.CreateSong(&queue.SongFields{URL: "https://youtube.com/watch?v=precache-seek-next", Title: "Seeked", Duration: "3:00", SeekTime: 30000})},
 	}
 	for i := range cases {
 		c := &cases[i]
 		t.Run(c.name, func(t *testing.T) {
 			guildID := fmt.Sprintf("precache-skip-%d", i)
 			songs := seedBackfillQueue(t, guildID, "3:00")
-			c.next.RequestedByID, c.next.RequestedByTag = "user1", "User#1234"
+			*c.next.HookRequestedByID(), *c.next.HookRequestedByTag() = "user1", "User#1234"
 			if err := queue.AddSong(guildID, c.next, -1); err != nil {
 				t.Fatalf("adding the next song: %v", err)
 			}
-			if c.next.SeekTime > 0 {
+			if c.next.SeekTime() > 0 {
 				seeded, err := queue.GetQueue(guildID, true)
 				if err != nil || len(seeded.Songs) != 2 {
 					t.Fatalf("reloading the queue: %v", err)
 				}
-				if err := queue.UpdateSongSeekTime(guildID, seeded.Songs[1].ID, c.next.SeekTime); err != nil {
+				if err := queue.UpdateSongSeekTime(guildID, seeded.Songs[1].ID(), c.next.SeekTime()); err != nil {
 					t.Fatalf("setting the seek time: %v", err)
 				}
 			}
@@ -327,7 +327,7 @@ func TestPreCacheNextAnalyzesEnding(t *testing.T) {
 
 			player.PreCacheNext(guildID, 128000)
 			waitForReads(t, fake, 1)
-			if read := &fake.snapshot()[0]; read.url != songs[0].URL || read.start != 90 {
+			if read := &fake.snapshot()[0]; read.url != songs[0].URL() || read.start != 90 {
 				t.Errorf("first read = %+v, want the playing song's ending from 90 s", *read)
 			}
 		})
@@ -351,12 +351,12 @@ func TestClearPreCacheCancelsAnalysis(t *testing.T) {
 
 	player.PreCacheNext(guildID, 128000)
 	waitForReads(t, fake, 1)
-	player.InvalidatePreCaches(guildID, []int{songs[1].ID})
+	player.InvalidatePreCaches(guildID, []int{songs[1].ID()})
 
 	select {
 	case <-finished:
 	case <-time.After(2 * time.Second):
-		t.Fatalf("the running analysis of %s was not cancelled", songs[1].Title)
+		t.Fatalf("the running analysis of %s was not cancelled", songs[1].Title())
 	}
 }
 
@@ -384,8 +384,8 @@ func TestPreCacheNextReadsUnderLock(t *testing.T) {
 		pollers.Wait()
 	}()
 	for _, read := range []func(){
-		func() { player.GetCachedStreamURL(guildID, songs[1].ID) },
-		func() { player.GetCachedAnalysis(guildID, songs[1].ID) },
+		func() { player.GetCachedStreamURL(guildID, songs[1].ID()) },
+		func() { player.GetCachedAnalysis(guildID, songs[1].ID()) },
 	} {
 		pollers.Add(1)
 		go func() {
@@ -404,19 +404,19 @@ func TestPreCacheNextReadsUnderLock(t *testing.T) {
 	select {
 	case <-finished:
 	case <-time.After(2 * time.Second):
-		t.Fatalf("the pre-cache of %s did not finish", songs[1].Title)
+		t.Fatalf("the pre-cache of %s did not finish", songs[1].Title())
 	}
-	if got := player.GetCachedStreamURL(guildID, songs[1].ID); got != songs[1].URL {
-		t.Errorf("cached stream URL = %q, want %q", got, songs[1].URL)
+	if got := player.GetCachedStreamURL(guildID, songs[1].ID()); got != songs[1].URL() {
+		t.Errorf("cached stream URL = %q, want %q", got, songs[1].URL())
 	}
-	if player.GetCachedAnalysis(guildID, songs[1].ID) == nil {
+	if player.GetCachedAnalysis(guildID, songs[1].ID()) == nil {
 		t.Error("pre-cache did not keep the analysis it made")
 	}
 }
 
 func TestSettleTailAnalysisSavesLive(t *testing.T) {
 	songs := seedBackfillQueue(t, "settle-live", "3:00")
-	if err := analysis.SaveTrackAnalysis(songs[0].URL, analysis.SegmentTail, &analysis.TrackAnalysis{BPM: 120, Duration: 90}); err != nil {
+	if err := analysis.SaveTrackAnalysis(songs[0].URL(), analysis.SegmentTail, &analysis.TrackAnalysis{BPM: 120, Duration: 90}); err != nil {
 		t.Fatalf("saving the early tail: %v", err)
 	}
 	live := &analysis.TrackAnalysis{BPM: 128, Duration: 88}
@@ -429,7 +429,7 @@ func TestSettleTailAnalysisSavesLive(t *testing.T) {
 	if live.Offset != 92 {
 		t.Errorf("live offset = %.2f, want 2 s base plus 90 s of frames", live.Offset)
 	}
-	if stored := analysis.LoadTrackAnalysis(songs[0].URL, analysis.SegmentTail); stored == nil || stored.BPM != 128 || stored.Offset != 92 {
+	if stored := analysis.LoadTrackAnalysis(songs[0].URL(), analysis.SegmentTail); stored == nil || stored.BPM != 128 || stored.Offset != 92 {
 		t.Errorf("stored tail = %+v, want the live ending saved over the early one", stored)
 	}
 }
@@ -437,7 +437,7 @@ func TestSettleTailAnalysisSavesLive(t *testing.T) {
 func TestSettleTailAnalysisLateSeek(t *testing.T) {
 	songs := seedBackfillQueue(t, "settle-stored", "3:00")
 	early := &analysis.TrackAnalysis{BPM: 120, Duration: 90, Offset: 90}
-	if err := analysis.SaveTrackAnalysis(songs[0].URL, analysis.SegmentTail, early); err != nil {
+	if err := analysis.SaveTrackAnalysis(songs[0].URL(), analysis.SegmentTail, early); err != nil {
 		t.Fatalf("saving the early tail: %v", err)
 	}
 	live := &analysis.TrackAnalysis{BPM: 131, Duration: 12}
@@ -456,7 +456,7 @@ func TestSettleTailAnalysisLateSeek(t *testing.T) {
 	if settled.TotalFrames != 750 || settled.SilentTailFrames != 3 {
 		t.Errorf("settled frames = %d/%d, want the stream's counts carried over", settled.TotalFrames, settled.SilentTailFrames)
 	}
-	if stored := analysis.LoadTrackAnalysis(songs[0].URL, analysis.SegmentTail); stored == nil || stored.BPM != 120 {
+	if stored := analysis.LoadTrackAnalysis(songs[0].URL(), analysis.SegmentTail); stored == nil || stored.BPM != 120 {
 		t.Errorf("stored tail = %+v, want the early ending kept, not the 12 s live one", stored)
 	}
 }

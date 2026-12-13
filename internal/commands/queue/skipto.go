@@ -73,7 +73,7 @@ func startSkipToVote(s *discordgo.Session, i *discordgo.InteractionCreate, q *qu
 	return vote.Start(s, i, &vote.Request{
 		Kind:                vote.KindSkipTo,
 		Title:               messages.T(i.GuildID).Titles.SkipToVote,
-		Description:         fmt.Sprintf(messages.T(i.GuildID).Queue.SkipToVoteDesc, messages.EscapeMarkdown(targetSong.Title), position-1),
+		Description:         fmt.Sprintf(messages.T(i.GuildID).Queue.SkipToVoteDesc, messages.EscapeMarkdown(targetSong.Title()), position-1),
 		Emoji:               "⏭",
 		VoiceChannelID:      voiceChannelID,
 		RequiredVotes:       requiredVotes,
@@ -100,14 +100,14 @@ func skipToTarget(s *discordgo.Session, guildID string, targetSong *queue.Song) 
 	skipped := 0
 	if q, err := queue.GetQueue(guildID, false); err == nil && q != nil {
 		for index, song := range q.Songs {
-			if song.ID == targetSong.ID {
+			if song.ID() == targetSong.ID() {
 				skipped = index
 				break
 			}
 		}
 	}
 
-	err := queue.SkipToSong(guildID, targetSong.ID)
+	err := queue.SkipToSong(guildID, targetSong.ID())
 	switch {
 	case errors.Is(err, queue.ErrSongIsCurrent):
 		return nil, t.Queue.SkipToCurrent, nil
@@ -131,11 +131,11 @@ func skipToEmbed(guildID string, song *queue.Song, skipped int) *discordgo.Messa
 		Color: messages.ColorSuccess,
 		Title: messages.T(guildID).Queue.SkipToCompleteTitle,
 		Description: fmt.Sprintf(messages.T(guildID).Queue.SkipToCompleteDesc,
-			messages.FormatBoldMaskedLink(song.Title, song.URL)),
+			messages.FormatBoldMaskedLink(song.Title(), song.URL())),
 		Fields: []*discordgo.MessageEmbedField{
 			{Name: messages.T(guildID).Queue.SkipToSkippedSongs, Value: fmt.Sprintf(messages.T(guildID).Queue.SkipToSongsCount, skipped), Inline: true},
-			{Name: messages.T(guildID).Fields.Requester, Value: messages.EscapeMarkdown(song.RequestedByTag), Inline: true},
+			{Name: messages.T(guildID).Fields.Requester, Value: messages.EscapeMarkdown(song.RequestedByTag()), Inline: true},
 		},
-		Thumbnail: &discordgo.MessageEmbedThumbnail{URL: song.Thumbnail},
+		Thumbnail: &discordgo.MessageEmbedThumbnail{URL: song.Thumbnail()},
 	}
 }

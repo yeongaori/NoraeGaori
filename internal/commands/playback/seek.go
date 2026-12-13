@@ -87,11 +87,11 @@ func HandleSeek(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		return nil
 	}
 	currentSong := q.Songs[0]
-	if currentSong.IsLive {
+	if currentSong.IsLive() {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Music.SeekLiveStream)
 		return nil
 	}
-	durationMs := youtube.ParseDuration(currentSong.Duration) * 1000
+	durationMs := youtube.ParseDuration(currentSong.Duration()) * 1000
 	if durationMs > 0 && posMs > durationMs {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Music.SeekOutOfBounds)
 		return nil
@@ -110,9 +110,9 @@ func HandleSeek(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	embed := messages.CreateSuccessEmbed(
 		messages.T(i.GuildID).Music.SeekedTitle,
 		fmt.Sprintf(messages.T(i.GuildID).Music.SeekedDesc,
-			messages.FormatMaskedLink(currentSong.Title, currentSong.URL),
+			messages.FormatMaskedLink(currentSong.Title(), currentSong.URL()),
 			messages.FormatDuration(posMs/1000),
-			currentSong.Duration),
+			currentSong.Duration()),
 	)
 	_ = discord.UpdateResponseEmbed(s, i, embed)
 	return nil

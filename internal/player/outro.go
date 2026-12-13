@@ -108,7 +108,7 @@ func soleQueuedSong(guildID string) *queue.Song {
 	if len(q.Songs) > 1 {
 		return nil
 	}
-	if q.Songs[0].IsLive {
+	if q.Songs[0].IsLive() {
 		return nil
 	}
 	return q.Songs[0]

@@ -58,7 +58,7 @@ func TestSourceLabelEverySource(t *testing.T) {
 func TestFindTransitionPair(t *testing.T) {
 	pairs := automix.HookTransitionPairs(checkSongs(3, "Track"))
 
-	if pair := automix.HookFindTransitionPair(pairs, 2); pair == nil || (*pair.HookFromSong()).ID != 2 {
+	if pair := automix.HookFindTransitionPair(pairs, 2); pair == nil || (*pair.HookFromSong()).ID() != 2 {
 		t.Errorf("findTransitionPair(2) = %+v, want the pair leaving song 2", pair)
 	}
 	if pair := automix.HookFindTransitionPair(pairs, 99); pair != nil {
@@ -114,7 +114,7 @@ func TestHydrateRowsFiftySongs(t *testing.T) {
 
 func TestHydrateRowsLiveSongs(t *testing.T) {
 	songs := checkSongs(4, "Track")
-	songs[1].IsLive = true
+	*songs[1].HookIsLive() = true
 	rows := checkRowsFor(songs)
 
 	if len(rows) != 2 {
@@ -125,12 +125,12 @@ func TestHydrateRowsLiveSongs(t *testing.T) {
 	for i, row := range rows {
 		if row.HookIsOutro() {
 			outros++
-			if (*row.HookFromSong()).IsLive {
+			if (*row.HookFromSong()).IsLive() {
 				t.Errorf("row %d is an outro for a live song", i)
 			}
 			continue
 		}
-		if (*row.HookFromSong()).IsLive || (*row.HookToSong()).IsLive {
+		if (*row.HookFromSong()).IsLive() || (*row.HookToSong()).IsLive() {
 			t.Errorf("row %d still touches a live song", i)
 		}
 	}
@@ -141,7 +141,7 @@ func TestHydrateRowsLiveSongs(t *testing.T) {
 
 func TestHydrateRowsLiveLastSong(t *testing.T) {
 	songs := checkSongs(3, "Track")
-	songs[2].IsLive = true
+	*songs[2].HookIsLive() = true
 	rows := checkRowsFor(songs)
 
 	if len(rows) != 1 || *rows[0].HookFromIndex() != 0 || *rows[0].HookToIndex() != 1 {
@@ -151,7 +151,7 @@ func TestHydrateRowsLiveLastSong(t *testing.T) {
 
 func TestHydrateRowsSongOverride(t *testing.T) {
 	songs := checkSongs(3, "Track")
-	songs[0].AutoMixOverrides = queue.CreateOverrides(transition.CategoryFXOut.Override("echo_half_cut_end"))
+	*songs[0].HookAutoMixOverrides() = queue.CreateOverrides(transition.CategoryFXOut.Override("echo_half_cut_end"))
 	rows := checkRowsFor(songs)
 
 	if len(rows) < 2 {
@@ -170,7 +170,7 @@ func TestHydrateRowsSongOverride(t *testing.T) {
 
 func TestHydrateRowsGuildDefaults(t *testing.T) {
 	songs := checkSongs(3, "Track")
-	songs[0].AutoMixOverrides = queue.CreateOverrides(transition.CategoryFilterOut.Override("low_pass"))
+	*songs[0].HookAutoMixOverrides() = queue.CreateOverrides(transition.CategoryFilterOut.Override("low_pass"))
 	rows := checkRowsWithGuild(songs, map[string]string{"filter_out": "high_pass", "fx_out": "reverb_out_end"})
 
 	if len(rows) < 2 {
@@ -199,7 +199,7 @@ func TestHydrateRowsGuildDefaults(t *testing.T) {
 
 func TestHydrateRowsInvalidStored(t *testing.T) {
 	songs := checkSongs(3, "Track")
-	songs[0].AutoMixOverrides = queue.CreateOverrides(map[string]string{"fx_out": "bogus", "preset": "7", "length": "four_bars"})
+	*songs[0].HookAutoMixOverrides() = queue.CreateOverrides(map[string]string{"fx_out": "bogus", "preset": "7", "length": "four_bars"})
 	rows := checkRowsFor(songs)
 
 	if got := rows[0].HookSource(transition.CategoryFXOut); got != "auto" {
@@ -215,7 +215,7 @@ func TestHydrateRowsInvalidStored(t *testing.T) {
 
 func TestHydrateRowsAutoMixOff(t *testing.T) {
 	songs := checkSongs(3, "Track")
-	songs[0].AutoMixOverrides = queue.CreateOverrides(transition.CategoryFXOut.Override("reverb_out_end"))
+	*songs[0].HookAutoMixOverrides() = queue.CreateOverrides(transition.CategoryFXOut.Override("reverb_out_end"))
 
 	state := checkPanelState(songs, transition.ExpandLegacy(transition.ShortcutEQ, "quick_bass"), false)
 	rows := automix.HookHydrateRows("check-guild", state, *state.HookPairs())
@@ -250,7 +250,7 @@ func TestHydrateRowsAutoMixOff(t *testing.T) {
 
 func TestHydrateRowsDropsLoop(t *testing.T) {
 	songs := checkSongs(3, "Track")
-	songs[0].AutoMixOverrides = queue.CreateOverrides(transition.CategoryLoop.Override("eight_beats"))
+	*songs[0].HookAutoMixOverrides() = queue.CreateOverrides(transition.CategoryLoop.Override("eight_beats"))
 	rows := checkRowsFor(songs)
 
 	if len(rows) == 0 {
@@ -283,7 +283,7 @@ func TestHydrateRowsAnalyzing(t *testing.T) {
 		}
 	}
 
-	playingRows := analyzingRows(songs, map[int]int{songs[0].ID: 1})
+	playingRows := analyzingRows(songs, map[int]int{songs[0].ID(): 1})
 	if !*playingRows[0].HookFromAnalyzing() {
 		t.Error("the playing song is not flagged while its ending is pending")
 	}
@@ -291,7 +291,7 @@ func TestHydrateRowsAnalyzing(t *testing.T) {
 		t.Error("a song that is not pending is flagged as analyzing")
 	}
 
-	laterRows := analyzingRows(songs, map[int]int{songs[2].ID: 2})
+	laterRows := analyzingRows(songs, map[int]int{songs[2].ID(): 2})
 	if *laterRows[0].HookFromAnalyzing() || *laterRows[0].HookToAnalyzing() {
 		t.Error("the first transition is flagged although only the last song is pending")
 	}
@@ -322,7 +322,7 @@ func TestDescribeRecipeOutro(t *testing.T) {
 func TestDescribeRecipeShowsFade(t *testing.T) {
 	songs := checkSongs(2, "Track")
 	for _, song := range songs {
-		song.Duration = "3:00"
+		*song.HookDuration() = "3:00"
 	}
 	row := checkRowsFor(songs)[0]
 	if got := effectiveStyle(row, transition.CategoryEQOut); got != "bass_fast" {
@@ -344,9 +344,9 @@ func TestDescribeRecipeShowsFade(t *testing.T) {
 func TestDescribeRecipeSongSettings(t *testing.T) {
 	songs := checkSongs(2, "Track")
 	for _, song := range songs {
-		song.Duration = "3:00"
+		*song.HookDuration() = "3:00"
 	}
-	songs[0].AutoMixOverrides = queue.CreateOverrides(map[string]string{"preset": "11", "length": "two_bars"})
+	*songs[0].HookAutoMixOverrides() = queue.CreateOverrides(map[string]string{"preset": "11", "length": "two_bars"})
 	row := checkRowsFor(songs)[0]
 
 	overlap := row.HookOverlap()
@@ -367,7 +367,7 @@ func TestDescribeRecipeSongSettings(t *testing.T) {
 
 func TestHydrateRowsOutroOverride(t *testing.T) {
 	songs := checkSongs(2, "Track")
-	songs[1].AutoMixOverrides = queue.CreateOverrides(transition.CategoryFXOut.Override("reverb_out_center"))
+	*songs[1].HookAutoMixOverrides() = queue.CreateOverrides(transition.CategoryFXOut.Override("reverb_out_center"))
 	rows := checkRowsFor(songs)
 	last := rows[len(rows)-1]
 

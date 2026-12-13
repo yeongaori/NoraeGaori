@@ -202,13 +202,13 @@ func TestSettersReportFailures(t *testing.T) {
 func TestSetSongOverrides(t *testing.T) {
 	setupTestDB(t)
 
-	song := &queue.Song{
+	song := queue.CreateSong(&queue.SongFields{
 		URL:            "https://youtube.com/watch?v=style",
 		Title:          "Style Song",
 		Duration:       "3:00",
 		RequestedByID:  "user1",
 		RequestedByTag: "User#0001",
-	}
+	})
 	if err := queue.AddSong("guild1", song, -1); err != nil {
 		t.Fatalf("failed to add a song: %v", err)
 	}
@@ -216,7 +216,7 @@ func TestSetSongOverrides(t *testing.T) {
 	if err != nil || q == nil || len(q.Songs) != 1 {
 		t.Fatalf("GetQueue = (%v, %v), want one song", q, err)
 	}
-	songID := q.Songs[0].ID
+	songID := q.Songs[0].ID()
 
 	if err = queue.SetSongOverrides("guild1", songID, map[string]string{"eq_out": "hi_fast", "fx_in": "phaser"}); err != nil {
 		t.Errorf("setting the song's styles failed: %v", err)
@@ -228,7 +228,7 @@ func TestSetSongOverrides(t *testing.T) {
 	if err != nil || q == nil {
 		t.Fatalf("GetQueue = (%v, %v), want the queue", q, err)
 	}
-	if got := maps.Collect(q.Songs[0].AutoMixOverrides.All()); len(got) != 2 || got["eq_out"] != "hi_fast" || got["length"] != "four_bars" {
+	if got := maps.Collect(q.Songs[0].AutoMixOverrides().All()); len(got) != 2 || got["eq_out"] != "hi_fast" || got["length"] != "four_bars" {
 		t.Errorf("song overrides = %v, want eq_out kept, fx_in reset to auto and length added", got)
 	}
 	if err := queue.SetSongOverrides("guild1", songID+1000, map[string]string{"eq_out": "hi_fast"}); !errors.Is(err, queue.ErrSongNotInQueue) {

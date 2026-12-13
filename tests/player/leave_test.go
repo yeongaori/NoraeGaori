@@ -102,7 +102,7 @@ func seedResumePoint(t *testing.T, guildID string, seekTime int) int {
 	if err != nil || q == nil || len(q.Songs) == 0 {
 		t.Fatalf("queue not ready: %v", err)
 	}
-	if _, err := queue.SaveSeekTime(guildID, q.Songs[0].ID, seekTime); err != nil {
+	if _, err := queue.SaveSeekTime(guildID, q.Songs[0].ID(), seekTime); err != nil {
 		t.Fatalf("failed to seed the resume point: %v", err)
 	}
 	return seekTime
@@ -115,7 +115,7 @@ func storedSeekTime(t *testing.T, guildID string) int {
 	if err != nil || q == nil || len(q.Songs) == 0 {
 		t.Fatalf("failed to reload the queue: %v", err)
 	}
-	return q.Songs[0].SeekTime
+	return q.Songs[0].SeekTime()
 }
 
 func TestLeaveWhilePlaying(t *testing.T) {

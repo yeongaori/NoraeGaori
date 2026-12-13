@@ -64,10 +64,10 @@ func TestCreateOverridesCopies(t *testing.T) {
 func TestAddSongKeepsOverrides(t *testing.T) {
 	want := map[string]string{"eq_in": "hi_fast", "fx_out": "phaser"}
 	song := queuetest.Song("Song 1", "user1")
-	song.AutoMixOverrides = queue.CreateOverrides(want)
+	*song.HookAutoMixOverrides() = queue.CreateOverrides(want)
 
 	seeded := queuetest.Seed(t, "guild1", song)
-	if got := maps.Collect(seeded.Songs[0].AutoMixOverrides.All()); fmt.Sprint(got) != fmt.Sprint(want) {
+	if got := maps.Collect(seeded.Songs[0].AutoMixOverrides().All()); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("song overrides = %v, want %v", got, want)
 	}
 }
@@ -95,7 +95,7 @@ func TestConvertLegacyStylesOnce(t *testing.T) {
 		VALUES ('guild1', 100, 'smooth', 'vinyl_stop', 'two_beats')`); err != nil {
 		t.Fatalf("failed to seed legacy guild styles: %v", err)
 	}
-	song := &queue.Song{URL: "https://example.invalid/a", Title: "A", RequestedByID: "user", RequestedByTag: "user#0001"}
+	song := queue.CreateSong(&queue.SongFields{URL: "https://example.invalid/a", Title: "A", RequestedByID: "user", RequestedByTag: "user#0001"})
 	if err := queue.AddSong("guild1", song, -1); err != nil {
 		t.Fatalf("failed to add a song: %v", err)
 	}
@@ -119,7 +119,7 @@ func TestConvertLegacyStylesOnce(t *testing.T) {
 		t.Errorf("guild overrides = %v, want %v with the legacy loop winning over the vinyl stop", got, wantGuild)
 	}
 	wantSong := map[string]string{"filter_out": "none", "filter_in": "none", "fx_out": "noise"}
-	if got := maps.Collect(q.Songs[0].AutoMixOverrides.All()); fmt.Sprint(got) != fmt.Sprint(wantSong) {
+	if got := maps.Collect(q.Songs[0].AutoMixOverrides().All()); fmt.Sprint(got) != fmt.Sprint(wantSong) {
 		t.Errorf("song overrides = %v, want %v", got, wantSong)
 	}
 

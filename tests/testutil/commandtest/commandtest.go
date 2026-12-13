@@ -201,7 +201,7 @@ func QueueTitles(t *testing.T) []string {
 	}
 	titles := make([]string, 0, len(current.Songs))
 	for _, song := range current.Songs {
-		titles = append(titles, song.Title)
+		titles = append(titles, song.Title())
 	}
 	return titles
 }

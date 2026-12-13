@@ -75,7 +75,7 @@ func TestSkipToVote(t *testing.T) {
 			}
 			var openVote *vote.Session
 			if testCase.hasOpenVote {
-				openVote = commandtest.OpenVote(t, vote.KindSkipTo, vote.Target{Scope: vote.ScopeSongs, SongIDs: []int{fixture.Queue.Songs[0].ID}})
+				openVote = commandtest.OpenVote(t, vote.KindSkipTo, vote.Target{Scope: vote.ScopeSongs, SongIDs: []int{fixture.Queue.Songs[0].ID()}})
 			}
 
 			if err := queuecommand.HandleSkipTo(fixture.Session, discordtest.SlashInteraction(commandtest.GuildID, "skipto", member, skipToOption(3)...)); err != nil {
@@ -123,7 +123,7 @@ func TestApplySkipToVote(t *testing.T) {
 			if testCase.isPlaying {
 				commandtest.Playing(t)
 			}
-			if err := queue.RemoveSongsByIDs(commandtest.GuildID, []int{fixture.Queue.Songs[testCase.removed].ID}); err != nil {
+			if err := queue.RemoveSongsByIDs(commandtest.GuildID, []int{fixture.Queue.Songs[testCase.removed].ID()}); err != nil {
 				t.Fatalf("failed to update the queue state: %v", err)
 			}
 			queue.InvalidateCache(commandtest.GuildID)

@@ -12,19 +12,19 @@ import (
 func QueueOf(requesters ...string) *queue.Queue {
 	songs := make([]*queue.Song, 0, len(requesters))
 	for index, requester := range requesters {
-		songs = append(songs, &queue.Song{ID: index + 1, RequestedByID: requester})
+		songs = append(songs, queue.CreateSong(&queue.SongFields{ID: index + 1, RequestedByID: requester}))
 	}
 	return &queue.Queue{Songs: songs}
 }
 
 func Song(title, requesterID string) *queue.Song {
-	return &queue.Song{
+	return queue.CreateSong(&queue.SongFields{
 		URL:            "https://example.invalid/watch?v=" + strings.ReplaceAll(title, " ", "_"),
 		Title:          title,
 		Duration:       "3:00",
 		RequestedByID:  requesterID,
 		RequestedByTag: requesterID + "#0001",
-	}
+	})
 }
 
 func Songs(requesterIDs ...string) []*queue.Song {
@@ -57,7 +57,7 @@ func SeedWithVoice(t *testing.T, guildID, voiceChannelID string, songs ...*queue
 	}
 	for _, song := range songs {
 		if err := queue.AddSong(guildID, song, -1); err != nil {
-			t.Fatalf("failed to add %q: %v", song.Title, err)
+			t.Fatalf("failed to add %q: %v", song.Title(), err)
 		}
 	}
 

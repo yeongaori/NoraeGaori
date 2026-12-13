@@ -32,16 +32,16 @@ func HandleNowPlaying(s *discordgo.Session, i *discordgo.InteractionCreate) erro
 		color = messages.ColorPaused
 	}
 
-	progressText := song.Duration
-	if q.Playing && !song.IsLive {
+	progressText := song.Duration()
+	if q.Playing && !song.IsLive() {
 		position := player.GetCurrentPosition(i.GuildID)
 		positionStr := messages.FormatDuration(position / 1000)
-		progressText = fmt.Sprintf("%s / %s", positionStr, song.Duration)
+		progressText = fmt.Sprintf("%s / %s", positionStr, song.Duration())
 	}
-	if !song.IsLive {
+	if !song.IsLive() {
 		trimStart, trimEnd := player.GetTrimRange(i.GuildID)
 		if trimStart > 0 || trimEnd > 0 {
-			endStr := song.Duration
+			endStr := song.Duration()
 			if trimEnd > 0 {
 				endStr = messages.FormatDuration(trimEnd / 1000)
 			}
@@ -52,17 +52,17 @@ func HandleNowPlaying(s *discordgo.Session, i *discordgo.InteractionCreate) erro
 	embed := &discordgo.MessageEmbed{
 		Color:       color,
 		Title:       title,
-		Description: messages.FormatBoldMaskedLink(song.Title, song.URL),
+		Description: messages.FormatBoldMaskedLink(song.Title(), song.URL()),
 		Fields: []*discordgo.MessageEmbedField{
-			{Name: messages.T(i.GuildID).Fields.Uploader, Value: messages.EscapeMarkdown(song.Uploader), Inline: true},
+			{Name: messages.T(i.GuildID).Fields.Uploader, Value: messages.EscapeMarkdown(song.Uploader()), Inline: true},
 			{Name: messages.T(i.GuildID).Fields.Duration, Value: progressText, Inline: true},
-			{Name: messages.T(i.GuildID).Fields.Requester, Value: messages.EscapeMarkdown(song.RequestedByTag), Inline: true},
+			{Name: messages.T(i.GuildID).Fields.Requester, Value: messages.EscapeMarkdown(song.RequestedByTag()), Inline: true},
 		},
-		Thumbnail: &discordgo.MessageEmbedThumbnail{URL: song.Thumbnail},
+		Thumbnail: &discordgo.MessageEmbedThumbnail{URL: song.Thumbnail()},
 	}
 
 	if len(q.Songs) > 1 {
-		messages.AddField(embed, messages.T(i.GuildID).Fields.NextSong, fmt.Sprintf("**%s**", messages.EscapeMarkdown(q.Songs[1].Title)), false)
+		messages.AddField(embed, messages.T(i.GuildID).Fields.NextSong, fmt.Sprintf("**%s**", messages.EscapeMarkdown(q.Songs[1].Title())), false)
 	}
 
 	discord.RespondEmbed(s, i, embed)

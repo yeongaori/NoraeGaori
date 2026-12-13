@@ -39,7 +39,7 @@ type embedSender interface {
 }
 
 func songEmbed(guildID string, color int, title, description string, song *queue.Song) *discordgo.MessageEmbed {
-	return messages.CreateSongEmbed(guildID, color, title, description, song.Title, song.URL, song.Uploader, song.Duration, song.RequestedByTag, song.Thumbnail)
+	return messages.CreateSongEmbed(guildID, color, title, description, song.Title(), song.URL(), song.Uploader(), song.Duration(), song.RequestedByTag(), song.Thumbnail())
 }
 
 func textChannelOf(guildID string) (string, bool) {

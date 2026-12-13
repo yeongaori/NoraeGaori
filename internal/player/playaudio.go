@@ -50,7 +50,7 @@ func planFadeOutWindow(totalFrames, sentFrames int, fadeOutSec float64) (int, in
 func advanceForAutoMix(player *GuildPlayer, song *queue.Song, crossfade *crossfadeState, announceNext func(*queue.Song)) {
 	guildID := player.GuildID
 
-	clearRetryCount(guildID, song.URL)
+	clearRetryCount(guildID, song.URL())
 
 	if err := advanceAfterSong(guildID, song); err != nil {
 		return
@@ -68,13 +68,13 @@ func advanceForAutoMix(player *GuildPlayer, song *queue.Song, crossfade *crossfa
 		return
 	}
 	next := q.Songs[0]
-	if next.ID != crossfade.nextSongID {
+	if next.ID() != crossfade.nextSongID {
 		return
 	}
 	if announceNext != nil {
 		go announceNext(next)
 	}
-	crossfade.scope.Debugf("advanced queue to song ID %d at crossfade start for guild: %s", next.ID, guildID)
+	crossfade.scope.Debugf("advanced queue to song ID %d at crossfade start for guild: %s", next.ID(), guildID)
 }
 
 func opusBitrateFor(channelBitrate int) int {
@@ -103,9 +103,9 @@ func fadeOutGainAt(frame, startFrame, frames int) (float64, bool) {
 }
 
 func openPlaybackStream(player *GuildPlayer, song *queue.Song, streamURL string, seekTime, bitrate int, normalization, collectTail bool) (audioStream, error) {
-	if song.IsLive {
+	if song.IsLive() {
 		logger.Debugf("Opening live yt-dlp pipe for guild: %s", player.GuildID)
-		return player.startLiveStream(song.URL, bitrate, normalization, collectTail)
+		return player.startLiveStream(song.URL(), bitrate, normalization, collectTail)
 	}
 
 	if streamURL == "" {
@@ -176,8 +176,8 @@ func classifyDrain(stream audioStream, song *queue.Song, sentFrames, frameOffset
 		return fmt.Errorf("playback completed with no audio frames sent")
 	}
 
-	if song.IsLive {
-		if active, _ := youtube.IsLiveStreamActive(song.URL); active {
+	if song.IsLive() {
+		if active, _ := youtube.IsLiveStreamActive(song.URL()); active {
 			return fmt.Errorf("stream stalled: live stream interrupted")
 		}
 	}
@@ -210,7 +210,7 @@ func playAudio(player *GuildPlayer, song *queue.Song, streamURL string, seekTime
 
 	retries := notifySongStart(guildID, song)
 
-	collectTail := (fade.autoMix || fade.trimSilence) && !song.IsLive
+	collectTail := (fade.autoMix || fade.trimSilence) && !song.IsLive()
 
 	stream, resumed := adoptPendingStream(player, song, seekTime, fade)
 
@@ -310,7 +310,7 @@ func markPlaybackStarted(player *GuildPlayer, song *queue.Song, seekTime int) st
 
 func notifySongStart(guildID string, song *queue.Song) int {
 	playbackRetriesMu.Lock()
-	retries := playbackRetries[retryKey(guildID, song.URL)]
+	retries := playbackRetries[retryKey(guildID, song.URL())]
 	playbackRetriesMu.Unlock()
 	if retries == 0 {
 		callOnSongStart(guildID)
@@ -330,7 +330,7 @@ func adoptPendingStream(player *GuildPlayer, song *queue.Song, seekTime int, fad
 	if pending == nil {
 		return nil, nil
 	}
-	if song.IsLive || pending.SongID != song.ID || seekTime != 0 {
+	if song.IsLive() || pending.SongID != song.ID() || seekTime != 0 {
 		pending.Stream.Stop()
 		return nil, nil
 	}
@@ -385,7 +385,7 @@ func createPlaybackSession(player *GuildPlayer, song *queue.Song, stopCh chan st
 
 	if resumeMode && resumed.Tail != nil {
 		session.activeTail = resumed.Tail
-		logger.Debugf("Carrying transition tail into song ID %d for guild: %s", song.ID, player.GuildID)
+		logger.Debugf("Carrying transition tail into song ID %d for guild: %s", song.ID(), player.GuildID)
 	}
 
 	if fade.fadeIn && !resumeMode && (seekTime == 0 || fadeInNext) {

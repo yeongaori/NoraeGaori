@@ -21,7 +21,7 @@ func captureFailures(t *testing.T) *[]string {
 
 func TestReportFailureBlamesVersion(t *testing.T) {
 	reported := captureFailures(t)
-	song := &queue.Song{URL: "https://youtube.com/watch?v=abc"}
+	song := queue.CreateSong(&queue.SongFields{URL: "https://youtube.com/watch?v=abc"})
 
 	for _, errMsg := range []string{
 		"ffmpeg produced no audio: exit status 8: Server returned 403 Forbidden (access denied)",
@@ -38,7 +38,7 @@ func TestReportFailureBlamesVersion(t *testing.T) {
 
 func TestReportFailureSparesVersion(t *testing.T) {
 	reported := captureFailures(t)
-	song := &queue.Song{URL: "https://youtube.com/watch?v=abc"}
+	song := queue.CreateSong(&queue.SongFields{URL: "https://youtube.com/watch?v=abc"})
 
 	for _, errMsg := range []string{
 		"playback stopped by user",

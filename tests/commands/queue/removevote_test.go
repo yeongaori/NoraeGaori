@@ -39,7 +39,7 @@ func TestRemovableFromDrops(t *testing.T) {
 	q.Playing = true
 
 	songs := queuecommand.HookRemovableFrom(q, []int{1, 2, 99})
-	if len(songs) != 2 || songs[0].ID != 1 || songs[1].ID != 2 {
+	if len(songs) != 2 || songs[0].ID() != 1 || songs[1].ID() != 2 {
 		t.Errorf("removable = %v, want songs 1 and 2: 99 is gone", songs)
 	}
 
@@ -48,7 +48,7 @@ func TestRemovableFromDrops(t *testing.T) {
 	}
 
 	q.Playing, q.Loading = false, true
-	if songs := queuecommand.HookRemovableFrom(q, []int{1, 2}); len(songs) != 2 || songs[0].ID != 1 || songs[1].ID != 2 {
+	if songs := queuecommand.HookRemovableFrom(q, []int{1, 2}); len(songs) != 2 || songs[0].ID() != 1 || songs[1].ID() != 2 {
 		t.Errorf("removable = %v, want songs 1 and 2 while song 1 is loading", songs)
 	}
 
@@ -66,7 +66,7 @@ func seededRemoveVote(t *testing.T) (int, func() []int) {
 	t.Helper()
 
 	fixture := commandtest.NewFixture(t, nil, queuetest.SongsBy(commandtest.OtherID, 2)...)
-	target := fixture.Queue.Songs[1].ID
+	target := fixture.Queue.Songs[1].ID()
 	return target, func() []int {
 		var results []int
 		result := func(removed int) *discordgo.MessageEmbed {
@@ -105,7 +105,7 @@ func TestRemoveCancelsOverlappingVote(t *testing.T) {
 		testCase := &cases[i]
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := commandtest.NewFixture(t, nil, queuetest.Songs(commandtest.OtherID, commandtest.CallerID, commandtest.OtherID)...)
-			target := vote.Target{Scope: vote.ScopeSongs, SongIDs: []int{fixture.Queue.Songs[testCase.voteSong].ID}}
+			target := vote.Target{Scope: vote.ScopeSongs, SongIDs: []int{fixture.Queue.Songs[testCase.voteSong].ID()}}
 			openVote := commandtest.OpenVote(t, vote.KindRemove, target)
 
 			if err := queuecommand.HandleRemove(fixture.Session, discordtest.SlashInteraction(commandtest.GuildID, "remove", discordtest.Member(commandtest.GuildID, commandtest.CallerID), removeOption("2")...)); err != nil {

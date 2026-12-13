@@ -64,7 +64,7 @@ func TestSkipNoticeUsesRestriction(t *testing.T) {
 
 func TestEnqueueAvailableSkips(t *testing.T) {
 	const guildID = "enqueue-guild"
-	queuetest.Seed(t, guildID, &queue.Song{URL: "https://youtu.be/queued", Title: "Already queued", RequestedByID: "user", RequestedByTag: "user"})
+	queuetest.Seed(t, guildID, queue.CreateSong(&queue.SongFields{URL: "https://youtu.be/queued", Title: "Already queued", RequestedByID: "user", RequestedByTag: "user"}))
 
 	songs := []*youtube.Song{
 		{URL: "https://youtu.be/gone", Title: "Gone"},
@@ -102,7 +102,7 @@ func TestEnqueueAvailableSkips(t *testing.T) {
 	}
 	titles := make([]string, 0, len(q.Songs))
 	for _, song := range q.Songs {
-		titles = append(titles, song.Title)
+		titles = append(titles, song.Title())
 	}
 	if want := []string{"Already queued", "Live", "Slow", "Fine"}; !slices.Equal(titles, want) {
 		t.Errorf("queue: got %v, want %v", titles, want)

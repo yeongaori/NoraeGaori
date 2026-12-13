@@ -11,13 +11,13 @@ import (
 func seedSongs(t *testing.T, guildID string, n int) {
 	t.Helper()
 	for i := 0; i < n; i++ {
-		song := &queue.Song{
+		song := queue.CreateSong(&queue.SongFields{
 			URL:            fmt.Sprintf("https://youtube.com/watch?v=seed%d", i),
 			Title:          fmt.Sprintf("Seed Song %d", i),
 			Duration:       "3:00",
 			RequestedByID:  "user1",
 			RequestedByTag: "User#1234",
-		}
+		})
 		if err := queue.AddSong(guildID, song, -1); err != nil {
 			t.Fatalf("Failed to seed song %d: %v", i, err)
 		}
@@ -65,13 +65,13 @@ func TestConcurrentAddAndRemoveFirst(t *testing.T) {
 		wg.Add(1)
 		go func(idx int) {
 			defer wg.Done()
-			song := &queue.Song{
+			song := queue.CreateSong(&queue.SongFields{
 				URL:            fmt.Sprintf("https://youtube.com/watch?v=add%d", idx),
 				Title:          fmt.Sprintf("Added %d", idx),
 				Duration:       "3:00",
 				RequestedByID:  "user1",
 				RequestedByTag: "User#1234",
-			}
+			})
 			queue.AddSong(guildID, song, -1)
 		}(i)
 	}
@@ -92,8 +92,8 @@ func TestConcurrentAddAndRemoveFirst(t *testing.T) {
 		t.Fatal("Queue should still exist")
 	}
 	for i, s := range q.Songs {
-		if s.Position != i {
-			t.Errorf("Position corruption: song at index %d has Position %d", i, s.Position)
+		if s.Position() != i {
+			t.Errorf("Position corruption: song at index %d has Position %d", i, s.Position())
 		}
 	}
 }
@@ -114,7 +114,7 @@ func TestConcurrentSwapAndMove(t *testing.T) {
 		go func(idx int) {
 			defer wg.Done()
 			if idx%2 == 0 {
-				queue.SwapSongsByIDs(guildID, seeded.Songs[idx%5].ID, seeded.Songs[(idx+2)%5].ID)
+				queue.SwapSongsByIDs(guildID, seeded.Songs[idx%5].ID(), seeded.Songs[(idx+2)%5].ID())
 			} else {
 				queue.MoveSong(guildID, idx%5, (idx+3)%5)
 			}
@@ -131,13 +131,13 @@ func TestConcurrentSwapAndMove(t *testing.T) {
 	}
 	seen := make(map[int]bool)
 	for i, s := range q.Songs {
-		if s.Position != i {
-			t.Errorf("Position corruption at index %d: Position %d", i, s.Position)
+		if s.Position() != i {
+			t.Errorf("Position corruption at index %d: Position %d", i, s.Position())
 		}
-		if seen[s.ID] {
-			t.Errorf("Duplicate song ID %d after concurrent swap/move", s.ID)
+		if seen[s.ID()] {
+			t.Errorf("Duplicate song ID %d after concurrent swap/move", s.ID())
 		}
-		seen[s.ID] = true
+		seen[s.ID()] = true
 	}
 }
 

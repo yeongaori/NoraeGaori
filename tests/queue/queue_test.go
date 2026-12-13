@@ -61,7 +61,7 @@ func addSongCases() []addSongCase {
 		{
 			name:    "Add song to end",
 			guildID: "guild1",
-			song: &queue.Song{
+			song: queue.CreateSong(&queue.SongFields{
 				URL:            "https://youtube.com/watch?v=test1",
 				Title:          "Test Song 1",
 				Duration:       "3:30",
@@ -70,14 +70,14 @@ func addSongCases() []addSongCase {
 				RequestedByTag: "User#1234",
 				Uploader:       "Test Channel",
 				IsLive:         false,
-			},
+			}),
 			position:  -1,
 			expectErr: false,
 		},
 		{
 			name:    "Add song to beginning",
 			guildID: "guild1",
-			song: &queue.Song{
+			song: queue.CreateSong(&queue.SongFields{
 				URL:            "https://youtube.com/watch?v=test2",
 				Title:          "Test Song 2",
 				Duration:       "4:20",
@@ -86,14 +86,14 @@ func addSongCases() []addSongCase {
 				RequestedByTag: "User#5678",
 				Uploader:       "Test Channel 2",
 				IsLive:         false,
-			},
+			}),
 			position:  0,
 			expectErr: false,
 		},
 		{
 			name:    "Add live stream",
 			guildID: "guild1",
-			song: &queue.Song{
+			song: queue.CreateSong(&queue.SongFields{
 				URL:            "https://youtube.com/watch?v=live1",
 				Title:          "Live Stream",
 				Duration:       "LIVE",
@@ -102,7 +102,7 @@ func addSongCases() []addSongCase {
 				RequestedByTag: "User#9999",
 				Uploader:       "Live Channel",
 				IsLive:         true,
-			},
+			}),
 			position:  -1,
 			expectErr: false,
 		},
@@ -146,7 +146,7 @@ func queueTitles(t *testing.T, guildID string) []string {
 	}
 	titles := make([]string, 0, len(q.Songs))
 	for _, song := range q.Songs {
-		titles = append(titles, song.Title)
+		titles = append(titles, song.Title())
 	}
 	return titles
 }
@@ -160,7 +160,7 @@ func queueSongIDs(t *testing.T, guildID string) []int {
 	}
 	ids := make([]int, 0, len(q.Songs))
 	for _, song := range q.Songs {
-		ids = append(ids, song.ID)
+		ids = append(ids, song.ID())
 	}
 	return ids
 }
@@ -192,7 +192,7 @@ func TestSwapSongsByIDs(t *testing.T) {
 			seeded := queuetest.Seed(t, guildID, queuetest.SongsBy("user1", len(titles))...)
 			ids := make([]int, len(seeded.Songs)+1)
 			for i, song := range seeded.Songs {
-				ids[i] = song.ID
+				ids[i] = song.ID()
 			}
 			if testCase.isPlaying {
 				if err := queue.SetPlaying(guildID, true); err != nil {
@@ -357,13 +357,13 @@ func TestCacheInvalidation(t *testing.T) {
 
 	guildID := "guild1"
 
-	song := &queue.Song{
+	song := queue.CreateSong(&queue.SongFields{
 		URL:            "https://youtube.com/watch?v=test",
 		Title:          "Test Song",
 		Duration:       "3:00",
 		RequestedByID:  "user1",
 		RequestedByTag: "User#1234",
-	}
+	})
 	queue.AddSong(guildID, song, -1)
 
 	q1, _ := queue.GetQueue(guildID, false)
@@ -385,13 +385,13 @@ func TestConcurrentAccess(t *testing.T) {
 
 	for i := 0; i < 10; i++ {
 		go func(idx int) {
-			song := &queue.Song{
+			song := queue.CreateSong(&queue.SongFields{
 				URL:            "https://youtube.com/watch?v=concurrent" + string(rune('0'+idx)),
 				Title:          "Concurrent Song",
 				Duration:       "3:00",
 				RequestedByID:  "user1",
 				RequestedByTag: "User#1234",
-			}
+			})
 			queue.AddSong(guildID, song, -1)
 			done <- true
 		}(i)
@@ -455,11 +455,11 @@ func TestRepeatFirstSong(t *testing.T) {
 				t.Fatalf("Unexpected error: %v", err)
 			}
 			for position, song := range repeated.Songs {
-				if song.Position != position {
-					t.Errorf("position corruption at %d: %d", position, song.Position)
+				if song.Position() != position {
+					t.Errorf("position corruption at %d: %d", position, song.Position())
 				}
-				if song.ID == ids[0] && song.SeekTime != 0 {
-					t.Errorf("seek time = %d, want 0", song.SeekTime)
+				if song.ID() == ids[0] && song.SeekTime() != 0 {
+					t.Errorf("seek time = %d, want 0", song.SeekTime())
 				}
 			}
 			if got, want := queueSongIDs(t, "guild1"), testCase.wantIDs(ids); !slices.Equal(got, want) {

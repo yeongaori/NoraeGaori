@@ -13,21 +13,21 @@ func LookupAnalysis(guildID string, song *queue.Song, segment string) *analysis.
 	}
 
 	if segment == analysis.SegmentHead {
-		if cached := GetCachedAnalysis(guildID, song.ID); cached != nil {
+		if cached := GetCachedAnalysis(guildID, song.ID()); cached != nil {
 			return cached
 		}
 	}
-	return analysis.LoadTrackAnalysis(song.URL, segment)
+	return analysis.LoadTrackAnalysis(song.URL(), segment)
 }
 
 func describeHeadAnalysis(guildID string, song *queue.Song) string {
-	if GetCachedAnalysis(guildID, song.ID) != nil {
+	if GetCachedAnalysis(guildID, song.ID()) != nil {
 		return "cached"
 	}
-	if analysis.LoadTrackAnalysis(song.URL, analysis.SegmentHead) != nil {
+	if analysis.LoadTrackAnalysis(song.URL(), analysis.SegmentHead) != nil {
 		return "stored"
 	}
-	if PendingAnalyses(guildID)[song.ID] > 0 {
+	if PendingAnalyses(guildID)[song.ID()] > 0 {
 		return "pending"
 	}
 	return "missing"
@@ -59,5 +59,5 @@ func LookupDisplayAnalysis(guildID string, song *queue.Song, segment string) *an
 	if segment == analysis.SegmentHead {
 		other = analysis.SegmentTail
 	}
-	return analysis.LoadTrackAnalysis(song.URL, other)
+	return analysis.LoadTrackAnalysis(song.URL(), other)
 }

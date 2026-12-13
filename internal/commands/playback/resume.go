@@ -48,12 +48,12 @@ func HandleResume(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 
 	currentSong := q.Songs[0]
 
-	if currentSong.IsLive {
+	if currentSong.IsLive() {
 		return resumeLiveSong(s, i, currentSong)
 	}
 
 	const seekLoadingThreshold = 120000
-	if currentSong.SeekTime > seekLoadingThreshold {
+	if currentSong.SeekTime() > seekLoadingThreshold {
 		resumeFromLongSeek(s, i, currentSong)
 		return nil
 	}
@@ -74,12 +74,12 @@ func resumeLiveSong(s *discordgo.Session, i *discordgo.InteractionCreate, curren
 		Color: messages.ColorWarning,
 		Title: messages.T(i.GuildID).Music.LiveCheckingTitle,
 		Description: fmt.Sprintf(messages.T(i.GuildID).Music.LiveCheckingDesc,
-			messages.FormatBoldMaskedLink(currentSong.Title, currentSong.URL)),
-		Thumbnail: &discordgo.MessageEmbedThumbnail{URL: currentSong.Thumbnail},
+			messages.FormatBoldMaskedLink(currentSong.Title(), currentSong.URL())),
+		Thumbnail: &discordgo.MessageEmbedThumbnail{URL: currentSong.Thumbnail()},
 	}
 	_ = discord.UpdateResponseEmbed(s, i, checkingEmbed)
 
-	isStillLive, err := youtube.CheckIfLive(currentSong.URL)
+	isStillLive, err := youtube.CheckIfLive(currentSong.URL())
 	if err != nil {
 		logger.Warnf("Error checking live stream status: %v", err)
 
@@ -103,7 +103,7 @@ func resumeLiveSong(s *discordgo.Session, i *discordgo.InteractionCreate, curren
 			Color: messages.ColorWarning,
 			Title: messages.T(i.GuildID).Music.LiveEndedTitle,
 			Description: fmt.Sprintf(messages.T(i.GuildID).Music.LiveEndedSkip,
-				messages.FormatBoldMaskedLink(currentSong.Title, currentSong.URL)),
+				messages.FormatBoldMaskedLink(currentSong.Title(), currentSong.URL())),
 		}
 		_ = discord.UpdateResponseEmbed(s, i, skipEmbed)
 
@@ -127,8 +127,8 @@ func resumeFromLongSeek(s *discordgo.Session, i *discordgo.InteractionCreate, cu
 		Color: messages.ColorWarning,
 		Title: messages.T(i.GuildID).Titles.Loading,
 		Description: fmt.Sprintf("%s\n\n%s",
-			messages.FormatBoldMaskedLink(currentSong.Title, currentSong.URL), messages.T(i.GuildID).Descriptions.Loading),
-		Thumbnail: &discordgo.MessageEmbedThumbnail{URL: currentSong.Thumbnail},
+			messages.FormatBoldMaskedLink(currentSong.Title(), currentSong.URL()), messages.T(i.GuildID).Descriptions.Loading),
+		Thumbnail: &discordgo.MessageEmbedThumbnail{URL: currentSong.Thumbnail()},
 	}
 	_ = discord.UpdateResponseEmbed(s, i, loadingEmbed)
 

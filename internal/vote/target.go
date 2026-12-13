@@ -37,7 +37,7 @@ func AffectedSongs(q *queue.Queue, target *Target) []*queue.Song {
 
 		songs := make([]*queue.Song, 0, len(target.SongIDs))
 		for _, song := range q.Songs {
-			if _, ok := wanted[song.ID]; ok {
+			if _, ok := wanted[song.ID()]; ok {
 				songs = append(songs, song)
 			}
 		}
@@ -67,14 +67,14 @@ var addersFor = func(guildID string, target *Target) []string {
 	adders := make([]string, 0, 4)
 
 	for _, song := range AffectedSongs(q, target) {
-		if song.RequestedByID == "" {
+		if song.RequestedByID() == "" {
 			continue
 		}
-		if _, known := seen[song.RequestedByID]; known {
+		if _, known := seen[song.RequestedByID()]; known {
 			continue
 		}
-		seen[song.RequestedByID] = struct{}{}
-		adders = append(adders, song.RequestedByID)
+		seen[song.RequestedByID()] = struct{}{}
+		adders = append(adders, song.RequestedByID())
 	}
 
 	return adders

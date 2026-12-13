@@ -25,7 +25,7 @@ func HandleMoveTrack(s *discordgo.Session, i *discordgo.InteractionCreate) error
 		return nil
 	}
 
-	songTitle := q.Songs[fromPos].Title
+	songTitle := q.Songs[fromPos].Title()
 
 	if err := queue.MoveSong(i.GuildID, fromPos, toPos); err != nil {
 		discord.RespondErrorEmbed(s, i, fmt.Sprintf(messages.T(i.GuildID).Admin.MoveFailed, err))

@@ -111,11 +111,11 @@ func findNextCrossfade(guildID string) (*queue.Song, *queue.Song, string) {
 	if err != nil || q == nil || len(q.Songs) < 2 {
 		return nil, nil, ""
 	}
-	if q.Songs[0].IsLive || q.Songs[1].IsLive {
+	if q.Songs[0].IsLive() || q.Songs[1].IsLive() {
 		return nil, nil, ""
 	}
 
-	return q.Songs[0], q.Songs[1], GetCachedStreamURL(guildID, q.Songs[1].ID)
+	return q.Songs[0], q.Songs[1], GetCachedStreamURL(guildID, q.Songs[1].ID())
 }
 
 func analysisPeriodSec(a *analysis.TrackAnalysis) float64 {
@@ -199,7 +199,7 @@ func placeAutoMix(pair *transition.Pair, originSec float64, effectiveEnd int) (t
 }
 
 func songSeconds(song *queue.Song) float64 {
-	return float64(youtube.ParseDuration(song.Duration))
+	return float64(youtube.ParseDuration(song.Duration()))
 }
 
 type crossfadePlan struct {
@@ -267,7 +267,7 @@ func (cs *crossfadeState) createPlan(player *GuildPlayer, es *ffmpeg.EndState, s
 		trimSilence:     fade.trimSilence,
 		trimBLead:       fade.trimSilence && !placement.beatmatched,
 		bStream:         bStream,
-		nextSongID:      next.ID,
+		nextSongID:      next.ID(),
 		bSeekSec:        placement.bSeekSec,
 		bTempo:          placement.bTempo,
 		transitionFrame: placement.transitionFrame,
@@ -303,7 +303,7 @@ func (cs *crossfadeState) pickCrossfadeTarget(guildID string, fade *fadeSettings
 	if nextURL == "" {
 		if !cs.hasLoggedURLWait {
 			cs.hasLoggedURLWait = true
-			scope.Debugf("next song %s has no cached stream URL yet for guild: %s", next.Title, guildID)
+			scope.Debugf("next song %s has no cached stream URL yet for guild: %s", next.Title(), guildID)
 		}
 		return nil, nil, "", nil, false
 	}
@@ -321,12 +321,12 @@ func (cs *crossfadeState) placeTransition(scope *logger.Scoped, guildID string, 
 	bAnal := LookupAnalysis(guildID, next, analysis.SegmentHead)
 	pair := &transition.Pair{
 		From: transition.Track{
-			URL:      current.URL,
+			URL:      current.URL(),
 			Duration: songSeconds(current),
 			End:      originSec + float64(effectiveEnd)/dsp.FramesPerSecond,
 			Analysis: es.Analysis,
 		},
-		To:            transition.Track{URL: next.URL, Duration: songSeconds(next), Analysis: bAnal},
+		To:            transition.Track{URL: next.URL(), Duration: songSeconds(next), Analysis: bAnal},
 		MaxBeats:      fade.autoMixBeats,
 		EarliestStart: originSec + float64(sentFrames)/dsp.FramesPerSecond + transitionLeadSec,
 		Settings:      transition.ResolveSettings(songOverrides(current)),
@@ -381,7 +381,7 @@ func songOverrides(song *queue.Song) queue.Overrides {
 	if song == nil {
 		return queue.Overrides{}
 	}
-	return song.AutoMixOverrides
+	return song.AutoMixOverrides()
 }
 
 func describeStyleSources(source map[transition.Category]string) string {
@@ -406,7 +406,7 @@ func describeInputs(a, b *analysis.TrackAnalysis) string {
 }
 
 func (cs *crossfadeState) holdForAnalysis(scope *logger.Scoped, pair *transition.Pair, next *queue.Song, fade *fadeSettings, remainingSec float64, guildID string) bool {
-	if PendingAnalyses(guildID)[next.ID] == 0 {
+	if PendingAnalyses(guildID)[next.ID()] == 0 {
 		return false
 	}
 
@@ -415,14 +415,14 @@ func (cs *crossfadeState) holdForAnalysis(scope *logger.Scoped, pair *transition
 	if remainingSec > deadlineSec {
 		if !cs.isWaitingForAnalysis {
 			cs.isWaitingForAnalysis = true
-			scope.Debugf("waiting for the head analysis of %s, %.1fs left, planning by %.1fs left for guild: %s", next.Title, remainingSec, deadlineSec, guildID)
+			scope.Debugf("waiting for the head analysis of %s, %.1fs left, planning by %.1fs left for guild: %s", next.Title(), remainingSec, deadlineSec, guildID)
 		}
 		return true
 	}
 
 	if cs.isWaitingForAnalysis {
 		cs.isWaitingForAnalysis = false
-		scope.Debugf("planning without the head analysis of %s, %.1fs left for guild: %s", next.Title, remainingSec, guildID)
+		scope.Debugf("planning without the head analysis of %s, %.1fs left for guild: %s", next.Title(), remainingSec, guildID)
 	}
 	return false
 }

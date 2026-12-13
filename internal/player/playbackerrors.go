@@ -102,12 +102,12 @@ func clearAnnounced(guildID string) {
 }
 
 func resolveRestartURL(guildID string, song *queue.Song, sponsorBlock bool, bitrate int, current string) (string, error) {
-	if current != "" || song.IsLive {
+	if current != "" || song.IsLive() {
 		return current, nil
 	}
-	invalidatePreCache(guildID, song.ID)
-	youtube.InvalidateStreamURL(song.URL, sponsorBlock, bitrate)
-	return fetchStreamURL(youtube.WithPlaybackPriority(context.Background()), song.URL, sponsorBlock, bitrate)
+	invalidatePreCache(guildID, song.ID())
+	youtube.InvalidateStreamURL(song.URL(), sponsorBlock, bitrate)
+	return fetchStreamURL(youtube.WithPlaybackPriority(context.Background()), song.URL(), sponsorBlock, bitrate)
 }
 
 func clearRetryCount(guildID, songURL string) {
@@ -142,7 +142,7 @@ func reportFailure(song *queue.Song, errMsg string) {
 		return
 	}
 
-	reportStreamFailure(song.URL, errors.New(errMsg))
+	reportStreamFailure(song.URL(), errors.New(errMsg))
 }
 
 var reportStreamFailure = youtube.SaveStreamFailure
@@ -166,7 +166,7 @@ func waitBeforeRetry(player *GuildPlayer, err error, delay time.Duration) bool {
 func hasStaleStop(player *GuildPlayer, song *queue.Song) bool {
 	select {
 	case <-player.StopChan:
-		logger.Debugf("Drained stale stop signal before retry for: %s", song.Title)
+		logger.Debugf("Drained stale stop signal before retry for: %s", song.Title())
 		return true
 	default:
 		return false
@@ -187,34 +187,34 @@ func handlePlaybackError(session *discordgo.Session, guildID string, song *queue
 
 	if isDefinitiveError(errMsg) {
 		reason := cleanErrorMessage(guildID, errMsg)
-		logger.Warnf("Definitive error for song %s in guild %s: %s", song.Title, guildID, reason)
+		logger.Warnf("Definitive error for song %s in guild %s: %s", song.Title(), guildID, reason)
 		announceSongError(session, guildID, song, reason)
-		clearRetryCount(guildID, song.URL)
+		clearRetryCount(guildID, song.URL())
 		return false
 	}
 
-	if song.IsLive {
-		if active, _ := youtube.IsLiveStreamActive(song.URL); active {
-			logger.Warnf("Live stream still active, reconnecting in guild: %s - %s", guildID, song.Title)
+	if song.IsLive() {
+		if active, _ := youtube.IsLiveStreamActive(song.URL()); active {
+			logger.Warnf("Live stream still active, reconnecting in guild: %s - %s", guildID, song.Title())
 			return true
 		}
-		logger.Debugf("Live stream ended, not retrying in guild: %s - %s", guildID, song.Title)
-		clearRetryCount(guildID, song.URL)
+		logger.Debugf("Live stream ended, not retrying in guild: %s - %s", guildID, song.Title())
+		clearRetryCount(guildID, song.URL())
 		return false
 	}
 
 	if youtube.IsRateLimitError(err) {
-		logger.Warnf("YouTube is rate limiting, keeping %s queued in guild: %s", song.Title, guildID)
+		logger.Warnf("YouTube is rate limiting, keeping %s queued in guild: %s", song.Title(), guildID)
 		announceRateLimit(session, guildID, song)
 		return true
 	}
 
 	if isVoiceError(errMsg) {
-		logger.Warnf("Voice connection dropped, keeping %s queued in guild: %s", song.Title, guildID)
+		logger.Warnf("Voice connection dropped, keeping %s queued in guild: %s", song.Title(), guildID)
 		return true
 	}
 
-	key := retryKey(guildID, song.URL)
+	key := retryKey(guildID, song.URL())
 	playbackRetriesMu.Lock()
 	retries := playbackRetries[key]
 	retries++
@@ -222,11 +222,11 @@ func handlePlaybackError(session *discordgo.Session, guildID string, song *queue
 	playbackRetriesMu.Unlock()
 
 	if retries < maxRetries {
-		logger.Warnf("Retrying song (attempt %d/%d) in guild: %s - %s", retries, maxRetries, guildID, song.Title)
+		logger.Warnf("Retrying song (attempt %d/%d) in guild: %s - %s", retries, maxRetries, guildID, song.Title())
 		return true
 	}
 
-	logger.Errorf("Max retries exceeded for song %s in guild: %s", song.Title, guildID)
+	logger.Errorf("Max retries exceeded for song %s in guild: %s", song.Title(), guildID)
 
 	if reconnectMsg := reconnectNotices.get(guildID); reconnectMsg != nil {
 		failedEmbed := songEmbed(guildID, messages.ColorError, messages.T(guildID).Player.StreamReconnectFailedTitle, messages.T(guildID).Player.StreamReconnectFailedDesc, song)
@@ -236,6 +236,6 @@ func handlePlaybackError(session *discordgo.Session, guildID string, song *queue
 		announceSongError(session, guildID, song, messages.T(guildID).Player.MaxRetriesSkipping)
 	}
 
-	clearRetryCount(guildID, song.URL)
+	clearRetryCount(guildID, song.URL())
 	return false
 }

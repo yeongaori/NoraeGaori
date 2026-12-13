@@ -226,10 +226,10 @@ func canChangeSong(s *discordgo.Session, ic *discordgo.InteractionCreate, songID
 		return true
 	}
 	for _, song := range q.Songs {
-		if song.ID != songID {
+		if song.ID() != songID {
 			continue
 		}
-		if ic.Member != nil && ic.Member.User != nil && song.RequestedByID == ic.Member.User.ID {
+		if ic.Member != nil && ic.Member.User != nil && song.RequestedByID() == ic.Member.User.ID {
 			return true
 		}
 		return discord.IsAdminMember(s, ic.GuildID, ic.Member)

@@ -12,7 +12,7 @@ import (
 
 func liveSong(title string) *queue.Song {
 	song := queuetest.Song(title, commandtest.CallerID)
-	song.IsLive = true
+	*song.HookIsLive() = true
 	return song
 }
 

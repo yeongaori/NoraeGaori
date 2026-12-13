@@ -42,19 +42,19 @@ func PreCacheNext(guildID string, bitrate int) {
 
 	nextSong := q.Songs[1]
 
-	if nextSong.IsLive {
-		logger.Debugf("Skipping pre-cache for live stream: %s", nextSong.Title)
+	if nextSong.IsLive() {
+		logger.Debugf("Skipping pre-cache for live stream: %s", nextSong.Title())
 		startAnalysisBackfill(guildID, bitrate)
 		return
 	}
 
-	if nextSong.SeekTime > 0 {
-		logger.Debugf("Skipping pre-cache for song with seek time: %s", nextSong.Title)
+	if nextSong.SeekTime() > 0 {
+		logger.Debugf("Skipping pre-cache for song with seek time: %s", nextSong.Title())
 		startAnalysisBackfill(guildID, bitrate)
 		return
 	}
 
-	cacheKey := preCacheKey(guildID, nextSong.ID)
+	cacheKey := preCacheKey(guildID, nextSong.ID())
 	ctx, cancel, claim, ok := claimPreCache(cacheKey, nextSong)
 	if !ok {
 		return
@@ -64,13 +64,13 @@ func PreCacheNext(guildID string, bitrate int) {
 		defer cancel()
 
 		if err := preCacheSong(ctx, guildID, nextSong, q.SponsorBlock, bitrate); err != nil {
-			logger.Errorf("Failed to pre-cache %s: %v", nextSong.Title, err)
+			logger.Errorf("Failed to pre-cache %s: %v", nextSong.Title(), err)
 			preCacheStoreMu.Lock()
 			if preCacheStore[cacheKey] == claim {
 				claim.FailedAt = time.Now()
 			}
 			preCacheStoreMu.Unlock()
-			logger.Debugf("Pre-cache of %s will retry in %.0fs", nextSong.Title, preCacheRetryDelay.Seconds())
+			logger.Debugf("Pre-cache of %s will retry in %.0fs", nextSong.Title(), preCacheRetryDelay.Seconds())
 		}
 		startAnalysisBackfill(guildID, bitrate)
 	}()
@@ -79,24 +79,24 @@ func PreCacheNext(guildID string, bitrate int) {
 func preCacheSong(ctx context.Context, guildID string, song *queue.Song, sponsorBlock bool, bitrate int) error {
 
 	fetchStart := time.Now()
-	streamURL, err := fetchStreamURL(ctx, song.URL, sponsorBlock, bitrate)
+	streamURL, err := fetchStreamURL(ctx, song.URL(), sponsorBlock, bitrate)
 	if err != nil && !errors.Is(ctx.Err(), context.Canceled) {
 		return fmt.Errorf("failed to get stream URL: %w", err)
 	}
 
-	cacheKey := preCacheKey(guildID, song.ID)
+	cacheKey := preCacheKey(guildID, song.ID())
 
 	preCacheStoreMu.Lock()
 	cache, exists := preCacheStore[cacheKey]
 	if !exists || errors.Is(ctx.Err(), context.Canceled) {
 		preCacheStoreMu.Unlock()
-		logger.Debugf("Dropped the stream URL for: %s (pre-cache cancelled while fetching)", song.Title)
+		logger.Debugf("Dropped the stream URL for: %s (pre-cache cancelled while fetching)", song.Title())
 		return nil
 	}
 	cache.StreamURL = streamURL
 	preCacheStoreMu.Unlock()
 
-	logger.Debugf("Cached stream URL for: %s (fetched in %.1fs)", song.Title, time.Since(fetchStart).Seconds())
+	logger.Debugf("Cached stream URL for: %s (fetched in %.1fs)", song.Title(), time.Since(fetchStart).Seconds())
 
 	if automix, err := queue.GetAutoMix(guildID); err == nil && automix {
 		analyzeCacheHead(ctx, guildID, song, streamURL, cacheKey)
@@ -113,19 +113,19 @@ func claimPreCache(cacheKey string, nextSong *queue.Song) (context.Context, cont
 	if cached, exists := preCacheStore[cacheKey]; exists && time.Since(cached.Timestamp) < preCacheTTL {
 		if cached.FailedAt.IsZero() {
 			preCacheStoreMu.Unlock()
-			logger.Debugf("Song already cached: %s", nextSong.Title)
+			logger.Debugf("Song already cached: %s", nextSong.Title())
 			return nil, nil, nil, false
 		}
 		if time.Since(cached.FailedAt) < preCacheRetryDelay {
 			preCacheStoreMu.Unlock()
-			logger.Debugf("Song recently failed to pre-cache: %s", nextSong.Title)
+			logger.Debugf("Song recently failed to pre-cache: %s", nextSong.Title())
 			return nil, nil, nil, false
 		}
 		isRetry = true
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), preCacheTimeout)
 	claim := &PreCache{
-		SongID:     nextSong.ID,
+		SongID:     nextSong.ID(),
 		Timestamp:  time.Now(),
 		CancelFunc: cancel,
 	}
@@ -133,22 +133,22 @@ func claimPreCache(cacheKey string, nextSong *queue.Song) (context.Context, cont
 	preCacheStoreMu.Unlock()
 
 	if isRetry {
-		logger.Debugf("Retrying pre-cache for: %s", nextSong.Title)
+		logger.Debugf("Retrying pre-cache for: %s", nextSong.Title())
 	} else {
-		logger.Debugf("Starting pre-cache for: %s", nextSong.Title)
+		logger.Debugf("Starting pre-cache for: %s", nextSong.Title())
 	}
 	return ctx, cancel, claim, true
 }
 
 func analyzeCacheHead(ctx context.Context, guildID string, song *queue.Song, streamURL, cacheKey string) {
-	head := analysis.LoadTrackAnalysis(song.URL, analysis.SegmentHead)
+	head := analysis.LoadTrackAnalysis(song.URL(), analysis.SegmentHead)
 	reused := head != nil
 	source := "reused"
 
 	var analyzeErr error
 	var analyzeDuration time.Duration
 	if head == nil {
-		markAnalysisPending(guildID, song.ID)
+		markAnalysisPending(guildID, song.ID())
 		analyzeErr = withAnalysisSlot(ctx, func() error {
 			analyzeStart := time.Now()
 			var err error
@@ -156,7 +156,7 @@ func analyzeCacheHead(ctx context.Context, guildID string, song *queue.Song, str
 			analyzeDuration = time.Since(analyzeStart)
 			return err
 		})
-		clearAnalysisPending(guildID, song.ID)
+		clearAnalysisPending(guildID, song.ID())
 		source = fmt.Sprintf("analyzed in %.1fs", analyzeDuration.Seconds())
 	}
 
@@ -168,15 +168,15 @@ func analyzeCacheHead(ctx context.Context, guildID string, song *queue.Song, str
 		preCacheStoreMu.Unlock()
 
 		if !reused {
-			if saveErr := analysis.SaveTrackAnalysis(song.URL, analysis.SegmentHead, head); saveErr != nil {
-				logger.Warnf("Failed to save head analysis for %s: %v", song.Title, saveErr)
+			if saveErr := analysis.SaveTrackAnalysis(song.URL(), analysis.SegmentHead, head); saveErr != nil {
+				logger.Warnf("Failed to save head analysis for %s: %v", song.Title(), saveErr)
 			}
 		}
 		logger.Debugf("Analyzed head for: %s (BPM %.1f, key %s / %s, confidence %.3f, %s)",
-			song.Title, head.BPM, analysis.KeyName(head.Tonic, head.Minor),
+			song.Title(), head.BPM, analysis.KeyName(head.Tonic, head.Minor),
 			analysis.FifthsCode(head.Tonic, head.Minor), head.KeyConfidence, source)
 	} else {
-		logger.Debugf("Head analysis failed for %s after %.1fs: %v", song.Title, analyzeDuration.Seconds(), analyzeErr)
+		logger.Debugf("Head analysis failed for %s after %.1fs: %v", song.Title(), analyzeDuration.Seconds(), analyzeErr)
 	}
 }
 
@@ -185,7 +185,7 @@ func scheduleCacheExpiry(cacheKey string, cache *PreCache, song *queue.Song) {
 		preCacheStoreMu.Lock()
 		if cached, exists := preCacheStore[cacheKey]; exists && cached.Timestamp.Equal(cache.Timestamp) {
 			delete(preCacheStore, cacheKey)
-			logger.Debugf("Expired cache for: %s", song.Title)
+			logger.Debugf("Expired cache for: %s", song.Title())
 		}
 		preCacheStoreMu.Unlock()
 	})

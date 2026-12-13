@@ -188,7 +188,7 @@ func runBackfillPass(ctx context.Context, guildID string, bitrate int) (int, err
 		}
 
 		isAnalyzed := analyzeBackfillItem(ctx, guildID, item, bitrate)
-		clearAnalysisPending(guildID, item.song.ID)
+		clearAnalysisPending(guildID, item.song.ID())
 		finished++
 		if !isAnalyzed {
 			if ctx.Err() != nil {
@@ -226,22 +226,22 @@ func planBackfillWork(guildID string, songs []*queue.Song, isPlaying bool) []bac
 }
 
 func needsBackfill(guildID string, song *queue.Song, segment string) bool {
-	if song.IsLive || analysisFailed(song.URL, segment) {
+	if song.IsLive() || analysisFailed(song.URL(), segment) {
 		return false
 	}
-	if analysis.LoadTrackAnalysis(song.URL, segment) != nil {
+	if analysis.LoadTrackAnalysis(song.URL(), segment) != nil {
 		return false
 	}
 	if segment == analysis.SegmentTail {
 		return songSeconds(song) > 0
 	}
-	return GetPreCache(guildID, song.ID) == nil
+	return GetPreCache(guildID, song.ID()) == nil
 }
 
 func backfillSongIDs(items []backfillItem) []int {
 	songIDs := make([]int, len(items))
 	for index := range items {
-		songIDs[index] = items[index].song.ID
+		songIDs[index] = items[index].song.ID()
 	}
 	return songIDs
 }
@@ -269,12 +269,12 @@ func analyzeBackfillItem(ctx context.Context, guildID string, item *backfillItem
 		songCtx, cancel := context.WithTimeout(ctx, analysisBackfillTimeout)
 		defer cancel()
 
-		streamURL, err := fetchBackfillStreamURL(songCtx, song.URL, sponsorBlock, bitrate)
+		streamURL, err := fetchBackfillStreamURL(songCtx, song.URL(), sponsorBlock, bitrate)
 		if err != nil {
 			if ctx.Err() == nil {
-				markAnalysisFailed(song.URL, item.segment)
+				markAnalysisFailed(song.URL(), item.segment)
 			}
-			logger.Debugf("Stream URL failed for %s: %v", song.Title, err)
+			logger.Debugf("Stream URL failed for %s: %v", song.Title(), err)
 			return nil
 		}
 
@@ -282,26 +282,26 @@ func analyzeBackfillItem(ctx context.Context, guildID string, item *backfillItem
 		result, err := analyzeSegment(songCtx, streamURL, startSec, seconds)
 		if err != nil {
 			if ctx.Err() == nil {
-				markAnalysisFailed(song.URL, item.segment)
+				markAnalysisFailed(song.URL(), item.segment)
 			}
-			logger.Debugf("Analysis of the %s failed for %s: %v", item.segment, song.Title, err)
+			logger.Debugf("Analysis of the %s failed for %s: %v", item.segment, song.Title(), err)
 			return nil
 		}
 
-		if analysis.LoadTrackAnalysis(song.URL, item.segment) != nil {
-			logger.Debugf("Kept the %s analysis stored meanwhile for %s", item.segment, song.Title)
+		if analysis.LoadTrackAnalysis(song.URL(), item.segment) != nil {
+			logger.Debugf("Kept the %s analysis stored meanwhile for %s", item.segment, song.Title())
 			return nil
 		}
-		if saveErr := analysis.SaveTrackAnalysis(song.URL, item.segment, result); saveErr != nil {
-			logger.Warnf("Failed to save %s analysis for %s: %v", item.segment, song.Title, saveErr)
+		if saveErr := analysis.SaveTrackAnalysis(song.URL(), item.segment, result); saveErr != nil {
+			logger.Warnf("Failed to save %s analysis for %s: %v", item.segment, song.Title(), saveErr)
 		}
 		logger.Debugf("Analyzed %s for: %s (BPM %.1f, key %s / %s, confidence %.3f)",
-			item.segment, song.Title, result.BPM, analysis.KeyName(result.Tonic, result.Minor),
+			item.segment, song.Title(), result.BPM, analysis.KeyName(result.Tonic, result.Minor),
 			analysis.FifthsCode(result.Tonic, result.Minor), result.KeyConfidence)
 		analyzed = true
 		return nil
 	}); slotErr != nil {
-		logger.Debugf("Backfill slot failed for %s: %v", song.Title, slotErr)
+		logger.Debugf("Backfill slot failed for %s: %v", song.Title(), slotErr)
 	}
 	return analyzed
 }

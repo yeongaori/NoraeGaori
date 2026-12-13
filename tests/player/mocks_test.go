@@ -143,14 +143,14 @@ func (f *fakeEmbedSender) ChannelMessageEditEmbed(channelID, messageID string, e
 }
 
 func nowPlayingFixture(guildID string, showStartedTrack bool) (*queue.Song, *queue.Queue) {
-	song := &queue.Song{
+	song := queue.CreateSong(&queue.SongFields{
 		ID:             7,
 		URL:            "https://youtube.com/watch?v=announce",
 		Title:          "Announced Song",
 		Duration:       "3:00",
 		Uploader:       "Uploader",
 		RequestedByTag: "User#1234",
-	}
+	})
 	q := &queue.Queue{
 		GuildID:          guildID,
 		TextChannelID:    "text",

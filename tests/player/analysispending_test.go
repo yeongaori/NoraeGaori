@@ -44,7 +44,7 @@ func TestPendingAnalysesFollowPass(t *testing.T) {
 	const guildID = "backfill-pending"
 	songs := seedBackfillQueue(t, guildID, "3:00", "3:00", "3:00", "3:00")
 	registerIdlePlayer(t, guildID)
-	player.HookMarkAnalysisFailed(songs[3].URL, analysis.SegmentHead)
+	player.HookMarkAnalysisFailed(songs[3].URL(), analysis.SegmentHead)
 	fake := installBackfillFake(t)
 	release := make(chan struct{})
 	fake.analyze = func(ctx context.Context, read segmentRead) (*analysis.TrackAnalysis, error) {
@@ -63,12 +63,12 @@ func TestPendingAnalysesFollowPass(t *testing.T) {
 	}()
 
 	waitForReads(t, fake, 1)
-	if got := pendingSongIDs(guildID); len(got) != 3 || !got[songs[0].ID] || !got[songs[1].ID] || !got[songs[2].ID] {
+	if got := pendingSongIDs(guildID); len(got) != 3 || !got[songs[0].ID()] || !got[songs[1].ID()] || !got[songs[2].ID()] {
 		t.Errorf("pending while the first read runs = %v, want the playing song and the two unfailed heads", got)
 	}
 	release <- struct{}{}
 	waitForReads(t, fake, 2)
-	if got := pendingSongIDs(guildID); got[songs[0].ID] || !got[songs[1].ID] {
+	if got := pendingSongIDs(guildID); got[songs[0].ID()] || !got[songs[1].ID()] {
 		t.Errorf("pending during the second read = %v, want the first song cleared and the second still marked", got)
 	}
 	release <- struct{}{}

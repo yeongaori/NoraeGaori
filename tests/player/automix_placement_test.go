@@ -65,13 +65,13 @@ func planAutoMixWith(t *testing.T, guildID string, incoming *analysis.TrackAnaly
 
 	q := seedCrossfadeQueue(t, guildID)
 	if songOverrides != nil {
-		if err := queue.SetSongOverrides(guildID, q.Songs[0].ID, songOverrides); err != nil {
+		if err := queue.SetSongOverrides(guildID, q.Songs[0].ID(), songOverrides); err != nil {
 			t.Fatalf("failed to set the song overrides: %v", err)
 		}
 	}
-	cacheKey := fmt.Sprintf("%s_%d", guildID, q.Songs[1].ID)
+	cacheKey := fmt.Sprintf("%s_%d", guildID, q.Songs[1].ID())
 	player.HookPreCacheStoreMu.Lock()
-	(*player.HookPreCacheStore)[cacheKey] = &player.PreCache{StreamURL: "https://example.invalid/next", SongID: q.Songs[1].ID, Timestamp: time.Now(), Analysis: incoming}
+	(*player.HookPreCacheStore)[cacheKey] = &player.PreCache{StreamURL: "https://example.invalid/next", SongID: q.Songs[1].ID(), Timestamp: time.Now(), Analysis: incoming}
 	player.HookPreCacheStoreMu.Unlock()
 	t.Cleanup(func() {
 		player.HookPreCacheStoreMu.Lock()
@@ -216,7 +216,7 @@ func TestCrossfadePlanLogsMissingURL(t *testing.T) {
 		}
 	}
 
-	line := fmt.Sprintf("next song %s has no cached stream URL yet for guild: %s", q.Songs[1].Title, guildID)
+	line := fmt.Sprintf("next song %s has no cached stream URL yet for guild: %s", q.Songs[1].Title(), guildID)
 	if got := countLogLines(readLog(), line); got != 1 {
 		t.Errorf("got %d missing stream URL lines over 3 plans, want 1", got)
 	}
@@ -235,9 +235,9 @@ func setupPendingHeadPlan(t *testing.T, guildID string, pendingIndex, beats int)
 	q := seedCrossfadeQueue(t, guildID)
 	next := q.Songs[1]
 	pending := q.Songs[pendingIndex]
-	cacheNextStreamURL(t, guildID, next.ID, "https://example.invalid/next")
-	player.HookMarkAnalysisPending(guildID, pending.ID)
-	t.Cleanup(func() { player.HookClearAnalysisPending(guildID, pending.ID) })
+	cacheNextStreamURL(t, guildID, next.ID(), "https://example.invalid/next")
+	player.HookMarkAnalysisPending(guildID, pending.ID())
+	t.Cleanup(func() { player.HookClearAnalysisPending(guildID, pending.ID()) })
 	captureStreamArgs(t)
 
 	endState := analyzedTailEndState()
@@ -256,9 +256,9 @@ func checkPlanOnAnalysis(t *testing.T) {
 		t.Fatalf("got a plan with %.1fs left and the head analysis pending, want a wait", float64(9000-100)/50)
 	}
 	player.HookPreCacheStoreMu.Lock()
-	(*player.HookPreCacheStore)[fmt.Sprintf("%s_%d", guildID, next.ID)].Analysis = steadyBeat(125)
+	(*player.HookPreCacheStore)[fmt.Sprintf("%s_%d", guildID, next.ID())].Analysis = steadyBeat(125)
 	player.HookPreCacheStoreMu.Unlock()
-	player.HookClearAnalysisPending(guildID, next.ID)
+	player.HookClearAnalysisPending(guildID, next.ID())
 
 	cs.HookPlan(player.GetPlayer(guildID), endState, 150, 0, fade, false, 128000)
 	inputs := ""
@@ -285,10 +285,10 @@ func testPlanLogsWaitOnce(t *testing.T) {
 	}
 
 	log := readLog()
-	if got := countLogLines(log, "waiting for the head analysis of "+next.Title); got != 1 {
+	if got := countLogLines(log, "waiting for the head analysis of "+next.Title()); got != 1 {
 		t.Errorf("got %d waiting lines over 3 plans, want 1", got)
 	}
-	if got := countLogLines(log, "planning without the head analysis of "+next.Title); got != 1 {
+	if got := countLogLines(log, "planning without the head analysis of "+next.Title()); got != 1 {
 		t.Errorf("got %d planning-without lines over 2 plans, want 1", got)
 	}
 }

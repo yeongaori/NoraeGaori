@@ -34,8 +34,8 @@ func createQueueEmbed(guildID string, songs []*queue.Song, page, totalPages int)
 	for index := start; index < end; index++ {
 		song := songs[index]
 
-		duration := song.Duration
-		if song.IsLive {
+		duration := song.Duration()
+		if song.IsLive() {
 			duration = t.Queue.LiveBadge
 		}
 
@@ -46,10 +46,10 @@ func createQueueEmbed(guildID string, songs []*queue.Song, page, totalPages int)
 
 		fmt.Fprintf(&description, "%s %s\n   %s: %s | %s: %s | %s: %s\n\n",
 			marker,
-			messages.FormatBoldMaskedLink(song.Title, song.URL),
-			t.Fields.Uploader, messages.EscapeMarkdown(song.Uploader),
+			messages.FormatBoldMaskedLink(song.Title(), song.URL()),
+			t.Fields.Uploader, messages.EscapeMarkdown(song.Uploader()),
 			t.Fields.Duration, duration,
-			t.Fields.Requester, messages.EscapeMarkdown(song.RequestedByTag),
+			t.Fields.Requester, messages.EscapeMarkdown(song.RequestedByTag()),
 		)
 	}
 

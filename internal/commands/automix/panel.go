@@ -111,7 +111,7 @@ func transitionPairs(songs []*queue.Song) []transitionPair {
 	for index := 0; index+1 < len(songs); index++ {
 		from := songs[index]
 		to := songs[index+1]
-		if from.IsLive || to.IsLive {
+		if from.IsLive() || to.IsLive() {
 			continue
 		}
 		pairs = append(pairs, transitionPair{
@@ -122,7 +122,7 @@ func transitionPairs(songs []*queue.Song) []transitionPair {
 		})
 	}
 
-	if last := len(songs) - 1; last >= 0 && !songs[last].IsLive {
+	if last := len(songs) - 1; last >= 0 && !songs[last].IsLive() {
 		pairs = append(pairs, transitionPair{
 			fromIndex: last,
 			toIndex:   -1,
@@ -149,7 +149,7 @@ func hydrateTransitionRow(guildID string, state *panelState, pair *transitionPai
 		transitionPair: pair,
 		auto:           transition.PresetRecipe(transition.NoPreset),
 		fromAnalysis:   player.LookupDisplayAnalysis(guildID, pair.fromSong, analysis.SegmentTail),
-		fromAnalyzing:  state.pending[pair.fromSong.ID] > 0,
+		fromAnalyzing:  state.pending[pair.fromSong.ID()] > 0,
 	}
 	frames, _ := transition.CrossfadeFrames(state.autoSelect, state.beats, state.crossfadeSec, row.fromAnalysis)
 
@@ -159,7 +159,7 @@ func hydrateTransitionRow(guildID string, state *panelState, pair *transitionPai
 		}
 	} else {
 		row.toAnalysis = player.LookupDisplayAnalysis(guildID, pair.toSong, analysis.SegmentHead)
-		row.toAnalyzing = state.pending[pair.toSong.ID] > 0
+		row.toAnalyzing = state.pending[pair.toSong.ID()] > 0
 		if state.autoSelect {
 			row.overlap = previewOverlap(pair, row.fromAnalysis, row.toAnalysis, state.beats)
 		}
@@ -169,7 +169,7 @@ func hydrateTransitionRow(guildID string, state *panelState, pair *transitionPai
 		}
 	}
 
-	row.resolved = transition.ResolveStyles(row.auto, state.guildOverrides, pair.fromSong.AutoMixOverrides)
+	row.resolved = transition.ResolveStyles(row.auto, state.guildOverrides, pair.fromSong.AutoMixOverrides())
 	row.resolved.ClampRolls(analysisPeriod(row.fromAnalysis), frames)
 	return row
 }
@@ -192,7 +192,7 @@ func transitionPageSlice(pairs []transitionPair, page int) []transitionPair {
 
 func findTransitionPair(pairs []transitionPair, songID int) *transitionPair {
 	for index := range pairs {
-		if pairs[index].fromSong.ID == songID {
+		if pairs[index].fromSong.ID() == songID {
 			return &pairs[index]
 		}
 	}
@@ -225,7 +225,7 @@ func previewOverlap(pair *transitionPair, from, to *analysis.TrackAnalysis, maxB
 		From:     previewTrack(pair.fromSong, from),
 		To:       previewTrack(pair.toSong, to),
 		MaxBeats: maxBeats,
-		Settings: transition.ResolveSettings(pair.fromSong.AutoMixOverrides),
+		Settings: transition.ResolveSettings(pair.fromSong.AutoMixOverrides()),
 	})
 	if !ok {
 		return nil
@@ -235,8 +235,8 @@ func previewOverlap(pair *transitionPair, from, to *analysis.TrackAnalysis, maxB
 
 func previewTrack(song *queue.Song, trackAnalysis *analysis.TrackAnalysis) transition.Track {
 	return transition.Track{
-		URL:      song.URL,
-		Duration: float64(youtube.ParseDuration(song.Duration)),
+		URL:      song.URL(),
+		Duration: float64(youtube.ParseDuration(song.Duration())),
 		Analysis: trackAnalysis,
 	}
 }
@@ -252,7 +252,7 @@ func (row *transitionRow) source(category transition.Category) string {
 }
 
 func (row *transitionRow) override(category transition.Category) string {
-	if value, ok := row.fromSong.AutoMixOverrides.Lookup(string(category)); ok && transition.ValidStyle(category, value) {
+	if value, ok := row.fromSong.AutoMixOverrides().Lookup(string(category)); ok && transition.ValidStyle(category, value) {
 		return value
 	}
 	return transition.StyleAuto
@@ -340,7 +340,7 @@ func transitionLabel(guildID string, pair *transitionPair) string {
 func describeSongLine(guildID string, index int, song *queue.Song, analysis *analysis.TrackAnalysis, analyzing bool) string {
 	return fmt.Sprintf("**%d.** %s · %s\n\n",
 		index+1,
-		messages.EscapeMarkdown(discord.TruncateRunes(song.Title, 50)),
+		messages.EscapeMarkdown(discord.TruncateRunes(song.Title(), 50)),
 		describeTrack(guildID, analysis, analyzing))
 }
 
@@ -414,7 +414,7 @@ func createPanelControls(guildID string, rows []*transitionRow, page, totalPages
 		options = append(options, discordgo.SelectMenuOption{
 			Label:       discord.TruncateRunes(transitionLabel(guildID, row.transitionPair), discordLabelLimit),
 			Description: discord.TruncateRunes(describeRecipe(guildID, row, false), discordLabelLimit),
-			Value:       strconv.Itoa(row.fromSong.ID),
+			Value:       strconv.Itoa(row.fromSong.ID()),
 		})
 	}
 

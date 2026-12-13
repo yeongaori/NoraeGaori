@@ -224,7 +224,7 @@ func loadGuildSettingsRow(guildID string) (guildSettingsRow, error) {
 
 func loadQueueSongs(guildID string) ([]*Song, error) {
 	rows, err := database.DB.Query(
-		`SELECT id, guild_id, url, title, duration, thumbnail, requested_by_id,
+		`SELECT id, url, title, duration, thumbnail, requested_by_id,
 		 requested_by_tag, queue_position, seek_time, uploader, is_live,
 		 COALESCE(automix_overrides, '')
 		 FROM songs WHERE guild_id = ? ORDER BY queue_position ASC`,
@@ -241,16 +241,16 @@ func loadQueueSongs(guildID string) ([]*Song, error) {
 		var isLive int
 		var overrides string
 		err := rows.Scan(
-			&song.ID, &song.GuildID, &song.URL, &song.Title, &song.Duration,
-			&song.Thumbnail, &song.RequestedByID, &song.RequestedByTag,
-			&song.Position, &song.SeekTime, &song.Uploader, &isLive,
+			&song.id, &song.url, &song.title, &song.duration,
+			&song.thumbnail, &song.requestedByID, &song.requestedByTag,
+			&song.position, &song.seekTime, &song.uploader, &isLive,
 			&overrides,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan song: %w", err)
 		}
-		song.IsLive = isLive == 1
-		song.AutoMixOverrides = Overrides{values: DecodeOverrides(overrides)}
+		song.isLive = isLive == 1
+		song.autoMixOverrides = Overrides{values: DecodeOverrides(overrides)}
 		songs = append(songs, &song)
 	}
 

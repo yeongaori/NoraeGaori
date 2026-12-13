@@ -203,7 +203,7 @@ func TestOpenPlaybackStreamPin(t *testing.T) {
 	spawned := captureSpawns(t)
 	guildPlayer := &player.GuildPlayer{GuildID: "pinopen"}
 
-	if _, err := player.HookOpenPlaybackStream(guildPlayer, &queue.Song{URL: "https://example.invalid/v"}, "https://example.invalid/stream", 0, 128000, false, false); err != nil {
+	if _, err := player.HookOpenPlaybackStream(guildPlayer, queue.CreateSong(&queue.SongFields{URL: "https://example.invalid/v"}), "https://example.invalid/stream", 0, 128000, false, false); err != nil {
 		t.Fatalf("openPlaybackStream returned %v, want nil", err)
 	}
 	if len(*spawned) != 1 || (*spawned)[0].binary != builds.current.Path || *guildPlayer.HookFfmpeg().HookLiveStreams() != 1 {
@@ -214,7 +214,7 @@ func TestOpenPlaybackStreamPin(t *testing.T) {
 func TestCrossfadeKeepsOutgoingBuild(t *testing.T) {
 	guildID := "pincrossfade"
 	q := seedCrossfadeQueue(t, guildID)
-	cacheNextStreamURL(t, guildID, q.Songs[1].ID, "https://example.invalid/next")
+	cacheNextStreamURL(t, guildID, q.Songs[1].ID(), "https://example.invalid/next")
 	builds := useFFmpegBuilds(t)
 	spawned := captureSpawns(t)
 	guildPlayer := player.GetPlayer(guildID)

@@ -156,22 +156,22 @@ func TestPreCacheNextOneFetch(t *testing.T) {
 		next := q.Songs[1]
 
 		player.PreCacheNext(guildID, 128000)
-		if player.GetPreCache(guildID, next.ID) == nil {
-			t.Fatalf("round %d: got no pre-cache entry for %s when PreCacheNext returned, want it claimed before the fetch", round, next.Title)
+		if player.GetPreCache(guildID, next.ID()) == nil {
+			t.Fatalf("round %d: got no pre-cache entry for %s when PreCacheNext returned, want it claimed before the fetch", round, next.Title())
 		}
 		player.PreCacheNext(guildID, 128000)
 
 		select {
 		case <-finished:
 		case <-time.After(2 * time.Second):
-			t.Fatalf("round %d: the pre-cache of %s did not finish", round, next.Title)
+			t.Fatalf("round %d: the pre-cache of %s did not finish", round, next.Title())
 		}
 
 		mu.Lock()
-		got := fetches[next.URL]
+		got := fetches[next.URL()]
 		mu.Unlock()
 		if got != 1 {
-			t.Fatalf("round %d: got %d stream URL fetches for %s, want 1 per song", round, got, next.Title)
+			t.Fatalf("round %d: got %d stream URL fetches for %s, want 1 per song", round, got, next.Title())
 		}
 	}
 }
@@ -243,7 +243,7 @@ func runLoggedPreCache(t *testing.T, guildID string, prepare func(next *queue.So
 	select {
 	case <-finished:
 	case <-time.After(5 * time.Second):
-		t.Fatalf("the pre-cache of %s did not finish", next.Title)
+		t.Fatalf("the pre-cache of %s did not finish", next.Title())
 	}
 	return readLog()
 }
@@ -265,7 +265,7 @@ func TestPreCacheLogsTiming(t *testing.T) {
 func TestPreCacheLogsReusedHead(t *testing.T) {
 	analyses := 0
 	storeHead := func(next *queue.Song) {
-		if err := analysis.SaveTrackAnalysis(next.URL, analysis.SegmentHead, &analysis.TrackAnalysis{BPM: 120, PeriodSec: 0.5, Duration: 75}); err != nil {
+		if err := analysis.SaveTrackAnalysis(next.URL(), analysis.SegmentHead, &analysis.TrackAnalysis{BPM: 120, PeriodSec: 0.5, Duration: 75}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -325,22 +325,22 @@ func TestPreCacheDropsCancelled(t *testing.T) {
 	select {
 	case <-fetchStarted:
 	case <-time.After(5 * time.Second):
-		t.Fatalf("the pre-cache of %s did not start fetching", next.Title)
+		t.Fatalf("the pre-cache of %s did not start fetching", next.Title())
 	}
-	player.InvalidatePreCaches(guildID, []int{next.ID})
+	player.InvalidatePreCaches(guildID, []int{next.ID()})
 	select {
 	case <-finished:
 	case <-time.After(5 * time.Second):
-		t.Fatalf("the pre-cache of %s did not finish", next.Title)
+		t.Fatalf("the pre-cache of %s did not finish", next.Title())
 	}
 
-	if player.GetPreCache(guildID, next.ID) != nil {
-		t.Errorf("got a pre-cache entry for %s after it was cancelled, want none", next.Title)
+	if player.GetPreCache(guildID, next.ID()) != nil {
+		t.Errorf("got a pre-cache entry for %s after it was cancelled, want none", next.Title())
 	}
 	if analyses != 0 {
 		t.Errorf("got %d analyses, want 0 for a cancelled pre-cache", analyses)
 	}
-	if got := countLogLines(readLog(), "Dropped the stream URL for: "+next.Title); got != 1 {
+	if got := countLogLines(readLog(), "Dropped the stream URL for: "+next.Title()); got != 1 {
 		t.Errorf("got %d dropped stream URL lines, want 1", got)
 	}
 }
@@ -352,7 +352,7 @@ func runPreCacheAndWait(t *testing.T, guildID string, next *queue.Song, finished
 	select {
 	case <-finished:
 	case <-time.After(5 * time.Second):
-		t.Fatalf("the pre-cache of %s did not finish", next.Title)
+		t.Fatalf("the pre-cache of %s did not finish", next.Title())
 	}
 }
 
@@ -386,11 +386,11 @@ func TestPreCacheRetriesFailure(t *testing.T) {
 	})
 
 	runPreCacheAndWait(t, guildID, next, finished)
-	if got := player.GetCachedStreamURL(guildID, next.ID); got != "" {
+	if got := player.GetCachedStreamURL(guildID, next.ID()); got != "" {
 		t.Errorf("got stream URL %q after a failed fetch, want none", got)
 	}
 
-	failed := player.GetPreCache(guildID, next.ID)
+	failed := player.GetPreCache(guildID, next.ID())
 	player.HookPreCacheStoreMu.Lock()
 	isFailureRecorded := failed != nil && !failed.FailedAt.IsZero()
 	player.HookPreCacheStoreMu.Unlock()
@@ -399,25 +399,25 @@ func TestPreCacheRetriesFailure(t *testing.T) {
 	}
 
 	player.PreCacheNext(guildID, 128000)
-	if player.GetPreCache(guildID, next.ID) != failed {
+	if player.GetPreCache(guildID, next.ID()) != failed {
 		t.Error("got a retry right after the failure, want none before 30s")
 	}
 
-	backdateFailure(guildID, next.ID, 29*time.Second)
+	backdateFailure(guildID, next.ID(), 29*time.Second)
 	player.PreCacheNext(guildID, 128000)
-	if player.GetPreCache(guildID, next.ID) != failed {
+	if player.GetPreCache(guildID, next.ID()) != failed {
 		t.Error("got a retry 29s after the failure, want none before 30s")
 	}
 
-	backdateFailure(guildID, next.ID, 31*time.Second)
+	backdateFailure(guildID, next.ID(), 31*time.Second)
 	runPreCacheAndWait(t, guildID, next, finished)
-	if got := player.GetCachedStreamURL(guildID, next.ID); got != next.URL {
-		t.Errorf("got stream URL %q 31s after the failure, want %q", got, next.URL)
+	if got := player.GetCachedStreamURL(guildID, next.ID()); got != next.URL() {
+		t.Errorf("got stream URL %q 31s after the failure, want %q", got, next.URL())
 	}
 
-	cached := player.GetPreCache(guildID, next.ID)
+	cached := player.GetPreCache(guildID, next.ID())
 	player.PreCacheNext(guildID, 128000)
-	if player.GetPreCache(guildID, next.ID) != cached {
+	if player.GetPreCache(guildID, next.ID()) != cached {
 		t.Error("got a new pre-cache for a cached song, want it kept")
 	}
 }
@@ -451,7 +451,7 @@ func TestPreCacheStaleFailure(t *testing.T) {
 		select {
 		case <-finished:
 		case <-time.After(5 * time.Second):
-			t.Fatalf("the pre-cache of %s did not finish", next.Title)
+			t.Fatalf("the pre-cache of %s did not finish", next.Title())
 		}
 	}
 
@@ -459,23 +459,23 @@ func TestPreCacheStaleFailure(t *testing.T) {
 	select {
 	case <-staleStarted:
 	case <-time.After(5 * time.Second):
-		t.Fatalf("the pre-cache of %s did not start fetching", next.Title)
+		t.Fatalf("the pre-cache of %s did not start fetching", next.Title())
 	}
-	player.InvalidatePreCaches(guildID, []int{next.ID})
+	player.InvalidatePreCaches(guildID, []int{next.ID()})
 	player.PreCacheNext(guildID, 128000)
 	waitForFinish()
 	close(releaseStale)
 	waitForFinish()
 
-	newer := player.GetPreCache(guildID, next.ID)
+	newer := player.GetPreCache(guildID, next.ID())
 	player.HookPreCacheStoreMu.Lock()
 	isMarked := newer != nil && !newer.FailedAt.IsZero()
 	player.HookPreCacheStoreMu.Unlock()
 	if isMarked {
-		t.Errorf("got a failure time on the newer pre-cache of %s, want none", next.Title)
+		t.Errorf("got a failure time on the newer pre-cache of %s, want none", next.Title())
 	}
-	if got := player.GetCachedStreamURL(guildID, next.ID); got != next.URL {
-		t.Errorf("got stream URL %q on the newer pre-cache of %s, want %q", got, next.Title, next.URL)
+	if got := player.GetCachedStreamURL(guildID, next.ID()); got != next.URL() {
+		t.Errorf("got stream URL %q on the newer pre-cache of %s, want %q", got, next.Title(), next.URL())
 	}
 }
 
@@ -501,7 +501,7 @@ func TestPreCacheTimeoutIsFailure(t *testing.T) {
 
 	runPreCacheAndWait(t, guildID, next, finished)
 
-	failed := player.GetPreCache(guildID, next.ID)
+	failed := player.GetPreCache(guildID, next.ID())
 	player.HookPreCacheStoreMu.Lock()
 	isFailureRecorded := failed != nil && !failed.FailedAt.IsZero()
 	player.HookPreCacheStoreMu.Unlock()

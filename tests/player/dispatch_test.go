@@ -381,9 +381,9 @@ func TestAdvanceAfterSongKeepsID(t *testing.T) {
 	}
 	got := make([]int, 0, len(after.Songs))
 	for _, song := range after.Songs {
-		got = append(got, song.ID)
+		got = append(got, song.ID())
 	}
-	if want := []int{before.Songs[1].ID, before.Songs[2].ID, before.Songs[0].ID}; !slices.Equal(got, want) {
+	if want := []int{before.Songs[1].ID(), before.Songs[2].ID(), before.Songs[0].ID()}; !slices.Equal(got, want) {
 		t.Errorf("song IDs = %v, want %v", got, want)
 	}
 }
@@ -398,7 +398,7 @@ func TestAdvanceAfterSongDropsLive(t *testing.T) {
 		t.Fatalf("GetQueue: %v", err)
 	}
 	live := before.Songs[0]
-	live.IsLive = true
+	*live.HookIsLive() = true
 
 	player.HookAdvanceAfterSong("guild1", live)
 
@@ -408,9 +408,9 @@ func TestAdvanceAfterSongDropsLive(t *testing.T) {
 	}
 	got := make([]int, 0, len(after.Songs))
 	for _, song := range after.Songs {
-		got = append(got, song.ID)
+		got = append(got, song.ID())
 	}
-	if want := []int{before.Songs[1].ID, before.Songs[2].ID}; !slices.Equal(got, want) {
+	if want := []int{before.Songs[1].ID(), before.Songs[2].ID()}; !slices.Equal(got, want) {
 		t.Errorf("song IDs = %v, want %v", got, want)
 	}
 }

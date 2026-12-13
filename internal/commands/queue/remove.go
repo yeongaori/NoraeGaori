@@ -59,14 +59,14 @@ func HandleRemove(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 func songIDsOf(songs []*queue.Song) []int {
 	songIDs := make([]int, 0, len(songs))
 	for _, song := range songs {
-		songIDs = append(songIDs, song.ID)
+		songIDs = append(songIDs, song.ID())
 	}
 	return songIDs
 }
 
 func ownedBy(songs []*queue.Song, userID string) bool {
 	for _, song := range songs {
-		if song.RequestedByID != userID {
+		if song.RequestedByID() != userID {
 			return false
 		}
 	}
@@ -81,12 +81,12 @@ func removeSongs(s *discordgo.Session, guildID string, songs []*queue.Song) erro
 
 	playingID := -1
 	if q != nil && len(q.Songs) > 0 && (q.Playing || q.Loading) {
-		playingID = q.Songs[0].ID
+		playingID = q.Songs[0].ID()
 	}
 	isPlayingTarget := false
 	rest := make([]*queue.Song, 0, len(songs))
 	for _, song := range songs {
-		if song.ID == playingID {
+		if song.ID() == playingID {
 			isPlayingTarget = true
 			continue
 		}
@@ -126,7 +126,7 @@ func removableFrom(q *queue.Queue, songIDs []int) []*queue.Song {
 
 	songs := make([]*queue.Song, 0, len(songIDs))
 	for _, song := range q.Songs {
-		if _, ok := wanted[song.ID]; ok {
+		if _, ok := wanted[song.ID()]; ok {
 			songs = append(songs, song)
 		}
 	}
@@ -190,7 +190,7 @@ func startRemoveVote(s *discordgo.Session, i *discordgo.InteractionCreate, q *qu
 		VoiceChannelID:      voiceChannelID,
 		RequiredVotes:       requiredVotes,
 		Target:              vote.Target{Scope: vote.ScopeSongs, SongIDs: songIDs},
-		IncludesPlayingSong: isPlaying && slices.Contains(songIDs, q.Songs[0].ID),
+		IncludesPlayingSong: isPlaying && slices.Contains(songIDs, q.Songs[0].ID()),
 		OnPassed:            applyRemoveVote(i.GuildID, songIDs, result),
 	})
 }
@@ -210,7 +210,7 @@ func removeImmediately(s *discordgo.Session, i *discordgo.InteractionCreate, son
 func songsRequestedBy(q *queue.Queue, userID string) []*queue.Song {
 	var userSongs []*queue.Song
 	for _, song := range q.Songs {
-		if song.RequestedByID == userID {
+		if song.RequestedByID() == userID {
 			userSongs = append(userSongs, song)
 		}
 	}
@@ -257,9 +257,9 @@ func handleRemoveUser(s *discordgo.Session, i *discordgo.InteractionCreate, q *q
 func respondRemovedSongs(s *discordgo.Session, i *discordgo.InteractionCreate, username string, userSongs []*queue.Song) error {
 	songLines := make([]string, 0, len(userSongs))
 	for _, song := range userSongs {
-		titlePart := "**" + messages.EscapeMarkdown(song.Title) + "**"
-		if song.URL != "" {
-			titlePart = messages.FormatBoldMaskedLink(song.Title, song.URL)
+		titlePart := "**" + messages.EscapeMarkdown(song.Title()) + "**"
+		if song.URL() != "" {
+			titlePart = messages.FormatBoldMaskedLink(song.Title(), song.URL())
 		}
 		songLines = append(songLines, "• "+titlePart)
 	}
@@ -328,13 +328,13 @@ func handleRemoveSingle(s *discordgo.Session, i *discordgo.InteractionCreate, q 
 
 	result := func(removed int) *discordgo.MessageEmbed {
 		return messages.CreateSuccessEmbed(messages.T(i.GuildID).Queue.SongsRemovedTitle,
-			fmt.Sprintf(messages.T(i.GuildID).Queue.SongRemoved, messages.EscapeMarkdown(songToRemove.Title)))
+			fmt.Sprintf(messages.T(i.GuildID).Queue.SongRemoved, messages.EscapeMarkdown(songToRemove.Title())))
 	}
 
-	if songToRemove.RequestedByID == i.Member.User.ID {
+	if songToRemove.RequestedByID() == i.Member.User.ID {
 		return removeImmediately(s, i, songs, result)
 	}
 
-	description := fmt.Sprintf(messages.T(i.GuildID).Queue.RemoveVoteDesc, messages.EscapeMarkdown(songToRemove.Title))
+	description := fmt.Sprintf(messages.T(i.GuildID).Queue.RemoveVoteDesc, messages.EscapeMarkdown(songToRemove.Title()))
 	return startRemoveVote(s, i, q, songs, description, result)
 }

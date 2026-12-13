@@ -85,7 +85,7 @@ func addQueue(t *testing.T, guildID string, songs int) {
 		t.Fatalf("failed to create the queue for %s: %v", guildID, err)
 	}
 	for i := range songs {
-		song := &queue.Song{URL: fmt.Sprintf("https://youtube.com/watch?v=%s%d", guildID, i), Title: "Song", Duration: "3:00", RequestedByID: "user1"}
+		song := queue.CreateSong(&queue.SongFields{URL: fmt.Sprintf("https://youtube.com/watch?v=%s%d", guildID, i), Title: "Song", Duration: "3:00", RequestedByID: "user1"})
 		if err := queue.AddSong(guildID, song, -1); err != nil {
 			t.Fatalf("failed to add a song for %s: %v", guildID, err)
 		}
@@ -155,7 +155,7 @@ func TestVoiceDropsKeepRetries(t *testing.T) {
 		t.Fatalf("failed to load the seeded song: %v", err)
 	}
 	song := q.Songs[0]
-	t.Cleanup(func() { player.HookClearRetryCount(guildID, song.URL) })
+	t.Cleanup(func() { player.HookClearRetryCount(guildID, song.URL()) })
 
 	for attempt := 1; attempt <= player.HookMaxRetries+2; attempt++ {
 		if !player.HookHandlePlaybackError(nil, guildID, song, errors.New("voice connection died: websocket closed")) {

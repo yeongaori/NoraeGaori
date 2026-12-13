@@ -41,7 +41,7 @@ func trackFields(guildID string, panel *messages.AutoMixPanelMessages, row *tran
 		incoming = &discordgo.MessageEmbedField{
 			Name: fmt.Sprintf("%s (#%d)", panel.IncomingField, row.toIndex+1),
 			Value: fmt.Sprintf("%s\n%s",
-				messages.EscapeMarkdown(discord.TruncateRunes(row.toSong.Title, 80)),
+				messages.EscapeMarkdown(discord.TruncateRunes(row.toSong.Title(), 80)),
 				describeTrack(guildID, row.toAnalysis, row.toAnalyzing)),
 		}
 	}
@@ -49,7 +49,7 @@ func trackFields(guildID string, panel *messages.AutoMixPanelMessages, row *tran
 	outgoing := &discordgo.MessageEmbedField{
 		Name: fmt.Sprintf("%s (#%d)", panel.OutgoingField, row.fromIndex+1),
 		Value: fmt.Sprintf("%s\n%s",
-			messages.EscapeMarkdown(discord.TruncateRunes(row.fromSong.Title, 80)),
+			messages.EscapeMarkdown(discord.TruncateRunes(row.fromSong.Title(), 80)),
 			describeTrack(guildID, row.fromAnalysis, row.fromAnalyzing)),
 	}
 	return outgoing, incoming
@@ -98,7 +98,7 @@ func createEditorEmbed(guildID string, row *transitionRow, tab *editorTab, error
 
 func createEditorControls(guildID string, row *transitionRow, tab *editorTab, location *panelLocation) []discordgo.MessageComponent {
 	panel := &messages.T(guildID).AutoMixPanel
-	songArgument := strconv.Itoa(row.fromSong.ID)
+	songArgument := strconv.Itoa(row.fromSong.ID())
 	pageArgument := strconv.Itoa(location.page)
 	categories := row.tabCategories(tab)
 

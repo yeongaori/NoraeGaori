@@ -233,8 +233,8 @@ func TestRemoveUserSplitsSummary(t *testing.T) {
 		summary.WriteByte('\n')
 	}
 	for _, song := range longTitledSongs(30, targetUserID) {
-		if count := strings.Count(summary.String(), "["+song.Title+"]"); count != 1 {
-			t.Errorf("%q is listed %d times, want once", song.Title, count)
+		if count := strings.Count(summary.String(), "["+song.Title()+"]"); count != 1 {
+			t.Errorf("%q is listed %d times, want once", song.Title(), count)
 		}
 	}
 	if titles := commandtest.QueueTitles(t); len(titles) != 1 || titles[0] != "Song 1" {

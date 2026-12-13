@@ -217,7 +217,7 @@ func TestClassifyDrainStreamError(t *testing.T) {
 	want := errors.New("ffmpeg exploded")
 	stream := drainedStream(t, want)
 
-	got := player.HookClassifyDrain(stream, &queue.Song{}, 100, 0, false)
+	got := player.HookClassifyDrain(stream, queue.CreateSong(&queue.SongFields{}), 100, 0, false)
 	if !errors.Is(got, want) {
 		t.Errorf("got %v, want the stream error", got)
 	}
@@ -226,7 +226,7 @@ func TestClassifyDrainStreamError(t *testing.T) {
 func TestClassifyDrainNormalEnd(t *testing.T) {
 	stream := drainedStream(t, nil)
 
-	if err := player.HookClassifyDrain(stream, &queue.Song{}, 500, 0, false); err != nil {
+	if err := player.HookClassifyDrain(stream, queue.CreateSong(&queue.SongFields{}), 500, 0, false); err != nil {
 		t.Errorf("got %v, want nil after frames were sent", err)
 	}
 }
@@ -234,7 +234,7 @@ func TestClassifyDrainNormalEnd(t *testing.T) {
 func TestClassifyDrainSilentStream(t *testing.T) {
 	stream := drainedStream(t, nil)
 
-	err := player.HookClassifyDrain(stream, &queue.Song{}, 0, 0, false)
+	err := player.HookClassifyDrain(stream, queue.CreateSong(&queue.SongFields{}), 0, 0, false)
 	if err == nil {
 		t.Fatal("got nil, want an error when no frames were sent")
 	}
@@ -247,7 +247,7 @@ func TestClassifyDrainEmptyHandoff(t *testing.T) {
 	stream := drainedStream(t, nil)
 	stream.setEndState(&ffmpeg.EndState{})
 
-	if err := player.HookClassifyDrain(stream, &queue.Song{}, 0, 10, true); err != nil {
+	if err := player.HookClassifyDrain(stream, queue.CreateSong(&queue.SongFields{}), 0, 10, true); err != nil {
 		t.Errorf("got %v, want nil when a handoff resumed past the end", err)
 	}
 }
@@ -255,7 +255,7 @@ func TestClassifyDrainEmptyHandoff(t *testing.T) {
 func TestClassifyDrainNoEndState(t *testing.T) {
 	stream := drainedStream(t, nil)
 
-	if err := player.HookClassifyDrain(stream, &queue.Song{}, 0, 10, true); err == nil {
+	if err := player.HookClassifyDrain(stream, queue.CreateSong(&queue.SongFields{}), 0, 10, true); err == nil {
 		t.Error("got nil, want an error when the handoff carried no end state")
 	}
 }
@@ -264,7 +264,7 @@ func TestClassifyDrainPrefersError(t *testing.T) {
 	want := errors.New("ffmpeg died early")
 	stream := drainedStream(t, want)
 
-	got := player.HookClassifyDrain(stream, &queue.Song{}, 0, 0, false)
+	got := player.HookClassifyDrain(stream, queue.CreateSong(&queue.SongFields{}), 0, 0, false)
 	if !errors.Is(got, want) {
 		t.Errorf("got %v, want the stream error to win over the frame-count check", got)
 	}

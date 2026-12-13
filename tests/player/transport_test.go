@@ -106,14 +106,14 @@ func TestSeekKeepsCachedQueue(t *testing.T) {
 		t.Fatalf("queue not ready: %v", err)
 	}
 	song := q.Songs[0]
-	want := song.SeekTime
+	want := song.SeekTime()
 
 	if err := player.Seek(guildID, 5000); err != nil {
 		t.Fatalf("Seek returned %v, want nil", err)
 	}
 
-	if song.SeekTime != want {
-		t.Errorf("cached seek time = %d, want %d", song.SeekTime, want)
+	if song.SeekTime() != want {
+		t.Errorf("cached seek time = %d, want %d", song.SeekTime(), want)
 	}
 }
 

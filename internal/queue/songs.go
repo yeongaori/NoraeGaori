@@ -121,7 +121,7 @@ func AddSong(guildID string, song *Song, position int) error {
 		return err
 	}
 	if added == 0 {
-		return fmt.Errorf("%w: %s", ErrSongInQueue, song.Title)
+		return fmt.Errorf("%w: %s", ErrSongInQueue, song.title)
 	}
 	return nil
 }
@@ -147,10 +147,10 @@ func insertSongs(tx *sql.Tx, guildID string, songs []*Song, position int) (int, 
 
 	fresh := make([]*Song, 0, len(songs))
 	for _, song := range songs {
-		if _, isQueued := queued[song.URL]; isQueued {
+		if _, isQueued := queued[song.url]; isQueued {
 			continue
 		}
-		queued[song.URL] = struct{}{}
+		queued[song.url] = struct{}{}
 		fresh = append(fresh, song)
 	}
 	if len(fresh) == 0 {
@@ -174,9 +174,9 @@ func insertSongs(tx *sql.Tx, guildID string, songs []*Song, position int) (int, 
 		values := make([]interface{}, 0, len(batch)*11)
 		for i, song := range batch {
 			values = append(values,
-				guildID, song.URL, song.Title, song.Duration, song.Thumbnail,
-				song.RequestedByID, song.RequestedByTag, position+batchStart+i, song.Uploader, boolToInt(song.IsLive),
-				EncodeOverrides(song.AutoMixOverrides.values),
+				guildID, song.url, song.title, song.duration, song.thumbnail,
+				song.requestedByID, song.requestedByTag, position+batchStart+i, song.uploader, boolToInt(song.isLive),
+				EncodeOverrides(song.autoMixOverrides.values),
 			)
 		}
 

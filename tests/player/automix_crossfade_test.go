@@ -92,7 +92,7 @@ func crossfadeEndState() *ffmpeg.EndState {
 func TestCrossfadePlanFrameMath(t *testing.T) {
 	guildID := "planarm"
 	q := seedCrossfadeQueue(t, guildID)
-	cacheNextStreamURL(t, guildID, q.Songs[1].ID, "https://example.invalid/next")
+	cacheNextStreamURL(t, guildID, q.Songs[1].ID(), "https://example.invalid/next")
 	stream := stubAudioStream(t)
 
 	guildPlayer := player.GetPlayer(guildID)
@@ -124,8 +124,8 @@ func TestCrossfadePlanFrameMath(t *testing.T) {
 	if *cs.HookSlideFrames() != player.HookFallbackSlideFrames {
 		t.Errorf("got %d slide frames, want the fallback %d without analysis", *cs.HookSlideFrames(), player.HookFallbackSlideFrames)
 	}
-	if *cs.HookNextSongID() != q.Songs[1].ID {
-		t.Errorf("got next song ID %d, want %d", *cs.HookNextSongID(), q.Songs[1].ID)
+	if *cs.HookNextSongID() != q.Songs[1].ID() {
+		t.Errorf("got next song ID %d, want %d", *cs.HookNextSongID(), q.Songs[1].ID())
 	}
 	if *cs.HookBStream() != stream {
 		t.Error("the planned state does not hold the stream that was started")
@@ -150,7 +150,7 @@ func TestCrossfadePlanFrameMath(t *testing.T) {
 func TestCrossfadePlanTrimsTail(t *testing.T) {
 	guildID := "plantrim"
 	q := seedCrossfadeQueue(t, guildID)
-	cacheNextStreamURL(t, guildID, q.Songs[1].ID, "https://example.invalid/next")
+	cacheNextStreamURL(t, guildID, q.Songs[1].ID(), "https://example.invalid/next")
 	stubAudioStream(t)
 
 	es := crossfadeEndState()
@@ -172,7 +172,7 @@ func TestCrossfadePlanTrimsTail(t *testing.T) {
 func TestCrossfadePlanClamps(t *testing.T) {
 	guildID := "planclamp"
 	q := seedCrossfadeQueue(t, guildID)
-	cacheNextStreamURL(t, guildID, q.Songs[1].ID, "https://example.invalid/next")
+	cacheNextStreamURL(t, guildID, q.Songs[1].ID(), "https://example.invalid/next")
 	stubAudioStream(t)
 
 	cs := player.HookNewCrossfadeState()
@@ -188,15 +188,15 @@ func TestCrossfadePlanClamps(t *testing.T) {
 func TestRefetchNextStreamSkipsCache(t *testing.T) {
 	guildID := "refetchnext"
 	next := seedCrossfadeQueue(t, guildID).Songs[1]
-	runs := countYtDlpRuns(t, next.URL)
-	if _, err := youtube.GetStreamURLContext(context.Background(), next.URL, false, 128000); err != nil {
+	runs := countYtDlpRuns(t, next.URL())
+	if _, err := youtube.GetStreamURLContext(context.Background(), next.URL(), false, 128000); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	stubAudioStream(t)
 
 	cs := player.HookNewCrossfadeState()
 	*cs.HookGuildID() = guildID
-	*cs.HookNextSongID() = next.ID
+	*cs.HookNextSongID() = next.ID()
 	*cs.HookBitrate() = 128000
 	cs.HookRefetchNextStream(player.GetPlayer(guildID))
 	waitUntil(t, func() bool { return cs.HookBRefetch().Load() != nil }, "the next stream was never reopened")
@@ -253,7 +253,7 @@ func checkCrossfadeGuard(t *testing.T, guildID string, nextID int, testCase *cro
 func TestCrossfadePlanGuards(t *testing.T) {
 	guildID := "planguard"
 	q := seedCrossfadeQueue(t, guildID)
-	nextID := q.Songs[1].ID
+	nextID := q.Songs[1].ID()
 
 	cases := []crossfadeGuardCase{
 		{
@@ -306,14 +306,14 @@ func TestCrossfadePlanGuards(t *testing.T) {
 
 func TestCrossfadePlanRefusesShort(t *testing.T) {
 	guildID := "planshort"
-	q := seedQueueWithNext(t, guildID, &queue.Song{
+	q := seedQueueWithNext(t, guildID, queue.CreateSong(&queue.SongFields{
 		URL:            "https://youtube.com/watch?v=short",
 		Title:          "Short",
 		Duration:       "0:08",
 		RequestedByID:  "user1",
 		RequestedByTag: "User#1234",
-	})
-	cacheNextStreamURL(t, guildID, q.Songs[1].ID, "https://example.invalid/next")
+	}))
+	cacheNextStreamURL(t, guildID, q.Songs[1].ID(), "https://example.invalid/next")
 	stubAudioStream(t)
 
 	cs := player.HookNewCrossfadeState()
@@ -324,18 +324,18 @@ func TestCrossfadePlanRefusesShort(t *testing.T) {
 
 func TestCrossfadePlanRefusesLive(t *testing.T) {
 	guildID := "planlive"
-	q := seedQueueWithNext(t, guildID, &queue.Song{
+	q := seedQueueWithNext(t, guildID, queue.CreateSong(&queue.SongFields{
 		URL:            "https://youtube.com/watch?v=live",
 		Title:          "Live",
 		Duration:       "0:00",
 		IsLive:         true,
 		RequestedByID:  "user1",
 		RequestedByTag: "User#1234",
-	})
-	if !q.Songs[1].IsLive {
+	}))
+	if !q.Songs[1].IsLive() {
 		t.Fatal("the live flag did not survive the round-trip, so this test proves nothing")
 	}
-	cacheNextStreamURL(t, guildID, q.Songs[1].ID, "https://example.invalid/next")
+	cacheNextStreamURL(t, guildID, q.Songs[1].ID(), "https://example.invalid/next")
 	stubAudioStream(t)
 
 	cs := player.HookNewCrossfadeState()

@@ -13,11 +13,11 @@ import (
 )
 
 func checkSong(id int, title string) *queue.Song {
-	return &queue.Song{
+	return queue.CreateSong(&queue.SongFields{
 		ID:    id,
 		Title: title,
 		URL:   fmt.Sprintf("https://example.invalid/watch?v=%d", id),
-	}
+	})
 }
 
 func checkSongs(count int, title string) []*queue.Song {
@@ -43,7 +43,7 @@ func checkPanelState(songs []*queue.Song, guildOverrides map[string]string, auto
 func pendingFor(songs []*queue.Song) map[int]int {
 	pending := make(map[int]int, len(songs))
 	for _, song := range songs {
-		pending[song.ID] = 1
+		pending[song.ID()] = 1
 	}
 	return pending
 }
@@ -269,7 +269,7 @@ func TestCreatePanelControlsPages(t *testing.T) {
 
 func TestCreateEditorControlsIDs(t *testing.T) {
 	rows := fourSongPanel(t)
-	songArgument := strconv.Itoa((*rows[0].HookFromSong()).ID)
+	songArgument := strconv.Itoa((*rows[0].HookFromSong()).ID())
 	pageArgument := strconv.Itoa(*checkLocation.HookPage())
 
 	categoriesSeen := map[transition.Category]bool{}
@@ -299,7 +299,7 @@ func TestCreateEditorControlsIDs(t *testing.T) {
 
 func TestCreateEditorControlsTabs(t *testing.T) {
 	rows := fourSongPanel(t)
-	songArgument := strconv.Itoa((*rows[0].HookFromSong()).ID)
+	songArgument := strconv.Itoa((*rows[0].HookFromSong()).ID())
 	_, _, buttons := inspectComponents(automix.HookCreateEditorControls("check-guild", rows[0], editorTab("incoming"), checkLocation))
 
 	for i := range buttons {

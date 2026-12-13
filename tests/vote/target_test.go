@@ -11,7 +11,7 @@ import (
 func requestersOf(songs []*queue.Song) []string {
 	ids := make([]string, 0, len(songs))
 	for _, song := range songs {
-		ids = append(ids, song.RequestedByID)
+		ids = append(ids, song.RequestedByID())
 	}
 	return ids
 }
@@ -20,7 +20,7 @@ func TestAffectedSongsScope(t *testing.T) {
 	q := queuetest.QueueOf("a", "b", "c", "b")
 
 	current := vote.AffectedSongs(q, &vote.Target{Scope: vote.ScopeCurrentSong})
-	if len(current) != 1 || current[0].RequestedByID != "a" {
+	if len(current) != 1 || current[0].RequestedByID() != "a" {
 		t.Errorf("current-song scope = %v, want the head of the queue", requestersOf(current))
 	}
 
@@ -30,7 +30,7 @@ func TestAffectedSongsScope(t *testing.T) {
 	}
 
 	picked := vote.AffectedSongs(q, &vote.Target{Scope: vote.ScopeSongs, SongIDs: []int{2, 4}})
-	if len(picked) != 2 || picked[0].ID != 2 || picked[1].ID != 4 {
+	if len(picked) != 2 || picked[0].ID() != 2 || picked[1].ID() != 4 {
 		t.Errorf("song scope = %v, want songs 2 and 4", picked)
 	}
 }

@@ -24,7 +24,7 @@ func TestPlaybackSkipsYtDlpQueue(t *testing.T) {
 		{"a crossfade restart", "slotcrossfade", func(guildID string, song *queue.Song) {
 			cs := player.HookNewCrossfadeState()
 			*cs.HookGuildID() = guildID
-			*cs.HookNextSongID() = song.ID
+			*cs.HookNextSongID() = song.ID()
 			*cs.HookBitrate() = 128000
 			cs.HookRefetchNextStream(player.GetPlayer(guildID))
 			for cs.HookBRefetching().Load() {
@@ -37,7 +37,7 @@ func TestPlaybackSkipsYtDlpQueue(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			song := seedCrossfadeQueue(t, tc.guildID).Songs[1]
 			stubAudioStream(t)
-			runs := countYtDlpRuns(t, song.URL)
+			runs := countYtDlpRuns(t, song.URL())
 			release := testutil.FillYtDlpSlots(t)
 
 			done := make(chan struct{})

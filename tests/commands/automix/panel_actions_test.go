@@ -24,7 +24,7 @@ func panelFixture(t *testing.T, songCount int) *commandtest.Fixture {
 }
 
 func firstSongID(seeded *queue.Queue) string {
-	return strconv.Itoa(seeded.Songs[0].ID)
+	return strconv.Itoa(seeded.Songs[0].ID())
 }
 
 func missingSongID(*queue.Queue) string {
@@ -195,7 +195,7 @@ func checkStylePick(t *testing.T, check *transitionStyleCheck) {
 	if refresh := &sent[1]; refresh.Method != http.MethodPatch || refresh.Path != "/channels/"+discordtest.ChannelID+"/messages/"+discordtest.PanelMessageID {
 		t.Errorf("the panel refresh went to %s %s", refresh.Method, refresh.Path)
 	}
-	if saved, err := queue.GetQueue(commandtest.GuildID, true); err != nil || maps.Collect(saved.Songs[0].AutoMixOverrides.All())[string(transition.CategoryVolumeOut)] != check.style {
+	if saved, err := queue.GetQueue(commandtest.GuildID, true); err != nil || maps.Collect(saved.Songs[0].AutoMixOverrides().All())[string(transition.CategoryVolumeOut)] != check.style {
 		t.Errorf("the saved song style is wrong (err %v)", err)
 	}
 }
@@ -227,7 +227,7 @@ func TestChooseStyleChecksRequester(t *testing.T) {
 			if err != nil || saved == nil {
 				t.Fatalf("failed to reload the queue: %v", err)
 			}
-			if isSaved := maps.Collect(saved.Songs[0].AutoMixOverrides.All())[string(transition.CategoryVolumeOut)] == volumeStyle; isSaved != testCase.wantSaved {
+			if isSaved := maps.Collect(saved.Songs[0].AutoMixOverrides().All())[string(transition.CategoryVolumeOut)] == volumeStyle; isSaved != testCase.wantSaved {
 				t.Errorf("the saved song style is wrong (err %v)", err)
 			}
 			if testCase.wantSaved {

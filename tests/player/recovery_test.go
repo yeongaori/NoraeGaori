@@ -43,7 +43,7 @@ func probeRecovery(t *testing.T) *recoveryProbe {
 	})
 	testutil.Swap(t, player.HookAnnouncePlaybackCrash, func(_ *discordgo.Session, _ string, song *queue.Song) {
 		probe.mu.Lock()
-		probe.crashes = append(probe.crashes, song.Title)
+		probe.crashes = append(probe.crashes, song.Title())
 		probe.mu.Unlock()
 	})
 	testutil.Swap(t, player.HookAnnouncePlaybackEnd, func(_ *discordgo.Session, _ string, reason string, _ bool) {
@@ -53,7 +53,7 @@ func probeRecovery(t *testing.T) *recoveryProbe {
 	})
 	testutil.Swap(t, player.HookAnnounceSongError, func(_ *discordgo.Session, _ string, song *queue.Song, _ string) {
 		probe.mu.Lock()
-		probe.songFails = append(probe.songFails, song.Title)
+		probe.songFails = append(probe.songFails, song.Title())
 		probe.mu.Unlock()
 	})
 	return probe
@@ -150,7 +150,7 @@ func TestRecoverSessionSkipsSong(t *testing.T) {
 	}
 
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) != 1 || q.Songs[0].Title != "Song 1" {
+	if err != nil || q == nil || len(q.Songs) != 1 || q.Songs[0].Title() != "Song 1" {
 		t.Fatalf("queue = %+v (err %v), want only Song 1 left", q, err)
 	}
 	wantIdleState(t, guildID)

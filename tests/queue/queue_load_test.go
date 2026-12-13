@@ -155,12 +155,12 @@ func TestLoadQueueFromDBOrder(t *testing.T) {
 	setupTestDB(t)
 
 	for i := 0; i < 4; i++ {
-		song := &queue.Song{
+		song := queue.CreateSong(&queue.SongFields{
 			URL:            "https://example.invalid/" + string(rune('a'+i)),
 			Title:          "Song " + string(rune('a'+i)),
 			RequestedByID:  "user",
 			RequestedByTag: "user#0001",
-		}
+		})
 		if err := queue.AddSong("guild1", song, -1); err != nil {
 			t.Fatalf("failed to seed song %d: %v", i, err)
 		}
@@ -176,8 +176,8 @@ func TestLoadQueueFromDBOrder(t *testing.T) {
 		t.Fatalf("got %d songs, want 4", len(q.Songs))
 	}
 	for i, song := range q.Songs {
-		if song.Position != i {
-			t.Errorf("song %d has Position %d, want %d", i, song.Position, i)
+		if song.Position() != i {
+			t.Errorf("song %d has Position %d, want %d", i, song.Position(), i)
 		}
 	}
 }

@@ -94,7 +94,7 @@ func saveCurrentSeekTime(guildID string, seekTime int) {
 	if err != nil || q == nil || len(q.Songs) == 0 {
 		return
 	}
-	if _, err := queue.SaveSeekTime(guildID, q.Songs[0].ID, seekTime); err != nil {
+	if _, err := queue.SaveSeekTime(guildID, q.Songs[0].ID(), seekTime); err != nil {
 		logger.Errorf("Failed to save seek time: %v", err)
 	}
 }
@@ -127,7 +127,7 @@ func Seek(guildID string, positionMs int) error {
 		return fmt.Errorf("no current song")
 	}
 	song := q.Songs[0]
-	if song.IsLive {
+	if song.IsLive() {
 		return fmt.Errorf("cannot seek a live stream")
 	}
 
@@ -166,7 +166,7 @@ func Seek(guildID string, positionMs int) error {
 	}
 	player.mu.Unlock()
 
-	if _, err := queue.SaveSeekTime(guildID, song.ID, positionMs); err != nil {
+	if _, err := queue.SaveSeekTime(guildID, song.ID(), positionMs); err != nil {
 		logger.Errorf("Failed to persist seek time: %v", err)
 		return err
 	}
@@ -235,10 +235,10 @@ func resumeInternal(session *discordgo.Session, guildID string) error {
 	if err == nil && q != nil && len(q.Songs) > 0 {
 		song := q.Songs[0]
 
-		if song.IsLive {
-			active, err := youtube.IsLiveStreamActive(song.URL)
+		if song.IsLive() {
+			active, err := youtube.IsLiveStreamActive(song.URL())
 			if err != nil || !active {
-				logger.Warnf("Live stream ended or unavailable: %s", song.Title)
+				logger.Warnf("Live stream ended or unavailable: %s", song.Title())
 
 				if err := queue.RemoveFirstSong(guildID); err != nil {
 					logger.Errorf("Failed to remove ended live stream: %v", err)
@@ -372,7 +372,7 @@ func skipInternal(session *discordgo.Session, guildID string) error {
 func removeSkippedSong(guildID string, logEmpty func(format string, args ...interface{})) error {
 	q, err := queue.GetQueue(guildID, false)
 	if err == nil && q != nil && len(q.Songs) > 0 {
-		logger.Debugf("Removing song: %s", q.Songs[0].Title)
+		logger.Debugf("Removing song: %s", q.Songs[0].Title())
 	}
 
 	if err = queue.RemoveFirstSong(guildID); err != nil {

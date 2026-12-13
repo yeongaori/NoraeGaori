@@ -73,7 +73,7 @@ func TestImmediateRunCancelsVote(t *testing.T) {
 }
 
 func TestSkipResultEmbedEmptied(t *testing.T) {
-	song := &queue.Song{Title: "Song", URL: "https://example.com/song", Thumbnail: "https://example.com/thumb.jpg"}
+	song := queue.CreateSong(&queue.SongFields{Title: "Song", URL: "https://example.com/song", Thumbnail: "https://example.com/thumb.jpg"})
 
 	skipped := playback.HookSkipResultEmbed("g1", song, false, false)
 	ended := playback.HookSkipResultEmbed("g1", song, true, false)
@@ -84,14 +84,14 @@ func TestSkipResultEmbedEmptied(t *testing.T) {
 	if ended.Title != messages.T("g1").Music.PlaybackEndedTitle {
 		t.Errorf("queue-ended title = %q, want the playback-ended title", ended.Title)
 	}
-	if skipped.Thumbnail == nil || skipped.Thumbnail.URL != song.Thumbnail {
+	if skipped.Thumbnail == nil || skipped.Thumbnail.URL != song.Thumbnail() {
 		t.Error("the skip embed lost the song thumbnail")
 	}
 }
 
 func TestSkipResultEmbedLeaving(t *testing.T) {
-	song := &queue.Song{Title: "Song", URL: "https://example.com/song"}
-	link := messages.FormatMaskedLink(song.Title, song.URL)
+	song := queue.CreateSong(&queue.SongFields{Title: "Song", URL: "https://example.com/song"})
+	link := messages.FormatMaskedLink(song.Title(), song.URL())
 	music := &messages.T("g1").Music
 
 	if got := playback.HookSkipResultEmbed("g1", song, true, false).Description; got != fmt.Sprintf(music.PlaybackEndedSkip, link) {
@@ -213,7 +213,7 @@ func TestSkipLastDescribesStay(t *testing.T) {
 			if !queueEnded {
 				t.Error("skipping the only song did not end the queue")
 			}
-			if want := fmt.Sprintf(template, messages.FormatMaskedLink(song.Title, song.URL)); embed.Description != want {
+			if want := fmt.Sprintf(template, messages.FormatMaskedLink(song.Title(), song.URL())); embed.Description != want {
 				t.Errorf("description = %q, want %q", embed.Description, want)
 			}
 		})

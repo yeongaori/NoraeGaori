@@ -139,17 +139,17 @@ func settleTailAnalysis(song *queue.Song, es *ffmpeg.EndState, baseOffsetMs int)
 	if es.Analysis != nil {
 		es.Analysis.Offset = float64(baseOffsetMs)/1000 + float64(es.TailStartFrame)/dsp.FramesPerSecond
 	}
-	tail, isLive := chooseTailAnalysis(es.Analysis, analysis.LoadTrackAnalysis(song.URL, analysis.SegmentTail))
+	tail, isLive := chooseTailAnalysis(es.Analysis, analysis.LoadTrackAnalysis(song.URL(), analysis.SegmentTail))
 	if isLive {
-		if saveErr := analysis.SaveTrackAnalysis(song.URL, analysis.SegmentTail, tail); saveErr != nil {
-			logger.Warnf("Failed to save tail analysis for %s: %v", song.Title, saveErr)
+		if saveErr := analysis.SaveTrackAnalysis(song.URL(), analysis.SegmentTail, tail); saveErr != nil {
+			logger.Warnf("Failed to save tail analysis for %s: %v", song.Title(), saveErr)
 		}
 		return es
 	}
 	if tail == nil {
 		return es
 	}
-	logger.Debugf("Using the stored tail analysis for %s (%.1fs over %.1fs live)", song.Title, tail.Duration, analysisDuration(es.Analysis))
+	logger.Debugf("Using the stored tail analysis for %s (%.1fs over %.1fs live)", song.Title(), tail.Duration, analysisDuration(es.Analysis))
 	chosen := *es
 	chosen.Analysis = tail
 	return &chosen
@@ -169,7 +169,7 @@ func (s *playbackSession) planEndOfStream() {
 	s.logNextSongReadiness(nq, es)
 	go preCacheNext(s.guildID, s.bitrate)
 
-	if s.song.IsLive {
+	if s.song.IsLive() {
 		return
 	}
 
@@ -194,15 +194,15 @@ func (s *playbackSession) planEndOfStream() {
 }
 
 func (s *playbackSession) logNextSongReadiness(q *queue.Queue, es *ffmpeg.EndState) {
-	if s.song.IsLive || q == nil || len(q.Songs) < 2 {
+	if s.song.IsLive() || q == nil || len(q.Songs) < 2 {
 		return
 	}
 
 	next := q.Songs[1]
 	urlState, headState := "live", "live"
-	if !next.IsLive {
+	if !next.IsLive() {
 		urlState = "missing"
-		if GetCachedStreamURL(s.guildID, next.ID) != "" {
+		if GetCachedStreamURL(s.guildID, next.ID()) != "" {
 			urlState = "cached"
 		}
 		headState = describeHeadAnalysis(s.guildID, next)
@@ -210,7 +210,7 @@ func (s *playbackSession) logNextSongReadiness(q *queue.Queue, es *ffmpeg.EndSta
 
 	remainingSec := float64(es.TotalFrames-s.frameOffset-es.SilentTailFrames-s.sentFrames) / dsp.FramesPerSecond
 	logger.Debugf("End of %s known with %.1fs left; next song %s: stream URL %s, head analysis %s for guild: %s",
-		s.song.Title, remainingSec, next.Title, urlState, headState, s.guildID)
+		s.song.Title(), remainingSec, next.Title(), urlState, headState, s.guildID)
 }
 
 func (s *playbackSession) originSec() float64 {
@@ -407,7 +407,7 @@ func (s *playbackSession) encodeAndSend(firstFrameCh chan<- struct{}) error {
 	}
 	if !s.retryCreditCleared && s.sentFrames >= healthyPlaybackFrames {
 		s.retryCreditCleared = true
-		clearRetryCount(s.guildID, s.song.URL)
+		clearRetryCount(s.guildID, s.song.URL())
 	}
 
 	return nil

@@ -42,13 +42,13 @@ func setupPlayerDB(t *testing.T, guildID string, songs int) {
 
 	seeded := make([]*queue.Song, 0, songs)
 	for i := 0; i < songs; i++ {
-		seeded = append(seeded, &queue.Song{
+		seeded = append(seeded, queue.CreateSong(&queue.SongFields{
 			URL:            fmt.Sprintf("https://youtube.com/watch?v=%s%d", guildID, i),
 			Title:          fmt.Sprintf("Song %d", i),
 			Duration:       "3:00",
 			RequestedByID:  "user1",
 			RequestedByTag: "User#1234",
-		})
+		}))
 	}
 	queuetest.SeedWithVoice(t, guildID, "voice", seeded...)
 	t.Cleanup(func() { player.DeletePlayer(guildID) })

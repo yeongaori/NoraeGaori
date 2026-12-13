@@ -71,7 +71,7 @@ func youtubeSongEmbed(guildID string, color int, title, description string, song
 }
 
 func queueSongFrom(song *youtube.Song) *queue.Song {
-	return &queue.Song{
+	return queue.CreateSong(&queue.SongFields{
 		URL:            song.URL,
 		Title:          song.Title,
 		Duration:       song.Duration,
@@ -80,7 +80,7 @@ func queueSongFrom(song *youtube.Song) *queue.Song {
 		RequestedByID:  song.RequestedByID,
 		RequestedByTag: song.RequestedBy,
 		IsLive:         song.IsLive,
-	}
+	})
 }
 
 func addVideoFromPlaylist(s *discordgo.Session, i *discordgo.InteractionCreate, song *youtube.Song) (*discordgo.MessageEmbed, bool, error) {

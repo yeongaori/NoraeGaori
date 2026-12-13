@@ -32,10 +32,10 @@ func (tracker *Tracker) CacheQueuedSongs(t *testing.T) {
 	player.HookPreCacheStoreMu.Lock()
 	for index := 1; index < len(q.Songs); index++ {
 		song := q.Songs[index]
-		tracker.songIDs[song.Title] = song.ID
-		(*player.HookPreCacheStore)[fmt.Sprintf("%s_%d", tracker.guildID, song.ID)] = &player.PreCache{
-			StreamURL:  song.URL,
-			SongID:     song.ID,
+		tracker.songIDs[song.Title()] = song.ID()
+		(*player.HookPreCacheStore)[fmt.Sprintf("%s_%d", tracker.guildID, song.ID())] = &player.PreCache{
+			StreamURL:  song.URL(),
+			SongID:     song.ID(),
 			Timestamp:  time.Now(),
 			CancelFunc: func() {},
 		}

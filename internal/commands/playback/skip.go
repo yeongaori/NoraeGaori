@@ -23,8 +23,8 @@ func skipResultEmbed(guildID string, song *queue.Song, queueEnded, isStaying boo
 		}
 	}
 
-	embed := messages.CreateSuccessEmbed(title, fmt.Sprintf(template, messages.FormatMaskedLink(song.Title, song.URL)))
-	messages.SetThumbnail(embed, song.Thumbnail)
+	embed := messages.CreateSuccessEmbed(title, fmt.Sprintf(template, messages.FormatMaskedLink(song.Title(), song.URL())))
+	messages.SetThumbnail(embed, song.Thumbnail())
 	return embed
 }
 

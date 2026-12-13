@@ -12,6 +12,26 @@ var HookSettingsCache = &settingsCache
 var HookSettingsGeneration = settingsGeneration
 var HookStoreGuildSettings = storeGuildSettings
 
+func (s *Song) HookIsLive() *bool {
+	return &s.isLive
+}
+
+func (s *Song) HookDuration() *string {
+	return &s.duration
+}
+
+func (s *Song) HookAutoMixOverrides() *Overrides {
+	return &s.autoMixOverrides
+}
+
+func (s *Song) HookRequestedByID() *string {
+	return &s.requestedByID
+}
+
+func (s *Song) HookRequestedByTag() *string {
+	return &s.requestedByTag
+}
+
 func (g *guildSettingsRow) HookAutoMix() *bool {
 	return &g.autoMix
 }

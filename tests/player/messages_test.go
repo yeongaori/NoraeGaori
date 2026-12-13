@@ -47,7 +47,7 @@ func TestDeliverNowPlayingEdits(t *testing.T) {
 	if edit.channelID != "loadingchannel" || edit.messageID != "loading" {
 		t.Errorf("edited the wrong message: channel=%s id=%s", edit.channelID, edit.messageID)
 	}
-	if !strings.Contains(edit.embed.Description, song.Title) {
+	if !strings.Contains(edit.embed.Description, song.Title()) {
 		t.Errorf("embed does not name the song: %s", edit.embed.Description)
 	}
 	if edit.embed.Color != messages.ColorSuccess {
@@ -100,7 +100,7 @@ func TestDeliverNowPlayingQuiet(t *testing.T) {
 func TestSongNoticeRequester(t *testing.T) {
 	guildID := "noticerequester"
 	song, q := nowPlayingFixture(guildID, true)
-	song.RequestedByID = "123456789"
+	*song.HookRequestedByID() = "123456789"
 
 	sender := &fakeEmbedSender{}
 	player.HookDeliverNowPlaying(sender, guildID, song, q)
@@ -109,8 +109,8 @@ func TestSongNoticeRequester(t *testing.T) {
 		t.Fatalf("want one now playing message, got %d", len(sender.sends))
 	}
 	fields := sender.sends[0].embed.Fields
-	if got := fields[len(fields)-1].Value; got != song.RequestedByTag {
-		t.Errorf("requester field = %q, want %q", got, song.RequestedByTag)
+	if got := fields[len(fields)-1].Value; got != song.RequestedByTag() {
+		t.Errorf("requester field = %q, want %q", got, song.RequestedByTag())
 	}
 }
 
@@ -128,7 +128,7 @@ func TestDeliverNowPlayingPosts(t *testing.T) {
 	if sent.channelID != q.TextChannelID {
 		t.Errorf("posted to %s, want %s", sent.channelID, q.TextChannelID)
 	}
-	if !strings.Contains(sent.embed.Description, song.Title) {
+	if !strings.Contains(sent.embed.Description, song.Title()) {
 		t.Errorf("embed does not name the song: %s", sent.embed.Description)
 	}
 	if len(sender.edits) != 0 {

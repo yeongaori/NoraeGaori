@@ -278,14 +278,14 @@ func TestPlayAudioStopsRechecking(t *testing.T) {
 func addNextSong(t *testing.T, guildID string, isLive bool) *queue.Song {
 	t.Helper()
 
-	if err := queue.AddSong(guildID, &queue.Song{
+	if err := queue.AddSong(guildID, queue.CreateSong(&queue.SongFields{
 		URL:            "https://youtube.com/watch?v=" + guildID + "1",
 		Title:          "Song 1",
 		Duration:       "3:00",
 		RequestedByID:  "user1",
 		RequestedByTag: "User#1234",
 		IsLive:         isLive,
-	}, -1); err != nil {
+	}), -1); err != nil {
 		t.Fatal(err)
 	}
 	q, err := queue.GetQueue(guildID, true)
@@ -297,14 +297,14 @@ func addNextSong(t *testing.T, guildID string, isLive bool) *queue.Song {
 
 func TestPlayAudioReadinessLog(t *testing.T) {
 	cacheHead := func(t *testing.T, guildID string, next *queue.Song) {
-		cacheNextStreamURL(t, guildID, next.ID, "https://example.invalid/next")
+		cacheNextStreamURL(t, guildID, next.ID(), "https://example.invalid/next")
 		player.HookPreCacheStoreMu.Lock()
-		(*player.HookPreCacheStore)[fmt.Sprintf("%s_%d", guildID, next.ID)].Analysis = &analysis.TrackAnalysis{BPM: 120}
+		(*player.HookPreCacheStore)[fmt.Sprintf("%s_%d", guildID, next.ID())].Analysis = &analysis.TrackAnalysis{BPM: 120}
 		player.HookPreCacheStoreMu.Unlock()
 	}
 	markPending := func(t *testing.T, guildID string, next *queue.Song) {
-		player.HookMarkAnalysisPending(guildID, next.ID)
-		t.Cleanup(func() { player.HookClearAnalysisPending(guildID, next.ID) })
+		player.HookMarkAnalysisPending(guildID, next.ID())
+		t.Cleanup(func() { player.HookClearAnalysisPending(guildID, next.ID()) })
 	}
 	cases := []struct {
 		name    string
@@ -318,11 +318,11 @@ func TestPlayAudioReadinessLog(t *testing.T) {
 			markPending(t, guildID, next)
 		}, "stream URL cached, head analysis cached"},
 		{"pending", false, func(t *testing.T, guildID string, next *queue.Song) {
-			cacheNextStreamURL(t, guildID, next.ID, "https://example.invalid/next")
+			cacheNextStreamURL(t, guildID, next.ID(), "https://example.invalid/next")
 			markPending(t, guildID, next)
 		}, "stream URL cached, head analysis pending"},
 		{"stored", false, func(t *testing.T, _ string, next *queue.Song) {
-			if err := analysis.SaveTrackAnalysis(next.URL, analysis.SegmentHead, &analysis.TrackAnalysis{BPM: 120}); err != nil {
+			if err := analysis.SaveTrackAnalysis(next.URL(), analysis.SegmentHead, &analysis.TrackAnalysis{BPM: 120}); err != nil {
 				t.Fatal(err)
 			}
 		}, "stream URL missing, head analysis stored"},
@@ -368,7 +368,7 @@ func TestPlayAudioReadinessAudible(t *testing.T) {
 	addNextSong(t, guildID, false)
 
 	guildPlayer.HookMu().Lock()
-	guildPlayer.PendingStream = &player.PendingStream{SongID: song.ID, Stream: resumed, FramesConsumed: 100}
+	guildPlayer.PendingStream = &player.PendingStream{SongID: song.ID(), Stream: resumed, FramesConsumed: 100}
 	guildPlayer.HookMu().Unlock()
 
 	if err := runPlayAudioWithFade(t, guildPlayer, song, &player.HookFadeSettings{}); err != nil {
@@ -422,11 +422,11 @@ func TestPlayAudioMidSongQueue(t *testing.T) {
 	push(500, never)
 	next := addNextSong(t, guildID, false)
 	isReady := func() bool {
-		return player.GetCachedStreamURL(guildID, next.ID) != "" && player.GetCachedAnalysis(guildID, next.ID) != nil
+		return player.GetCachedStreamURL(guildID, next.ID()) != "" && player.GetCachedAnalysis(guildID, next.ID()) != nil
 	}
 	push(7000, isReady)
 	if !isReady() {
-		t.Errorf("got %s not pre-cached when the end of %s was known, want URL and head analysis ready", next.Title, song.Title)
+		t.Errorf("got %s not pre-cached when the end of %s was known, want URL and head analysis ready", next.Title(), song.Title())
 	}
 
 	current.setEndState(analyzedTailEndState())
