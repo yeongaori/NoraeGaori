@@ -65,13 +65,13 @@ func planAutoMixWith(t *testing.T, guildID string, incoming *analysis.TrackAnaly
 
 	q := seedCrossfadeQueue(t, guildID)
 	if songOverrides != nil {
-		if err := queue.SetSongOverrides(guildID, q.Songs[0].ID(), songOverrides); err != nil {
+		if err := queue.SetSongOverrides(guildID, q.SongAt(0).ID(), songOverrides); err != nil {
 			t.Fatalf("failed to set the song overrides: %v", err)
 		}
 	}
-	cacheKey := fmt.Sprintf("%s_%d", guildID, q.Songs[1].ID())
+	cacheKey := fmt.Sprintf("%s_%d", guildID, q.SongAt(1).ID())
 	player.HookPreCacheStoreMu.Lock()
-	(*player.HookPreCacheStore)[cacheKey] = &player.PreCache{StreamURL: "https://example.invalid/next", SongID: q.Songs[1].ID(), Timestamp: time.Now(), Analysis: incoming}
+	(*player.HookPreCacheStore)[cacheKey] = &player.PreCache{StreamURL: "https://example.invalid/next", SongID: q.SongAt(1).ID(), Timestamp: time.Now(), Analysis: incoming}
 	player.HookPreCacheStoreMu.Unlock()
 	t.Cleanup(func() {
 		player.HookPreCacheStoreMu.Lock()
@@ -216,7 +216,7 @@ func TestCrossfadePlanLogsMissingURL(t *testing.T) {
 		}
 	}
 
-	line := fmt.Sprintf("next song %s has no cached stream URL yet for guild: %s", q.Songs[1].Title(), guildID)
+	line := fmt.Sprintf("next song %s has no cached stream URL yet for guild: %s", q.SongAt(1).Title(), guildID)
 	if got := countLogLines(readLog(), line); got != 1 {
 		t.Errorf("got %d missing stream URL lines over 3 plans, want 1", got)
 	}
@@ -233,8 +233,8 @@ func setupPendingHeadPlan(t *testing.T, guildID string, pendingIndex, beats int)
 	t.Helper()
 
 	q := seedCrossfadeQueue(t, guildID)
-	next := q.Songs[1]
-	pending := q.Songs[pendingIndex]
+	next := q.SongAt(1)
+	pending := q.SongAt(pendingIndex)
 	cacheNextStreamURL(t, guildID, next.ID(), "https://example.invalid/next")
 	player.HookMarkAnalysisPending(guildID, pending.ID())
 	t.Cleanup(func() { player.HookClearAnalysisPending(guildID, pending.ID()) })

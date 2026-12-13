@@ -150,10 +150,10 @@ func TestPreCacheNextOneFetch(t *testing.T) {
 		t.Cleanup(func() { player.ClearPreCache(guildID) })
 
 		q, err := queue.GetQueue(guildID, true)
-		if err != nil || q == nil || len(q.Songs) != 2 {
+		if err != nil || q == nil || q.SongCount() != 2 {
 			t.Fatalf("queue not ready: %v", err)
 		}
-		next := q.Songs[1]
+		next := q.SongAt(1)
 
 		player.PreCacheNext(guildID, 128000)
 		if player.GetPreCache(guildID, next.ID()) == nil {
@@ -219,10 +219,10 @@ func runLoggedPreCache(t *testing.T, guildID string, prepare func(next *queue.So
 	enableAutoMix(t, guildID)
 	t.Cleanup(func() { player.ClearPreCache(guildID) })
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) != 2 {
+	if err != nil || q == nil || q.SongCount() != 2 {
 		t.Fatalf("queue not ready: %v", err)
 	}
-	next := q.Songs[1]
+	next := q.SongAt(1)
 	if prepare != nil {
 		prepare(next)
 	}
@@ -300,10 +300,10 @@ func TestPreCacheDropsCancelled(t *testing.T) {
 	enableAutoMix(t, guildID)
 	t.Cleanup(func() { player.ClearPreCache(guildID) })
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) != 2 {
+	if err != nil || q == nil || q.SongCount() != 2 {
 		t.Fatalf("queue not ready: %v", err)
 	}
-	next := q.Songs[1]
+	next := q.SongAt(1)
 
 	fetchStarted := make(chan struct{})
 	testutil.Swap(t, player.HookFetchStreamURL, func(ctx context.Context, _ string, _ bool, _ int) (string, error) {
@@ -367,10 +367,10 @@ func TestPreCacheRetriesFailure(t *testing.T) {
 	setupPlayerDB(t, guildID, 2)
 	t.Cleanup(func() { player.ClearPreCache(guildID) })
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) != 2 {
+	if err != nil || q == nil || q.SongCount() != 2 {
 		t.Fatalf("queue not ready: %v", err)
 	}
-	next := q.Songs[1]
+	next := q.SongAt(1)
 
 	fetches := 0
 	testutil.Swap(t, player.HookFetchStreamURL, func(_ context.Context, url string, _ bool, _ int) (string, error) {
@@ -427,10 +427,10 @@ func TestPreCacheStaleFailure(t *testing.T) {
 	setupPlayerDB(t, guildID, 2)
 	t.Cleanup(func() { player.ClearPreCache(guildID) })
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) != 2 {
+	if err != nil || q == nil || q.SongCount() != 2 {
 		t.Fatalf("queue not ready: %v", err)
 	}
-	next := q.Songs[1]
+	next := q.SongAt(1)
 
 	staleStarted := make(chan struct{})
 	releaseStale := make(chan struct{})
@@ -484,10 +484,10 @@ func TestPreCacheTimeoutIsFailure(t *testing.T) {
 	setupPlayerDB(t, guildID, 2)
 	t.Cleanup(func() { player.ClearPreCache(guildID) })
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) != 2 {
+	if err != nil || q == nil || q.SongCount() != 2 {
 		t.Fatalf("queue not ready: %v", err)
 	}
-	next := q.Songs[1]
+	next := q.SongAt(1)
 
 	testutil.Swap(t, player.HookPreCacheTimeout, 50*time.Millisecond)
 	testutil.Swap(t, player.HookFetchStreamURL, func(ctx context.Context, _ string, _ bool, _ int) (string, error) {

@@ -42,8 +42,8 @@ func TestResumeChannel(t *testing.T) {
 	if err != nil || q == nil {
 		t.Fatalf("failed to read the queue: %v", err)
 	}
-	if q.VoiceChannelID != commandtest.VoiceChannelID {
-		t.Errorf("stored voice channel = %q, want the caller's %q", q.VoiceChannelID, commandtest.VoiceChannelID)
+	if q.VoiceChannelID() != commandtest.VoiceChannelID {
+		t.Errorf("stored voice channel = %q, want the caller's %q", q.VoiceChannelID(), commandtest.VoiceChannelID)
 	}
 }
 

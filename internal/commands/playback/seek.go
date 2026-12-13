@@ -82,11 +82,11 @@ func HandleSeek(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	}
 
 	q, err := queue.GetQueue(i.GuildID, true)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Errors.EmptyQueue)
 		return nil
 	}
-	currentSong := q.Songs[0]
+	currentSong := q.SongAt(0)
 	if currentSong.IsLive() {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Music.SeekLiveStream)
 		return nil

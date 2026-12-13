@@ -21,15 +21,15 @@ func TestBoolSettingsRoundTrip(t *testing.T) {
 		get   func(string) (bool, error)
 		field func(*queue.Queue) bool
 	}{
-		{"SponsorBlock", queue.SetSponsorBlock, queue.GetSponsorBlock, func(q *queue.Queue) bool { return q.SponsorBlock }},
-		{"ShowStartedTrack", queue.SetShowStartedTrack, queue.GetShowStartedTrack, func(q *queue.Queue) bool { return q.ShowStartedTrack }},
-		{"Normalization", queue.SetNormalization, queue.GetNormalization, func(q *queue.Queue) bool { return q.Normalization }},
-		{"FadeIn", queue.SetFadeIn, queue.GetFadeIn, func(q *queue.Queue) bool { return q.FadeIn }},
-		{"FadeOut", queue.SetFadeOut, queue.GetFadeOut, func(q *queue.Queue) bool { return q.FadeOut }},
-		{"AutoMix", queue.SetAutoMix, queue.GetAutoMix, func(q *queue.Queue) bool { return q.AutoMix }},
-		{"FadeOnStop", queue.SetFadeOnStop, queue.GetFadeOnStop, func(q *queue.Queue) bool { return q.FadeOnStop }},
-		{"Crossfade", queue.SetCrossfade, queue.GetCrossfade, func(q *queue.Queue) bool { return q.Crossfade }},
-		{"TrimSilence", queue.SetTrimSilence, queue.GetTrimSilence, func(q *queue.Queue) bool { return q.TrimSilence }},
+		{"SponsorBlock", queue.SetSponsorBlock, queue.GetSponsorBlock, func(q *queue.Queue) bool { return q.Settings().SponsorBlock }},
+		{"ShowStartedTrack", queue.SetShowStartedTrack, queue.GetShowStartedTrack, func(q *queue.Queue) bool { return q.Settings().ShowStartedTrack }},
+		{"Normalization", queue.SetNormalization, queue.GetNormalization, func(q *queue.Queue) bool { return q.Settings().Normalization }},
+		{"FadeIn", queue.SetFadeIn, queue.GetFadeIn, func(q *queue.Queue) bool { return q.Settings().FadeIn }},
+		{"FadeOut", queue.SetFadeOut, queue.GetFadeOut, func(q *queue.Queue) bool { return q.Settings().FadeOut }},
+		{"AutoMix", queue.SetAutoMix, queue.GetAutoMix, func(q *queue.Queue) bool { return q.Settings().AutoMix }},
+		{"FadeOnStop", queue.SetFadeOnStop, queue.GetFadeOnStop, func(q *queue.Queue) bool { return q.Settings().FadeOnStop }},
+		{"Crossfade", queue.SetCrossfade, queue.GetCrossfade, func(q *queue.Queue) bool { return q.Settings().Crossfade }},
+		{"TrimSilence", queue.SetTrimSilence, queue.GetTrimSilence, func(q *queue.Queue) bool { return q.Settings().TrimSilence }},
 	}
 
 	for i := range cases {
@@ -125,10 +125,10 @@ func TestFloatSettingsRoundTrip(t *testing.T) {
 		field func(*queue.Queue) float64
 		value float64
 	}{
-		{"Volume", queue.SetVolume, queue.GetVolume, func(q *queue.Queue) float64 { return q.Volume }, 75},
-		{"FadeInDuration", queue.SetFadeInDuration, queue.GetFadeInDuration, func(q *queue.Queue) float64 { return q.FadeInDuration }, 2.5},
-		{"FadeOutDuration", queue.SetFadeOutDuration, queue.GetFadeOutDuration, func(q *queue.Queue) float64 { return q.FadeOutDuration }, 3.5},
-		{"CrossfadeDuration", queue.SetCrossfadeDuration, queue.GetCrossfadeDuration, func(q *queue.Queue) float64 { return q.CrossfadeDuration }, 4.0},
+		{"Volume", queue.SetVolume, queue.GetVolume, func(q *queue.Queue) float64 { return q.Settings().Volume }, 75},
+		{"FadeInDuration", queue.SetFadeInDuration, queue.GetFadeInDuration, func(q *queue.Queue) float64 { return q.Settings().FadeInDuration }, 2.5},
+		{"FadeOutDuration", queue.SetFadeOutDuration, queue.GetFadeOutDuration, func(q *queue.Queue) float64 { return q.Settings().FadeOutDuration }, 3.5},
+		{"CrossfadeDuration", queue.SetCrossfadeDuration, queue.GetCrossfadeDuration, func(q *queue.Queue) float64 { return q.Settings().CrossfadeDuration }, 4.0},
 	}
 
 	for i := range cases {
@@ -226,8 +226,8 @@ func TestStateFlagsRoundTrip(t *testing.T) {
 	if err != nil || q == nil {
 		t.Fatalf("GetQueue: %v", err)
 	}
-	if !q.Paused || !q.Playing || !q.Loading {
-		t.Errorf("state flags: paused=%v playing=%v loading=%v, want all true", q.Paused, q.Playing, q.Loading)
+	if !q.IsPaused() || !q.IsPlaying() || !q.IsLoading() {
+		t.Errorf("state flags: paused=%v playing=%v loading=%v, want all true", q.IsPaused(), q.IsPlaying(), q.IsLoading())
 	}
 }
 
@@ -258,8 +258,8 @@ func TestAddSongsBatch(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetQueue: %v", err)
 	}
-	if len(q.Songs) != 3 {
-		t.Errorf("want 3 songs, got %d", len(q.Songs))
+	if q.SongCount() != 3 {
+		t.Errorf("want 3 songs, got %d", q.SongCount())
 	}
 }
 
@@ -276,8 +276,8 @@ func TestAddSongsBatchShift(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to read the queue: %v", err)
 	}
-	got := make([]string, 0, len(q.Songs))
-	for _, song := range q.Songs {
+	got := make([]string, 0, q.SongCount())
+	for _, song := range q.Songs() {
 		got = append(got, song.Title())
 	}
 	if want := []string{"Song 1", "Batch 1", "Batch 2", "Song 2"}; !slices.Equal(got, want) {
@@ -336,7 +336,7 @@ func TestAddSongsBatchLargePlaylist(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to read the queue: %v", err)
 	}
-	for position, song := range q.Songs {
+	for position, song := range q.Songs() {
 		if song.Position() != position {
 			t.Errorf("position corruption at %d: %d", position, song.Position())
 		}
@@ -355,7 +355,7 @@ func TestAddSongDuplicateKeepsPositions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to read the queue: %v", err)
 	}
-	for position, song := range q.Songs {
+	for position, song := range q.Songs() {
 		if song.Position() != position {
 			t.Errorf("position corruption at %d: %d", position, song.Position())
 		}
@@ -386,7 +386,7 @@ func TestRemoveSongsByIDs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetQueue: %v", err)
 	}
-	remove := []int{q.Songs[1].ID(), q.Songs[3].ID()}
+	remove := []int{q.SongAt(1).ID(), q.SongAt(3).ID()}
 	if err = queue.RemoveSongsByIDs(guildID, remove); err != nil {
 		t.Fatalf("RemoveSongsByIDs: %v", err)
 	}
@@ -395,10 +395,10 @@ func TestRemoveSongsByIDs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetQueue: %v", err)
 	}
-	if len(q.Songs) != 3 {
-		t.Errorf("want 3 remaining, got %d", len(q.Songs))
+	if q.SongCount() != 3 {
+		t.Errorf("want 3 remaining, got %d", q.SongCount())
 	}
-	for i, s := range q.Songs {
+	for i, s := range q.Songs() {
 		if s.Position() != i {
 			t.Errorf("position corruption at %d: %d", i, s.Position())
 		}
@@ -418,18 +418,18 @@ func TestSkipToSong(t *testing.T) {
 	if err := queue.SkipToSong(guildID, 0); !errors.Is(err, queue.ErrSongNotInQueue) {
 		t.Errorf("SkipToSong returned %v, want %v", err, queue.ErrSongNotInQueue)
 	}
-	if err := queue.SkipToSong(guildID, q.Songs[0].ID()); !errors.Is(err, queue.ErrSongIsCurrent) {
+	if err := queue.SkipToSong(guildID, q.SongAt(0).ID()); !errors.Is(err, queue.ErrSongIsCurrent) {
 		t.Errorf("SkipToSong returned %v, want %v", err, queue.ErrSongIsCurrent)
 	}
 	unchanged, err := queue.GetQueue(guildID, true)
 	if err != nil {
 		t.Fatalf("GetQueue: %v", err)
 	}
-	if len(unchanged.Songs) != 5 {
-		t.Errorf("got %d songs for %s, want %d", len(unchanged.Songs), guildID, 5)
+	if unchanged.SongCount() != 5 {
+		t.Errorf("got %d songs for %s, want %d", unchanged.SongCount(), guildID, 5)
 	}
 
-	if err := queue.SkipToSong(guildID, q.Songs[2].ID()); err != nil {
+	if err := queue.SkipToSong(guildID, q.SongAt(2).ID()); err != nil {
 		t.Fatalf("SkipToSong returned %v, want %v", err, nil)
 	}
 
@@ -437,10 +437,10 @@ func TestSkipToSong(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetQueue: %v", err)
 	}
-	if len(q.Songs) != 3 {
-		t.Errorf("want 3 after skipping 2, got %d", len(q.Songs))
+	if q.SongCount() != 3 {
+		t.Errorf("want 3 after skipping 2, got %d", q.SongCount())
 	}
-	for i, s := range q.Songs {
+	for i, s := range q.Songs() {
 		if s.Position() != i {
 			t.Errorf("position corruption at %d: %d", i, s.Position())
 		}
@@ -456,22 +456,22 @@ func TestSeekTimePersists(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetQueue: %v", err)
 	}
-	songID := q.Songs[0].ID()
+	songID := q.SongAt(0).ID()
 
 	if err := queue.UpdateSongSeekTime(guildID, songID, 42000); err != nil {
 		t.Fatalf("UpdateSongSeekTime: %v", err)
 	}
 	q, _ = queue.GetQueue(guildID, true)
-	if q.Songs[0].SeekTime() != 42000 {
-		t.Errorf("want seek 42000, got %d", q.Songs[0].SeekTime())
+	if q.SongAt(0).SeekTime() != 42000 {
+		t.Errorf("want seek 42000, got %d", q.SongAt(0).SeekTime())
 	}
 
 	if _, err := queue.SaveSeekTime(guildID, songID, 99000); err != nil {
 		t.Fatalf("SaveSeekTime: %v", err)
 	}
 	q, _ = queue.GetQueue(guildID, true)
-	if q.Songs[0].SeekTime() != 99000 {
-		t.Errorf("want seek 99000, got %d", q.Songs[0].SeekTime())
+	if q.SongAt(0).SeekTime() != 99000 {
+		t.Errorf("want seek 99000, got %d", q.SongAt(0).SeekTime())
 	}
 }
 

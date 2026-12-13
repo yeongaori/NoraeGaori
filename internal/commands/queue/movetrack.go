@@ -20,12 +20,12 @@ func HandleMoveTrack(s *discordgo.Session, i *discordgo.InteractionCreate) error
 		return nil
 	}
 
-	if (fromPos == 0 || toPos == 0) && (q.Playing || q.Loading) {
+	if (fromPos == 0 || toPos == 0) && (q.IsPlaying() || q.IsLoading()) {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Admin.CannotMovePlaying)
 		return nil
 	}
 
-	songTitle := q.Songs[fromPos].Title()
+	songTitle := q.SongAt(fromPos).Title()
 
 	if err := queue.MoveSong(i.GuildID, fromPos, toPos); err != nil {
 		discord.RespondErrorEmbed(s, i, fmt.Sprintf(messages.T(i.GuildID).Admin.MoveFailed, err))
@@ -52,13 +52,13 @@ func readTwoPositions(s *discordgo.Session, i *discordgo.InteractionCreate, miss
 	second := int(options[1].IntValue()) - 1
 
 	q, err := queue.GetQueue(i.GuildID, false)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		discord.RespondEmbed(s, i, emptyQueueEmbed(i.GuildID))
 		return nil, 0, 0, false
 	}
 
-	if first < 0 || second < 0 || first >= len(q.Songs) || second >= len(q.Songs) {
-		discord.RespondErrorEmbed(s, i, fmt.Sprintf(rangeFormat, len(q.Songs)))
+	if first < 0 || second < 0 || first >= q.SongCount() || second >= q.SongCount() {
+		discord.RespondErrorEmbed(s, i, fmt.Sprintf(rangeFormat, q.SongCount()))
 		return nil, 0, 0, false
 	}
 	return q, first, second, true

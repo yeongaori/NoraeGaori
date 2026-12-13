@@ -25,8 +25,8 @@ func seedCrossfadeQueue(t *testing.T, guildID string) *queue.Queue {
 	if err != nil {
 		t.Fatalf("failed to read the seeded queue: %v", err)
 	}
-	if len(q.Songs) < 2 {
-		t.Fatalf("got %d songs, want 2", len(q.Songs))
+	if q.SongCount() < 2 {
+		t.Fatalf("got %d songs, want 2", q.SongCount())
 	}
 	return q
 }
@@ -44,8 +44,8 @@ func seedQueueWithNext(t *testing.T, guildID string, next *queue.Song) *queue.Qu
 	if err != nil {
 		t.Fatalf("failed to read the seeded queue: %v", err)
 	}
-	if len(q.Songs) < 2 {
-		t.Fatalf("got %d songs, want 2", len(q.Songs))
+	if q.SongCount() < 2 {
+		t.Fatalf("got %d songs, want 2", q.SongCount())
 	}
 	return q
 }
@@ -92,7 +92,7 @@ func crossfadeEndState() *ffmpeg.EndState {
 func TestCrossfadePlanFrameMath(t *testing.T) {
 	guildID := "planarm"
 	q := seedCrossfadeQueue(t, guildID)
-	cacheNextStreamURL(t, guildID, q.Songs[1].ID(), "https://example.invalid/next")
+	cacheNextStreamURL(t, guildID, q.SongAt(1).ID(), "https://example.invalid/next")
 	stream := stubAudioStream(t)
 
 	guildPlayer := player.GetPlayer(guildID)
@@ -124,8 +124,8 @@ func TestCrossfadePlanFrameMath(t *testing.T) {
 	if *cs.HookSlideFrames() != player.HookFallbackSlideFrames {
 		t.Errorf("got %d slide frames, want the fallback %d without analysis", *cs.HookSlideFrames(), player.HookFallbackSlideFrames)
 	}
-	if *cs.HookNextSongID() != q.Songs[1].ID() {
-		t.Errorf("got next song ID %d, want %d", *cs.HookNextSongID(), q.Songs[1].ID())
+	if *cs.HookNextSongID() != q.SongAt(1).ID() {
+		t.Errorf("got next song ID %d, want %d", *cs.HookNextSongID(), q.SongAt(1).ID())
 	}
 	if *cs.HookBStream() != stream {
 		t.Error("the planned state does not hold the stream that was started")
@@ -150,7 +150,7 @@ func TestCrossfadePlanFrameMath(t *testing.T) {
 func TestCrossfadePlanTrimsTail(t *testing.T) {
 	guildID := "plantrim"
 	q := seedCrossfadeQueue(t, guildID)
-	cacheNextStreamURL(t, guildID, q.Songs[1].ID(), "https://example.invalid/next")
+	cacheNextStreamURL(t, guildID, q.SongAt(1).ID(), "https://example.invalid/next")
 	stubAudioStream(t)
 
 	es := crossfadeEndState()
@@ -172,7 +172,7 @@ func TestCrossfadePlanTrimsTail(t *testing.T) {
 func TestCrossfadePlanClamps(t *testing.T) {
 	guildID := "planclamp"
 	q := seedCrossfadeQueue(t, guildID)
-	cacheNextStreamURL(t, guildID, q.Songs[1].ID(), "https://example.invalid/next")
+	cacheNextStreamURL(t, guildID, q.SongAt(1).ID(), "https://example.invalid/next")
 	stubAudioStream(t)
 
 	cs := player.HookNewCrossfadeState()
@@ -187,7 +187,7 @@ func TestCrossfadePlanClamps(t *testing.T) {
 
 func TestRefetchNextStreamSkipsCache(t *testing.T) {
 	guildID := "refetchnext"
-	next := seedCrossfadeQueue(t, guildID).Songs[1]
+	next := seedCrossfadeQueue(t, guildID).SongAt(1)
 	runs := countYtDlpRuns(t, next.URL())
 	if _, err := youtube.GetStreamURLContext(context.Background(), next.URL(), false, 128000); err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -253,7 +253,7 @@ func checkCrossfadeGuard(t *testing.T, guildID string, nextID int, testCase *cro
 func TestCrossfadePlanGuards(t *testing.T) {
 	guildID := "planguard"
 	q := seedCrossfadeQueue(t, guildID)
-	nextID := q.Songs[1].ID()
+	nextID := q.SongAt(1).ID()
 
 	cases := []crossfadeGuardCase{
 		{
@@ -313,7 +313,7 @@ func TestCrossfadePlanRefusesShort(t *testing.T) {
 		RequestedByID:  "user1",
 		RequestedByTag: "User#1234",
 	}))
-	cacheNextStreamURL(t, guildID, q.Songs[1].ID(), "https://example.invalid/next")
+	cacheNextStreamURL(t, guildID, q.SongAt(1).ID(), "https://example.invalid/next")
 	stubAudioStream(t)
 
 	cs := player.HookNewCrossfadeState()
@@ -332,10 +332,10 @@ func TestCrossfadePlanRefusesLive(t *testing.T) {
 		RequestedByID:  "user1",
 		RequestedByTag: "User#1234",
 	}))
-	if !q.Songs[1].IsLive() {
+	if !q.SongAt(1).IsLive() {
 		t.Fatal("the live flag did not survive the round-trip, so this test proves nothing")
 	}
-	cacheNextStreamURL(t, guildID, q.Songs[1].ID(), "https://example.invalid/next")
+	cacheNextStreamURL(t, guildID, q.SongAt(1).ID(), "https://example.invalid/next")
 	stubAudioStream(t)
 
 	cs := player.HookNewCrossfadeState()

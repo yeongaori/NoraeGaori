@@ -214,7 +214,7 @@ func TestOpenPlaybackStreamPin(t *testing.T) {
 func TestCrossfadeKeepsOutgoingBuild(t *testing.T) {
 	guildID := "pincrossfade"
 	q := seedCrossfadeQueue(t, guildID)
-	cacheNextStreamURL(t, guildID, q.Songs[1].ID(), "https://example.invalid/next")
+	cacheNextStreamURL(t, guildID, q.SongAt(1).ID(), "https://example.invalid/next")
 	builds := useFFmpegBuilds(t)
 	spawned := captureSpawns(t)
 	guildPlayer := player.GetPlayer(guildID)

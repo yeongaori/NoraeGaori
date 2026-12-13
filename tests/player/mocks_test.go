@@ -151,10 +151,10 @@ func nowPlayingFixture(guildID string, showStartedTrack bool) (*queue.Song, *que
 		Uploader:       "Uploader",
 		RequestedByTag: "User#1234",
 	})
-	q := &queue.Queue{
-		GuildID:          guildID,
-		TextChannelID:    "text",
-		ShowStartedTrack: showStartedTrack,
-	}
+	q := queue.HookCreateQueue(&queue.HookQueueFields{
+		GuildID:       guildID,
+		TextChannelID: "text",
+		Settings:      queue.Settings{ShowStartedTrack: showStartedTrack},
+	})
 	return song, q
 }

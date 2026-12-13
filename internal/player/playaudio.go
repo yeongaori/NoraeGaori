@@ -21,17 +21,17 @@ func GetTrimRange(guildID string) (int, int) {
 
 func readFadeSettings(q *queue.Queue) fadeSettings {
 	return fadeSettings{
-		fadeIn:         q.FadeIn,
-		fadeOut:        q.FadeOut,
-		autoMix:        q.AutoMix,
-		crossfade:      q.Crossfade || q.AutoMix,
-		trimSilence:    q.TrimSilence || q.AutoMix,
-		fadeInSec:      q.FadeInDuration,
-		fadeOutSec:     q.FadeOutDuration,
-		crossfadeSec:   q.CrossfadeDuration,
-		autoMixBeats:   q.AutoMixBeats,
-		repeatMode:     q.RepeatMode,
-		styleOverrides: q.AutoMixOverrides,
+		fadeIn:         q.Settings().FadeIn,
+		fadeOut:        q.Settings().FadeOut,
+		autoMix:        q.Settings().AutoMix,
+		crossfade:      q.Settings().Crossfade || q.Settings().AutoMix,
+		trimSilence:    q.Settings().TrimSilence || q.Settings().AutoMix,
+		fadeInSec:      q.Settings().FadeInDuration,
+		fadeOutSec:     q.Settings().FadeOutDuration,
+		crossfadeSec:   q.Settings().CrossfadeDuration,
+		autoMixBeats:   q.Settings().AutoMixBeats,
+		repeatMode:     q.Settings().RepeatMode,
+		styleOverrides: q.AutoMixOverrides(),
 	}
 }
 
@@ -64,10 +64,10 @@ func advanceForAutoMix(player *GuildPlayer, song *queue.Song, crossfade *crossfa
 	callOnSongStart(guildID)
 
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		return
 	}
-	next := q.Songs[0]
+	next := q.SongAt(0)
 	if next.ID() != crossfade.nextSongID {
 		return
 	}

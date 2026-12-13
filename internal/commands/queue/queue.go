@@ -9,7 +9,7 @@ import (
 
 func HandleQueue(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	q, err := queue.GetQueue(i.GuildID, false)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		discord.RespondEmbed(s, i, emptyQueueEmbed(i.GuildID))
 		return nil
 	}
@@ -19,7 +19,7 @@ func HandleQueue(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		page = int(options[0].IntValue())
 	}
 
-	embed, components := renderQueuePage(i.GuildID, q.Songs, page)
+	embed, components := renderQueuePage(i.GuildID, q.Songs(), page)
 	if _, err := discord.SendPanel(s, i, embed, components); err != nil {
 		logger.Errorf("Failed to send response: %v", err)
 		return err

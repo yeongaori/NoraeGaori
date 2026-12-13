@@ -194,11 +194,11 @@ func (s *playbackSession) planEndOfStream() {
 }
 
 func (s *playbackSession) logNextSongReadiness(q *queue.Queue, es *ffmpeg.EndState) {
-	if s.song.IsLive() || q == nil || len(q.Songs) < 2 {
+	if s.song.IsLive() || q == nil || q.SongCount() < 2 {
 		return
 	}
 
-	next := q.Songs[1]
+	next := q.SongAt(1)
 	urlState, headState := "live", "live"
 	if !next.IsLive() {
 		urlState = "missing"

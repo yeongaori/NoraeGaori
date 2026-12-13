@@ -150,7 +150,7 @@ func TestRecoverSessionSkipsSong(t *testing.T) {
 	}
 
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) != 1 || q.Songs[0].Title() != "Song 1" {
+	if err != nil || q == nil || q.SongCount() != 1 || q.SongAt(0).Title() != "Song 1" {
 		t.Fatalf("queue = %+v (err %v), want only Song 1 left", q, err)
 	}
 	wantIdleState(t, guildID)

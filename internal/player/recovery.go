@@ -67,12 +67,12 @@ func resetPlaybackState(player *GuildPlayer) {
 
 func retryAfterPanic(session *discordgo.Session, guildID string, reason any) {
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		leaveAfterPanic(session, guildID)
 		return
 	}
 
-	song := q.Songs[0]
+	song := q.SongAt(0)
 	if handlePlaybackError(session, guildID, song, fmt.Errorf("playback panic: %v", reason)) {
 		startNextSongAsync(session, guildID)
 		announcePlaybackCrash(session, guildID, song)
@@ -85,7 +85,7 @@ func retryAfterPanic(session *discordgo.Session, guildID string, reason any) {
 	clearAnnounced(guildID)
 
 	next, err := queue.GetQueue(guildID, true)
-	if err != nil || next == nil || len(next.Songs) == 0 {
+	if err != nil || next == nil || next.SongCount() == 0 {
 		leaveAfterPanic(session, guildID)
 		return
 	}

@@ -35,12 +35,12 @@ var (
 
 func PreCacheNext(guildID string, bitrate int) {
 	q, err := queue.GetQueue(guildID, false)
-	if err != nil || q == nil || len(q.Songs) < 2 {
+	if err != nil || q == nil || q.SongCount() < 2 {
 		logger.Debugf("No next song to cache for guild: %s", guildID)
 		return
 	}
 
-	nextSong := q.Songs[1]
+	nextSong := q.SongAt(1)
 
 	if nextSong.IsLive() {
 		logger.Debugf("Skipping pre-cache for live stream: %s", nextSong.Title())
@@ -63,7 +63,7 @@ func PreCacheNext(guildID string, bitrate int) {
 	go func() {
 		defer cancel()
 
-		if err := preCacheSong(ctx, guildID, nextSong, q.SponsorBlock, bitrate); err != nil {
+		if err := preCacheSong(ctx, guildID, nextSong, q.Settings().SponsorBlock, bitrate); err != nil {
 			logger.Errorf("Failed to pre-cache %s: %v", nextSong.Title(), err)
 			preCacheStoreMu.Lock()
 			if preCacheStore[cacheKey] == claim {

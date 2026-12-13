@@ -37,43 +37,43 @@ func TestLoadQueueFromDBDefaults(t *testing.T) {
 		t.Fatal("loadQueueFromDB returned no queue")
 	}
 
-	if q.GuildID != "guild1" {
-		t.Errorf("GuildID = %q, want %q", q.GuildID, "guild1")
+	if q.GuildID() != "guild1" {
+		t.Errorf("GuildID = %q, want %q", q.GuildID(), "guild1")
 	}
-	if q.TextChannelID != "text_channel_test" {
-		t.Errorf("TextChannelID = %q, want %q", q.TextChannelID, "text_channel_test")
+	if q.TextChannelID() != "text_channel_test" {
+		t.Errorf("TextChannelID = %q, want %q", q.TextChannelID(), "text_channel_test")
 	}
-	if q.VoiceChannelID != "voice_channel_test" {
-		t.Errorf("VoiceChannelID = %q, want %q", q.VoiceChannelID, "voice_channel_test")
+	if q.VoiceChannelID() != "voice_channel_test" {
+		t.Errorf("VoiceChannelID = %q, want %q", q.VoiceChannelID(), "voice_channel_test")
 	}
 
-	if q.Volume != config.DefaultVolume() {
-		t.Errorf("Volume = %g, want the configured default %g", q.Volume, config.DefaultVolume())
+	if q.Settings().Volume != config.DefaultVolume() {
+		t.Errorf("Volume = %g, want the configured default %g", q.Settings().Volume, config.DefaultVolume())
 	}
 	wantFields(t, []fieldCheck{
-		{"AutoMixBeats", q.AutoMixBeats, 64},
-		{"FadeInDuration", q.FadeInDuration, 3.0},
-		{"FadeOutDuration", q.FadeOutDuration, 3.0},
-		{"CrossfadeDuration", q.CrossfadeDuration, 8.0},
-		{"RepeatMode", q.RepeatMode, 0},
+		{"AutoMixBeats", q.Settings().AutoMixBeats, 64},
+		{"FadeInDuration", q.Settings().FadeInDuration, 3.0},
+		{"FadeOutDuration", q.Settings().FadeOutDuration, 3.0},
+		{"CrossfadeDuration", q.Settings().CrossfadeDuration, 8.0},
+		{"RepeatMode", q.Settings().RepeatMode, 0},
 	})
 
-	if got := maps.Collect(q.AutoMixOverrides.All()); len(got) != 0 {
+	if got := maps.Collect(q.AutoMixOverrides().All()); len(got) != 0 {
 		t.Errorf("AutoMixOverrides = %v, want none so every style stays auto", got)
 	}
 
 	flags := map[string]bool{
-		"SponsorBlock":  q.SponsorBlock,
-		"Normalization": q.Normalization,
-		"Paused":        q.Paused,
-		"Playing":       q.Playing,
-		"Loading":       q.Loading,
-		"FadeIn":        q.FadeIn,
-		"FadeOut":       q.FadeOut,
-		"AutoMix":       q.AutoMix,
-		"FadeOnStop":    q.FadeOnStop,
-		"Crossfade":     q.Crossfade,
-		"TrimSilence":   q.TrimSilence,
+		"SponsorBlock":  q.Settings().SponsorBlock,
+		"Normalization": q.Settings().Normalization,
+		"Paused":        q.IsPaused(),
+		"Playing":       q.IsPlaying(),
+		"Loading":       q.IsLoading(),
+		"FadeIn":        q.Settings().FadeIn,
+		"FadeOut":       q.Settings().FadeOut,
+		"AutoMix":       q.Settings().AutoMix,
+		"FadeOnStop":    q.Settings().FadeOnStop,
+		"Crossfade":     q.Settings().Crossfade,
+		"TrimSilence":   q.Settings().TrimSilence,
 	}
 	for name, value := range flags {
 		if value {
@@ -81,11 +81,11 @@ func TestLoadQueueFromDBDefaults(t *testing.T) {
 		}
 	}
 
-	if !q.ShowStartedTrack {
+	if !q.Settings().ShowStartedTrack {
 		t.Error("ShowStartedTrack = false, want true by default")
 	}
-	if len(q.Songs) != 0 {
-		t.Errorf("Songs has %d entries, want 0", len(q.Songs))
+	if q.SongCount() != 0 {
+		t.Errorf("Songs has %d entries, want 0", q.SongCount())
 	}
 }
 
@@ -114,27 +114,27 @@ func TestLoadQueueFromDBColumns(t *testing.T) {
 	}
 
 	wantFields(t, []fieldCheck{
-		{"Volume", q.Volume, 42.0},
-		{"RepeatMode", q.RepeatMode, 2},
-		{"SponsorBlock", q.SponsorBlock, true},
-		{"ShowStartedTrack", q.ShowStartedTrack, false},
-		{"Normalization", q.Normalization, true},
-		{"FadeIn", q.FadeIn, true},
-		{"FadeOut", q.FadeOut, false},
-		{"AutoMix", q.AutoMix, true},
-		{"FadeOnStop", q.FadeOnStop, true},
-		{"FadeInDuration", q.FadeInDuration, 1.5},
-		{"FadeOutDuration", q.FadeOutDuration, 2.5},
-		{"AutoMixBeats", q.AutoMixBeats, 32},
-		{"Crossfade", q.Crossfade, true},
-		{"CrossfadeDuration", q.CrossfadeDuration, 9.5},
-		{"TrimSilence", q.TrimSilence, true},
+		{"Volume", q.Settings().Volume, 42.0},
+		{"RepeatMode", q.Settings().RepeatMode, 2},
+		{"SponsorBlock", q.Settings().SponsorBlock, true},
+		{"ShowStartedTrack", q.Settings().ShowStartedTrack, false},
+		{"Normalization", q.Settings().Normalization, true},
+		{"FadeIn", q.Settings().FadeIn, true},
+		{"FadeOut", q.Settings().FadeOut, false},
+		{"AutoMix", q.Settings().AutoMix, true},
+		{"FadeOnStop", q.Settings().FadeOnStop, true},
+		{"FadeInDuration", q.Settings().FadeInDuration, 1.5},
+		{"FadeOutDuration", q.Settings().FadeOutDuration, 2.5},
+		{"AutoMixBeats", q.Settings().AutoMixBeats, 32},
+		{"Crossfade", q.Settings().Crossfade, true},
+		{"CrossfadeDuration", q.Settings().CrossfadeDuration, 9.5},
+		{"TrimSilence", q.Settings().TrimSilence, true},
 	})
-	if !q.Paused || !q.Playing || !q.Loading {
-		t.Errorf("Paused/Playing/Loading = %v/%v/%v, want all true", q.Paused, q.Playing, q.Loading)
+	if !q.IsPaused() || !q.IsPlaying() || !q.IsLoading() {
+		t.Errorf("Paused/Playing/Loading = %v/%v/%v, want all true", q.IsPaused(), q.IsPlaying(), q.IsLoading())
 	}
 
-	if got := maps.Collect(q.AutoMixOverrides.All()); len(got) != 2 || got["eq_out"] != "hi_fast" || got["fx_in"] != "phaser" {
+	if got := maps.Collect(q.AutoMixOverrides().All()); len(got) != 2 || got["eq_out"] != "hi_fast" || got["fx_in"] != "phaser" {
 		t.Errorf("AutoMixOverrides = %v, want eq_out=hi_fast and fx_in=phaser", got)
 	}
 }
@@ -172,10 +172,10 @@ func TestLoadQueueFromDBOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadQueueFromDB returned %v, want nil", err)
 	}
-	if len(q.Songs) != 4 {
-		t.Fatalf("got %d songs, want 4", len(q.Songs))
+	if q.SongCount() != 4 {
+		t.Fatalf("got %d songs, want 4", q.SongCount())
 	}
-	for i, song := range q.Songs {
+	for i, song := range q.Songs() {
 		if song.Position() != i {
 			t.Errorf("song %d has Position %d, want %d", i, song.Position(), i)
 		}

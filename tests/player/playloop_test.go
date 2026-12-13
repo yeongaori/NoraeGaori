@@ -158,8 +158,8 @@ func TestPlaySingleSongRetriesURL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to reload the queue: %v", err)
 	}
-	if len(q.Songs) != 1 {
-		t.Errorf("got %d songs, want the song kept for a retry", len(q.Songs))
+	if q.SongCount() != 1 {
+		t.Errorf("got %d songs, want the song kept for a retry", q.SongCount())
 	}
 }
 
@@ -214,11 +214,11 @@ func TestPlaySingleSongKeepsSeekOnCrash(t *testing.T) {
 	testutil.Swap(t, player.HookReportStreamFailure, func(string, error) {})
 
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		t.Fatalf("queue not ready: %v", err)
 	}
 	const want = 60000
-	if _, err := queue.SaveSeekTime(guildID, q.Songs[0].ID(), want); err != nil {
+	if _, err := queue.SaveSeekTime(guildID, q.SongAt(0).ID(), want); err != nil {
 		t.Fatalf("failed to save the seek time: %v", err)
 	}
 
@@ -234,10 +234,10 @@ func TestPlaySingleSongKeepsSeekOnCrash(t *testing.T) {
 	}
 
 	reloaded, err := queue.GetQueue(guildID, true)
-	if err != nil || reloaded == nil || len(reloaded.Songs) == 0 {
+	if err != nil || reloaded == nil || reloaded.SongCount() == 0 {
 		t.Fatalf("failed to reload the queue: %v", err)
 	}
-	if got := reloaded.Songs[0].SeekTime(); got != want {
+	if got := reloaded.SongAt(0).SeekTime(); got != want {
 		t.Errorf("seek time = %d, want %d", got, want)
 	}
 }
@@ -257,8 +257,8 @@ func TestPlaySingleSongExhausted(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to reload the queue: %v", err)
 	}
-	if len(q.Songs) != 0 {
-		t.Errorf("got %d songs left, want the song removed after %d attempts", len(q.Songs), player.HookMaxRetries)
+	if q.SongCount() != 0 {
+		t.Errorf("got %d songs left, want the song removed after %d attempts", q.SongCount(), player.HookMaxRetries)
 	}
 }
 
@@ -270,7 +270,7 @@ func TestPlaySingleSongCachedURL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to read the queue: %v", err)
 	}
-	cacheNextStreamURL(t, guildID, q.Songs[0].ID(), "https://example.invalid/cached")
+	cacheNextStreamURL(t, guildID, q.SongAt(0).ID(), "https://example.invalid/cached")
 
 	stubStreamURL(t, "", errors.New("the cache should have been used instead"))
 	stubPlayAudioResult(t, nil)
@@ -305,27 +305,27 @@ func playRepeatedSong(t *testing.T, guildID string, mode int, modeName string) *
 
 func TestPlaySingleSongRepeatSingle(t *testing.T) {
 	q := playRepeatedSong(t, "singlerepeat", queue.RepeatSingle, "single")
-	if len(q.Songs) != 2 {
-		t.Fatalf("got %d songs, want the song re-added once", len(q.Songs))
+	if q.SongCount() != 2 {
+		t.Fatalf("got %d songs, want the song re-added once", q.SongCount())
 	}
-	if q.Songs[0].Title() != "Song 0" {
-		t.Errorf("got %q at the front, want the repeated song back at the front", q.Songs[0].Title())
+	if q.SongAt(0).Title() != "Song 0" {
+		t.Errorf("got %q at the front, want the repeated song back at the front", q.SongAt(0).Title())
 	}
-	if q.Songs[1].Title() != "Song 1" {
-		t.Errorf("got %q second, want the untouched next song", q.Songs[1].Title())
+	if q.SongAt(1).Title() != "Song 1" {
+		t.Errorf("got %q second, want the untouched next song", q.SongAt(1).Title())
 	}
 }
 
 func TestPlaySingleSongRepeatAll(t *testing.T) {
 	q := playRepeatedSong(t, "singlerepeatall", queue.RepeatAll, "all")
-	if len(q.Songs) != 2 {
-		t.Fatalf("got %d songs, want the played song moved to the end", len(q.Songs))
+	if q.SongCount() != 2 {
+		t.Fatalf("got %d songs, want the played song moved to the end", q.SongCount())
 	}
-	if q.Songs[0].Title() != "Song 1" {
-		t.Errorf("got %q at the front, want the second song promoted", q.Songs[0].Title())
+	if q.SongAt(0).Title() != "Song 1" {
+		t.Errorf("got %q at the front, want the second song promoted", q.SongAt(0).Title())
 	}
-	if q.Songs[1].Title() != "Song 0" {
-		t.Errorf("got %q at the end, want the played song re-added there", q.Songs[1].Title())
+	if q.SongAt(1).Title() != "Song 0" {
+		t.Errorf("got %q at the end, want the played song re-added there", q.SongAt(1).Title())
 	}
 }
 
@@ -344,11 +344,11 @@ func TestPlaySingleSongRepeatOff(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to reload the queue: %v", err)
 	}
-	if len(q.Songs) != 1 {
-		t.Fatalf("got %d songs, want the played song dropped", len(q.Songs))
+	if q.SongCount() != 1 {
+		t.Fatalf("got %d songs, want the played song dropped", q.SongCount())
 	}
-	if q.Songs[0].Title() != "Song 1" {
-		t.Errorf("got %q, want the next song at the front", q.Songs[0].Title())
+	if q.SongAt(0).Title() != "Song 1" {
+		t.Errorf("got %q, want the next song at the front", q.SongAt(0).Title())
 	}
 }
 

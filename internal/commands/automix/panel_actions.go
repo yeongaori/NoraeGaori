@@ -225,7 +225,7 @@ func canChangeSong(s *discordgo.Session, ic *discordgo.InteractionCreate, songID
 	if err != nil || q == nil {
 		return true
 	}
-	for _, song := range q.Songs {
+	for _, song := range q.Songs() {
 		if song.ID() != songID {
 			continue
 		}

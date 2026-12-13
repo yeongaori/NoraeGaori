@@ -40,7 +40,7 @@ func StopAfterEmptyQueue(guildID string) {
 
 func loadVoteQueue(s *discordgo.Session, i *discordgo.InteractionCreate) (*queue.Queue, bool) {
 	q, err := queue.GetQueue(i.GuildID, false)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		_ = discord.UpdateResponseEmbed(s, i, messages.CreateErrorEmbed(messages.T(i.GuildID).Titles.NoSong, messages.T(i.GuildID).Errors.EmptyQueue))
 		return nil, false
 	}
@@ -101,7 +101,7 @@ func HandleSkip(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		return err
 	}
 
-	skipped := q.Songs[0]
+	skipped := q.SongAt(0)
 
 	if requiredVotes == 1 || discord.IsAdminMember(s, i.GuildID, i.Member) {
 		return skipImmediately(s, i, skipped)

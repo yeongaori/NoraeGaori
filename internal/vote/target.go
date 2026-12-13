@@ -20,15 +20,15 @@ type Target struct {
 }
 
 func AffectedSongs(q *queue.Queue, target *Target) []*queue.Song {
-	if q == nil || len(q.Songs) == 0 {
+	if q == nil || q.SongCount() == 0 {
 		return nil
 	}
 
 	switch target.Scope {
 	case ScopeCurrentSong:
-		return q.Songs[:1]
+		return q.Songs()[:1]
 	case ScopeWholeQueue:
-		return q.Songs
+		return q.Songs()
 	default:
 		wanted := make(map[int]struct{}, len(target.SongIDs))
 		for _, songID := range target.SongIDs {
@@ -36,7 +36,7 @@ func AffectedSongs(q *queue.Queue, target *Target) []*queue.Song {
 		}
 
 		songs := make([]*queue.Song, 0, len(target.SongIDs))
-		for _, song := range q.Songs {
+		for _, song := range q.Songs() {
 			if _, ok := wanted[song.ID()]; ok {
 				songs = append(songs, song)
 			}

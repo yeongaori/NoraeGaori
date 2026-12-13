@@ -35,7 +35,7 @@ func TestPlaybackSkipsYtDlpQueue(t *testing.T) {
 	for i := range cases {
 		tc := &cases[i]
 		t.Run(tc.name, func(t *testing.T) {
-			song := seedCrossfadeQueue(t, tc.guildID).Songs[1]
+			song := seedCrossfadeQueue(t, tc.guildID).SongAt(1)
 			stubAudioStream(t)
 			runs := countYtDlpRuns(t, song.URL())
 			release := testutil.FillYtDlpSlots(t)

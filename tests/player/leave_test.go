@@ -31,7 +31,7 @@ func readStoredState(t *testing.T, guildID string) storedState {
 	if err != nil || q == nil {
 		t.Fatalf("failed to reload the queue: %v", err)
 	}
-	return storedState{playing: q.Playing, loading: q.Loading, paused: q.Paused, songs: len(q.Songs)}
+	return storedState{playing: q.IsPlaying(), loading: q.IsLoading(), paused: q.IsPaused(), songs: q.SongCount()}
 }
 
 func countVoiceJoins(t *testing.T, conn player.HookVoiceConnection) *atomic.Int32 {
@@ -99,10 +99,10 @@ func seedResumePoint(t *testing.T, guildID string, seekTime int) int {
 	t.Helper()
 
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		t.Fatalf("queue not ready: %v", err)
 	}
-	if _, err := queue.SaveSeekTime(guildID, q.Songs[0].ID(), seekTime); err != nil {
+	if _, err := queue.SaveSeekTime(guildID, q.SongAt(0).ID(), seekTime); err != nil {
 		t.Fatalf("failed to seed the resume point: %v", err)
 	}
 	return seekTime
@@ -112,10 +112,10 @@ func storedSeekTime(t *testing.T, guildID string) int {
 	t.Helper()
 
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		t.Fatalf("failed to reload the queue: %v", err)
 	}
-	return q.Songs[0].SeekTime()
+	return q.SongAt(0).SeekTime()
 }
 
 func TestLeaveWhilePlaying(t *testing.T) {

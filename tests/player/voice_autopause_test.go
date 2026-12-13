@@ -111,8 +111,8 @@ func TestHandleVoiceStateResumesOnce(t *testing.T) {
 			if err != nil || q == nil {
 				t.Fatalf("failed to reload the queue: %v", err)
 			}
-			if q.VoiceChannelID != "voice" {
-				t.Errorf("the queue plays in %q after resuming, want the joined channel voice", q.VoiceChannelID)
+			if q.VoiceChannelID() != "voice" {
+				t.Errorf("the queue plays in %q after resuming, want the joined channel voice", q.VoiceChannelID())
 			}
 		})
 	}

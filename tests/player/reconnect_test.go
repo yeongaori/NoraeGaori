@@ -151,10 +151,10 @@ func TestVoiceDropsKeepRetries(t *testing.T) {
 	guildID := "voicedropretries"
 	setupPlayerDB(t, guildID, 1)
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || len(q.Songs) != 1 {
+	if err != nil || q.SongCount() != 1 {
 		t.Fatalf("failed to load the seeded song: %v", err)
 	}
-	song := q.Songs[0]
+	song := q.SongAt(0)
 	t.Cleanup(func() { player.HookClearRetryCount(guildID, song.URL()) })
 
 	for attempt := 1; attempt <= player.HookMaxRetries+2; attempt++ {

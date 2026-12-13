@@ -176,7 +176,7 @@ func TestSkipSpam(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get queue: %v", err)
 	}
-	if q == nil || len(q.Songs) != 0 {
+	if q == nil || q.SongCount() != 0 {
 		t.Errorf("expected empty queue after 5 skips on 2 songs, got %v", q)
 	}
 
@@ -373,17 +373,17 @@ func TestAdvanceAfterSongKeepsID(t *testing.T) {
 		t.Fatalf("GetQueue: %v", err)
 	}
 
-	player.HookAdvanceAfterSong("guild1", before.Songs[0])
+	player.HookAdvanceAfterSong("guild1", before.SongAt(0))
 
 	after, err := queue.GetQueue("guild1", true)
 	if err != nil || after == nil {
 		t.Fatalf("GetQueue: %v", err)
 	}
-	got := make([]int, 0, len(after.Songs))
-	for _, song := range after.Songs {
+	got := make([]int, 0, after.SongCount())
+	for _, song := range after.Songs() {
 		got = append(got, song.ID())
 	}
-	if want := []int{before.Songs[1].ID(), before.Songs[2].ID(), before.Songs[0].ID()}; !slices.Equal(got, want) {
+	if want := []int{before.SongAt(1).ID(), before.SongAt(2).ID(), before.SongAt(0).ID()}; !slices.Equal(got, want) {
 		t.Errorf("song IDs = %v, want %v", got, want)
 	}
 }
@@ -397,7 +397,7 @@ func TestAdvanceAfterSongDropsLive(t *testing.T) {
 	if err != nil || before == nil {
 		t.Fatalf("GetQueue: %v", err)
 	}
-	live := before.Songs[0]
+	live := before.SongAt(0)
 	*live.HookIsLive() = true
 
 	player.HookAdvanceAfterSong("guild1", live)
@@ -406,11 +406,11 @@ func TestAdvanceAfterSongDropsLive(t *testing.T) {
 	if err != nil || after == nil {
 		t.Fatalf("GetQueue: %v", err)
 	}
-	got := make([]int, 0, len(after.Songs))
-	for _, song := range after.Songs {
+	got := make([]int, 0, after.SongCount())
+	for _, song := range after.Songs() {
 		got = append(got, song.ID())
 	}
-	if want := []int{before.Songs[1].ID(), before.Songs[2].ID()}; !slices.Equal(got, want) {
+	if want := []int{before.SongAt(1).ID(), before.SongAt(2).ID()}; !slices.Equal(got, want) {
 		t.Errorf("song IDs = %v, want %v", got, want)
 	}
 }

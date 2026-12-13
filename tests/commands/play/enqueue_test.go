@@ -100,8 +100,8 @@ func TestEnqueueAvailableSkips(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to read the queue: %v", err)
 	}
-	titles := make([]string, 0, len(q.Songs))
-	for _, song := range q.Songs {
+	titles := make([]string, 0, q.SongCount())
+	for _, song := range q.Songs() {
 		titles = append(titles, song.Title())
 	}
 	if want := []string{"Already queued", "Live", "Slow", "Fine"}; !slices.Equal(titles, want) {

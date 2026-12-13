@@ -108,14 +108,14 @@ func snapTransitionToBar(target, tailStartFrame int, a *analysis.TrackAnalysis) 
 
 func findNextCrossfade(guildID string) (*queue.Song, *queue.Song, string) {
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) < 2 {
+	if err != nil || q == nil || q.SongCount() < 2 {
 		return nil, nil, ""
 	}
-	if q.Songs[0].IsLive() || q.Songs[1].IsLive() {
+	if q.SongAt(0).IsLive() || q.SongAt(1).IsLive() {
 		return nil, nil, ""
 	}
 
-	return q.Songs[0], q.Songs[1], GetCachedStreamURL(guildID, q.Songs[1].ID())
+	return q.SongAt(0), q.SongAt(1), GetCachedStreamURL(guildID, q.SongAt(1).ID())
 }
 
 func analysisPeriodSec(a *analysis.TrackAnalysis) float64 {

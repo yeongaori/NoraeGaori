@@ -20,12 +20,12 @@ func HandleResume(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	}
 
 	q, err := queue.GetQueue(i.GuildID, true)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Music.NoSongsToResume)
 		return nil
 	}
 
-	if q.Playing || q.Loading {
+	if q.IsPlaying() || q.IsLoading() {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Music.AlreadyPlaying)
 		return nil
 	}
@@ -41,12 +41,12 @@ func HandleResume(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	}
 
 	q, err = queue.GetQueue(i.GuildID, true)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Music.QueueNotFound)
 		return nil
 	}
 
-	currentSong := q.Songs[0]
+	currentSong := q.SongAt(0)
 
 	if currentSong.IsLive() {
 		return resumeLiveSong(s, i, currentSong)
@@ -92,7 +92,7 @@ func resumeLiveSong(s *discordgo.Session, i *discordgo.InteractionCreate, curren
 		}
 
 		q, err := queue.GetQueue(i.GuildID, true)
-		if err != nil || q == nil || len(q.Songs) == 0 {
+		if err != nil || q == nil || q.SongCount() == 0 {
 			embed := messages.CreateWarningEmbed(messages.T(i.GuildID).Music.LiveEndedTitle,
 				messages.T(i.GuildID).Music.LiveEndedNoQueue)
 			_ = discord.UpdateResponseEmbed(s, i, embed)

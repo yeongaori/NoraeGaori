@@ -107,7 +107,7 @@ func wantQueueLength(t *testing.T, guildID string, want int) {
 	if err != nil {
 		t.Fatalf("failed to read the queue: %v", err)
 	}
-	if got := len(q.Songs); got != want {
+	if got := q.SongCount(); got != want {
 		t.Errorf("queue length: got %d, want %d", got, want)
 	}
 }

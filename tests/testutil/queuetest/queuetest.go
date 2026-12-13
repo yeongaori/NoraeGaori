@@ -9,14 +9,6 @@ import (
 	"noraegaori/tests/testutil/dbtest"
 )
 
-func QueueOf(requesters ...string) *queue.Queue {
-	songs := make([]*queue.Song, 0, len(requesters))
-	for index, requester := range requesters {
-		songs = append(songs, queue.CreateSong(&queue.SongFields{ID: index + 1, RequestedByID: requester}))
-	}
-	return &queue.Queue{Songs: songs}
-}
-
 func Song(title, requesterID string) *queue.Song {
 	return queue.CreateSong(&queue.SongFields{
 		URL:            "https://example.invalid/watch?v=" + strings.ReplaceAll(title, " ", "_"),

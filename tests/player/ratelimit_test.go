@@ -47,8 +47,8 @@ func TestPlaySingleSongRateLimited(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to reload the queue: %v", err)
 	}
-	if len(q.Songs) != 1 {
-		t.Fatalf("got %d songs, want the rate-limited song kept", len(q.Songs))
+	if q.SongCount() != 1 {
+		t.Fatalf("got %d songs, want the rate-limited song kept", q.SongCount())
 	}
 	if *notices != player.HookMaxRetries+2 {
 		t.Errorf("announced the rate limit %d times, want every rate-limited attempt reported", *notices)
@@ -70,8 +70,8 @@ func TestPlaySingleSongRealError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to reload the queue: %v", err)
 	}
-	if len(q.Songs) != 0 {
-		t.Errorf("got %d songs, want a private video dropped at once", len(q.Songs))
+	if q.SongCount() != 0 {
+		t.Errorf("got %d songs, want a private video dropped at once", q.SongCount())
 	}
 	if *notices != 0 {
 		t.Errorf("announced a rate limit %d times for a private video", *notices)

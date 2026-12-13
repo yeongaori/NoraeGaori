@@ -59,7 +59,7 @@ func (cs *crossfadeState) refetchNextStream(player *GuildPlayer) {
 			return
 		}
 		var next *queue.Song
-		for _, candidate := range q.Songs {
+		for _, candidate := range q.Songs() {
 			if candidate.ID() == songID {
 				next = candidate
 				break
@@ -69,8 +69,8 @@ func (cs *crossfadeState) refetchNextStream(player *GuildPlayer) {
 			return
 		}
 
-		youtube.InvalidateStreamURL(next.URL(), q.SponsorBlock, bitrate)
-		freshURL, err := youtube.GetStreamURLContext(youtube.WithPlaybackPriority(context.Background()), next.URL(), q.SponsorBlock, bitrate)
+		youtube.InvalidateStreamURL(next.URL(), q.Settings().SponsorBlock, bitrate)
+		freshURL, err := youtube.GetStreamURLContext(youtube.WithPlaybackPriority(context.Background()), next.URL(), q.Settings().SponsorBlock, bitrate)
 		if err != nil {
 			cs.scope.Debugf("refetch failed for song ID %d in guild %s: %v", songID, guildID, err)
 			return

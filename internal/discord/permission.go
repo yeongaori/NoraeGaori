@@ -69,12 +69,12 @@ func RequireSameVoice(s *discordgo.Session, i *discordgo.InteractionCreate) (str
 	}
 
 	q, err := queue.GetQueue(i.GuildID, false)
-	if err != nil || q == nil || q.VoiceChannelID == "" {
+	if err != nil || q == nil || q.VoiceChannelID() == "" {
 
 		return voiceChannelID, nil
 	}
 
-	if voiceChannelID != q.VoiceChannelID {
+	if voiceChannelID != q.VoiceChannelID() {
 		return "", messages.CreateErrorEmbed(messages.T(i.GuildID).Titles.Error, messages.T(i.GuildID).Errors.MustBeInBotChannel)
 	}
 

@@ -102,16 +102,16 @@ func (os *outroState) plan(player *GuildPlayer, es *ffmpeg.EndState, sentFrames 
 
 func soleQueuedSong(guildID string) *queue.Song {
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		return nil
 	}
-	if len(q.Songs) > 1 {
+	if q.SongCount() > 1 {
 		return nil
 	}
-	if q.Songs[0].IsLive() {
+	if q.SongAt(0).IsLive() {
 		return nil
 	}
-	return q.Songs[0]
+	return q.SongAt(0)
 }
 
 func snapOutroStart(startFrame int, es *ffmpeg.EndState, recipe *transition.Recipe) int {

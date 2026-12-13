@@ -17,7 +17,7 @@ func HandlePause(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	}
 
 	q, err := queue.GetQueue(i.GuildID, true)
-	if err != nil || q == nil || (!q.Playing && !q.Loading) {
+	if err != nil || q == nil || (!q.IsPlaying() && !q.IsLoading()) {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Music.NotPlayingOrLoading)
 		return nil
 	}

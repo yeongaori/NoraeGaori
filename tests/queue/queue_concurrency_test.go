@@ -49,8 +49,8 @@ func TestSpamRemoveFirstSong(t *testing.T) {
 	if q == nil {
 		t.Fatal("Queue should still exist after spam removes")
 	}
-	if len(q.Songs) != 0 {
-		t.Errorf("Expected empty queue after 5 removes on 2 songs, got %d", len(q.Songs))
+	if q.SongCount() != 0 {
+		t.Errorf("Expected empty queue after 5 removes on 2 songs, got %d", q.SongCount())
 	}
 }
 
@@ -91,7 +91,7 @@ func TestConcurrentAddAndRemoveFirst(t *testing.T) {
 	if q == nil {
 		t.Fatal("Queue should still exist")
 	}
-	for i, s := range q.Songs {
+	for i, s := range q.Songs() {
 		if s.Position() != i {
 			t.Errorf("Position corruption: song at index %d has Position %d", i, s.Position())
 		}
@@ -114,7 +114,7 @@ func TestConcurrentSwapAndMove(t *testing.T) {
 		go func(idx int) {
 			defer wg.Done()
 			if idx%2 == 0 {
-				queue.SwapSongsByIDs(guildID, seeded.Songs[idx%5].ID(), seeded.Songs[(idx+2)%5].ID())
+				queue.SwapSongsByIDs(guildID, seeded.SongAt(idx%5).ID(), seeded.SongAt((idx+2)%5).ID())
 			} else {
 				queue.MoveSong(guildID, idx%5, (idx+3)%5)
 			}
@@ -126,11 +126,11 @@ func TestConcurrentSwapAndMove(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to get queue: %v", err)
 	}
-	if len(q.Songs) != 5 {
-		t.Errorf("Swap/Move should not change count, expected 5 got %d", len(q.Songs))
+	if q.SongCount() != 5 {
+		t.Errorf("Swap/Move should not change count, expected 5 got %d", q.SongCount())
 	}
 	seen := make(map[int]bool)
-	for i, s := range q.Songs {
+	for i, s := range q.Songs() {
 		if s.Position() != i {
 			t.Errorf("Position corruption at index %d: Position %d", i, s.Position())
 		}
@@ -199,7 +199,7 @@ func TestConcurrentInvalidation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to get queue: %v", err)
 	}
-	if len(q.Songs) != 3 {
-		t.Errorf("Expected 3 songs intact, got %d", len(q.Songs))
+	if q.SongCount() != 3 {
+		t.Errorf("Expected 3 songs intact, got %d", q.SongCount())
 	}
 }

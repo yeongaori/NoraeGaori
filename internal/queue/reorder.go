@@ -153,7 +153,7 @@ func checkPositions(guildID string, positions ...int) error {
 	}
 
 	for _, position := range positions {
-		if position < 0 || position >= len(q.Songs) {
+		if position < 0 || position >= len(q.songs) {
 			return fmt.Errorf("invalid positions")
 		}
 	}

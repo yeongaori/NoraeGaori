@@ -12,19 +12,19 @@ import (
 
 func HandleNowPlaying(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	q, err := queue.GetQueue(i.GuildID, false)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		discord.RespondEmbed(s, i, messages.CreateErrorEmbed(messages.T(i.GuildID).Titles.NoSong, messages.T(i.GuildID).Errors.EmptyQueue))
 		return nil
 	}
 
-	song := q.Songs[0]
+	song := q.SongAt(0)
 
 	var title string
 	var color int
-	if q.Loading {
+	if q.IsLoading() {
 		title = messages.T(i.GuildID).Music.NowPlayingLoading
 		color = messages.ColorWarning
-	} else if q.Playing {
+	} else if q.IsPlaying() {
 		title = messages.T(i.GuildID).Music.NowPlayingPlaying
 		color = messages.ColorSuccess
 	} else {
@@ -33,7 +33,7 @@ func HandleNowPlaying(s *discordgo.Session, i *discordgo.InteractionCreate) erro
 	}
 
 	progressText := song.Duration()
-	if q.Playing && !song.IsLive() {
+	if q.IsPlaying() && !song.IsLive() {
 		position := player.GetCurrentPosition(i.GuildID)
 		positionStr := messages.FormatDuration(position / 1000)
 		progressText = fmt.Sprintf("%s / %s", positionStr, song.Duration())
@@ -61,8 +61,8 @@ func HandleNowPlaying(s *discordgo.Session, i *discordgo.InteractionCreate) erro
 		Thumbnail: &discordgo.MessageEmbedThumbnail{URL: song.Thumbnail()},
 	}
 
-	if len(q.Songs) > 1 {
-		messages.AddField(embed, messages.T(i.GuildID).Fields.NextSong, fmt.Sprintf("**%s**", messages.EscapeMarkdown(q.Songs[1].Title())), false)
+	if q.SongCount() > 1 {
+		messages.AddField(embed, messages.T(i.GuildID).Fields.NextSong, fmt.Sprintf("**%s**", messages.EscapeMarkdown(q.SongAt(1).Title())), false)
 	}
 
 	discord.RespondEmbed(s, i, embed)

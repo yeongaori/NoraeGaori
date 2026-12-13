@@ -91,10 +91,10 @@ func haltPlayback(player *GuildPlayer) int {
 
 func saveCurrentSeekTime(guildID string, seekTime int) {
 	q, err := queue.GetQueue(guildID, false)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		return
 	}
-	if _, err := queue.SaveSeekTime(guildID, q.Songs[0].ID(), seekTime); err != nil {
+	if _, err := queue.SaveSeekTime(guildID, q.SongAt(0).ID(), seekTime); err != nil {
 		logger.Errorf("Failed to save seek time: %v", err)
 	}
 }
@@ -123,10 +123,10 @@ func Seek(guildID string, positionMs int) error {
 	player := GetPlayer(guildID)
 
 	q, err := queue.GetQueue(guildID, false)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		return fmt.Errorf("no current song")
 	}
-	song := q.Songs[0]
+	song := q.SongAt(0)
 	if song.IsLive() {
 		return fmt.Errorf("cannot seek a live stream")
 	}
@@ -232,8 +232,8 @@ func startPlayback(start func(*discordgo.Session, string) error, session *discor
 func resumeInternal(session *discordgo.Session, guildID string) error {
 
 	q, err := queue.GetQueue(guildID, false)
-	if err == nil && q != nil && len(q.Songs) > 0 {
-		song := q.Songs[0]
+	if err == nil && q != nil && q.SongCount() > 0 {
+		song := q.SongAt(0)
 
 		if song.IsLive() {
 			active, err := youtube.IsLiveStreamActive(song.URL())
@@ -371,8 +371,8 @@ func skipInternal(session *discordgo.Session, guildID string) error {
 
 func removeSkippedSong(guildID string, logEmpty func(format string, args ...interface{})) error {
 	q, err := queue.GetQueue(guildID, false)
-	if err == nil && q != nil && len(q.Songs) > 0 {
-		logger.Debugf("Removing song: %s", q.Songs[0].Title())
+	if err == nil && q != nil && q.SongCount() > 0 {
+		logger.Debugf("Removing song: %s", q.SongAt(0).Title())
 	}
 
 	if err = queue.RemoveFirstSong(guildID); err != nil {
@@ -383,7 +383,7 @@ func removeSkippedSong(guildID string, logEmpty func(format string, args ...inte
 	logger.Debugf("Skipped song for guild: %s", guildID)
 
 	q, err = queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		logEmpty("Queue is empty after skip for guild: %s", guildID)
 		return ErrQueueEmpty
 	}

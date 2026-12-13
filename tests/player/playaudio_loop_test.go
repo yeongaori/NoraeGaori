@@ -289,10 +289,10 @@ func addNextSong(t *testing.T, guildID string, isLive bool) *queue.Song {
 		t.Fatal(err)
 	}
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) != 2 {
+	if err != nil || q == nil || q.SongCount() != 2 {
 		t.Fatalf("queue not ready: %v", err)
 	}
-	return q.Songs[1]
+	return q.SongAt(1)
 }
 
 func TestPlayAudioReadinessLog(t *testing.T) {

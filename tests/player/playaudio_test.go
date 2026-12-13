@@ -38,11 +38,11 @@ func createBaselinePlayer(t *testing.T, guildID string, stream func() player.Hoo
 	})
 
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		t.Fatalf("queue not ready: %v", err)
 	}
 
-	return guildPlayer, mock, q.Songs[0]
+	return guildPlayer, mock, q.SongAt(0)
 }
 
 func runPlayAudio(t *testing.T, guildPlayer *player.GuildPlayer, song *queue.Song, firstFrameCh chan struct{}) error {

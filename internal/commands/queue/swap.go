@@ -16,21 +16,21 @@ func HandleSwap(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		return nil
 	}
 
-	if (pos1 == 0 || pos2 == 0) && (q.Playing || q.Loading) {
+	if (pos1 == 0 || pos2 == 0) && (q.IsPlaying() || q.IsLoading()) {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Queue.CannotSwapCurrent)
 		return nil
 	}
 
-	if q.Songs[pos1].RequestedByID() != i.Member.User.ID || q.Songs[pos2].RequestedByID() != i.Member.User.ID {
+	if q.SongAt(pos1).RequestedByID() != i.Member.User.ID || q.SongAt(pos2).RequestedByID() != i.Member.User.ID {
 		discord.RespondEmbed(s, i, messages.CreateErrorEmbed(messages.T(i.GuildID).Titles.NoPermission,
 			messages.T(i.GuildID).Queue.OnlyOwnSwap))
 		return nil
 	}
 
-	song1Title := q.Songs[pos1].Title()
-	song2Title := q.Songs[pos2].Title()
+	song1Title := q.SongAt(pos1).Title()
+	song2Title := q.SongAt(pos2).Title()
 
-	if err := queue.SwapSongsByIDs(i.GuildID, q.Songs[pos1].ID(), q.Songs[pos2].ID()); errors.Is(err, queue.ErrSongIsCurrent) {
+	if err := queue.SwapSongsByIDs(i.GuildID, q.SongAt(pos1).ID(), q.SongAt(pos2).ID()); errors.Is(err, queue.ErrSongIsCurrent) {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Queue.CannotSwapCurrent)
 		return nil
 	} else if err != nil {

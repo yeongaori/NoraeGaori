@@ -170,14 +170,14 @@ func ReconcileState(guildID string) {
 	if err != nil || q == nil {
 		return
 	}
-	if !isMemoryActive && !q.Playing && !q.Loading {
+	if !isMemoryActive && !q.IsPlaying() && !q.IsLoading() {
 		return
 	}
 
 	logger.Warnf("Reconciled stale playback state for guild %s (memory active: %v, stored playing: %v, stored loading: %v)",
-		guildID, isMemoryActive, q.Playing, q.Loading)
+		guildID, isMemoryActive, q.IsPlaying(), q.IsLoading())
 
-	isPaused := len(q.Songs) > 0
+	isPaused := q.SongCount() > 0
 	if isPaused && player != nil {
 		player.mu.Lock()
 		player.Paused = true

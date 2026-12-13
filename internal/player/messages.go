@@ -44,10 +44,10 @@ func songEmbed(guildID string, color int, title, description string, song *queue
 
 func textChannelOf(guildID string) (string, bool) {
 	q, err := queue.GetQueue(guildID, false)
-	if err != nil || q == nil || q.TextChannelID == "" {
+	if err != nil || q == nil || q.TextChannelID() == "" {
 		return "", false
 	}
-	return q.TextChannelID, true
+	return q.TextChannelID(), true
 }
 
 func sendNowPlaying(session *discordgo.Session, guildID string, song *queue.Song, q *queue.Queue) {
@@ -62,17 +62,17 @@ func deliverNowPlaying(sender embedSender, guildID string, song *queue.Song, q *
 		_, err := sender.ChannelMessageEditEmbed(loadingMsg.ChannelID, loadingMsg.ID, nowPlayingEmbed)
 		if err != nil {
 			logger.Warnf("Failed to update loading message: %v", err)
-			if q.ShowStartedTrack {
-				if _, sendErr := sender.ChannelMessageSendEmbed(q.TextChannelID, nowPlayingEmbed); sendErr != nil {
+			if q.Settings().ShowStartedTrack {
+				if _, sendErr := sender.ChannelMessageSendEmbed(q.TextChannelID(), nowPlayingEmbed); sendErr != nil {
 					logger.Warnf("Failed to send the now playing message: %v", sendErr)
 				}
 			}
 		}
 
 		DeleteLoadingMessage(guildID)
-	} else if q.ShowStartedTrack {
+	} else if q.Settings().ShowStartedTrack {
 		embed := songEmbed(guildID, messages.ColorSuccess, messages.T(guildID).Player.NowPlaying, "", song)
-		if _, err := sender.ChannelMessageSendEmbed(q.TextChannelID, embed); err != nil {
+		if _, err := sender.ChannelMessageSendEmbed(q.TextChannelID(), embed); err != nil {
 			logger.Warnf("Failed to send the now playing message: %v", err)
 		}
 	}

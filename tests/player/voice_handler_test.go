@@ -98,10 +98,10 @@ func TestPauseForEmptyChannelPauses(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to reload the queue: %v", err)
 	}
-	if !q.Paused {
+	if !q.IsPaused() {
 		t.Error("the stored queue is not marked as paused")
 	}
-	if q.Playing {
+	if q.IsPlaying() {
 		t.Error("the stored queue is still marked as playing")
 	}
 }

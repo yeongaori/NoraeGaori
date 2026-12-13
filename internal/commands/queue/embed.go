@@ -93,12 +93,12 @@ func turnQueuePage(s *discordgo.Session, ic *discordgo.InteractionCreate, argume
 		respondQueueNotice(s, ic, messages.CreateErrorEmbed(t.Titles.Error, fmt.Sprintf(t.Errors.CommandExecutionError, err)))
 		return
 	}
-	if q == nil || len(q.Songs) == 0 {
+	if q == nil || q.SongCount() == 0 {
 		respondQueueNotice(s, ic, emptyQueueEmbed(ic.GuildID))
 		return
 	}
 
-	embed, components := renderQueuePage(ic.GuildID, q.Songs, page)
+	embed, components := renderQueuePage(ic.GuildID, q.Songs(), page)
 	if err := discord.UpdatePanel(s, ic, embed, components); err != nil {
 		logger.Errorf("Failed to turn the queue page: %v", err)
 	}

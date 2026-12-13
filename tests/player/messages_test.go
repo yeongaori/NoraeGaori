@@ -74,8 +74,8 @@ func TestDeliverNowPlayingEditFails(t *testing.T) {
 	if len(sender.sends) != 1 {
 		t.Fatalf("want one fallback message, got %d", len(sender.sends))
 	}
-	if sender.sends[0].channelID != q.TextChannelID {
-		t.Errorf("fallback went to %s, want %s", sender.sends[0].channelID, q.TextChannelID)
+	if sender.sends[0].channelID != q.TextChannelID() {
+		t.Errorf("fallback went to %s, want %s", sender.sends[0].channelID, q.TextChannelID())
 	}
 	if player.GetLoadingMessage(guildID) != nil {
 		t.Error("unresolvable loading message should still be released")
@@ -125,8 +125,8 @@ func TestDeliverNowPlayingPosts(t *testing.T) {
 		t.Fatalf("want one now playing message, got %d", len(sender.sends))
 	}
 	sent := &sender.sends[0]
-	if sent.channelID != q.TextChannelID {
-		t.Errorf("posted to %s, want %s", sent.channelID, q.TextChannelID)
+	if sent.channelID != q.TextChannelID() {
+		t.Errorf("posted to %s, want %s", sent.channelID, q.TextChannelID())
 	}
 	if !strings.Contains(sent.embed.Description, song.Title()) {
 		t.Errorf("embed does not name the song: %s", sent.embed.Description)

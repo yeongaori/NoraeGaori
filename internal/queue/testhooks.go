@@ -12,6 +12,32 @@ var HookSettingsCache = &settingsCache
 var HookSettingsGeneration = settingsGeneration
 var HookStoreGuildSettings = storeGuildSettings
 
+type HookQueueFields struct {
+	GuildID          string
+	TextChannelID    string
+	VoiceChannelID   string
+	Songs            []*Song
+	Settings         Settings
+	Paused           bool
+	Playing          bool
+	Loading          bool
+	AutoMixOverrides Overrides
+}
+
+func HookCreateQueue(fields *HookQueueFields) *Queue {
+	return &Queue{
+		guildID:          fields.GuildID,
+		textChannelID:    fields.TextChannelID,
+		voiceChannelID:   fields.VoiceChannelID,
+		songs:            fields.Songs,
+		settings:         fields.Settings,
+		paused:           fields.Paused,
+		playing:          fields.Playing,
+		loading:          fields.Loading,
+		autoMixOverrides: fields.AutoMixOverrides,
+	}
+}
+
 func (s *Song) HookIsLive() *bool {
 	return &s.isLive
 }

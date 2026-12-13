@@ -29,13 +29,13 @@ func HandleSkipTo(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	}
 
 	q, err := queue.GetQueue(i.GuildID, false)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		_ = discord.UpdateResponseEmbed(s, i, emptyQueueEmbed(i.GuildID))
 		return nil
 	}
 
-	if position < 1 || position > len(q.Songs) {
-		discord.UpdateErrorEmbed(s, i, fmt.Sprintf(messages.T(i.GuildID).Queue.EnterValidRange, len(q.Songs)))
+	if position < 1 || position > q.SongCount() {
+		discord.UpdateErrorEmbed(s, i, fmt.Sprintf(messages.T(i.GuildID).Queue.EnterValidRange, q.SongCount()))
 		return nil
 	}
 
@@ -44,7 +44,7 @@ func HandleSkipTo(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		return nil
 	}
 
-	targetSong := q.Songs[position-1]
+	targetSong := q.SongAt(position - 1)
 
 	requiredVotes, err := vote.ResolveRequiredVotes(s, i, voiceChannelID)
 	if err != nil {
@@ -52,7 +52,7 @@ func HandleSkipTo(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	}
 
 	if requiredVotes == 1 || discord.IsAdminMember(s, i.GuildID, i.Member) {
-		return skipToImmediately(s, i, targetSong, vote.Target{Scope: vote.ScopeSongs, SongIDs: songIDsOf(q.Songs[:position-1])})
+		return skipToImmediately(s, i, targetSong, vote.Target{Scope: vote.ScopeSongs, SongIDs: songIDsOf(q.Songs()[:position-1])})
 	}
 	return startSkipToVote(s, i, q, targetSong, position, voiceChannelID, requiredVotes)
 }
@@ -77,8 +77,8 @@ func startSkipToVote(s *discordgo.Session, i *discordgo.InteractionCreate, q *qu
 		Emoji:               "⏭",
 		VoiceChannelID:      voiceChannelID,
 		RequiredVotes:       requiredVotes,
-		Target:              vote.Target{Scope: vote.ScopeSongs, SongIDs: songIDsOf(q.Songs[:position-1])},
-		IncludesPlayingSong: q.Playing || q.Loading,
+		Target:              vote.Target{Scope: vote.ScopeSongs, SongIDs: songIDsOf(q.Songs()[:position-1])},
+		IncludesPlayingSong: q.IsPlaying() || q.IsLoading(),
 		OnPassed:            applySkipToVote(i.GuildID, targetSong),
 	})
 }
@@ -99,7 +99,7 @@ func skipToTarget(s *discordgo.Session, guildID string, targetSong *queue.Song) 
 
 	skipped := 0
 	if q, err := queue.GetQueue(guildID, false); err == nil && q != nil {
-		for index, song := range q.Songs {
+		for index, song := range q.Songs() {
 			if song.ID() == targetSong.ID() {
 				skipped = index
 				break

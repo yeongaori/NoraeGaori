@@ -3,6 +3,7 @@ package queue
 import (
 	"database/sql"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -19,18 +20,23 @@ const (
 )
 
 type Queue struct {
-	GuildID           string
-	TextChannelID     string
-	VoiceChannelID    string
-	Songs             []*Song
+	guildID          string
+	textChannelID    string
+	voiceChannelID   string
+	songs            []*Song
+	settings         Settings
+	paused           bool
+	playing          bool
+	loading          bool
+	autoMixOverrides Overrides
+}
+
+type Settings struct {
 	Volume            float64
 	RepeatMode        int
 	SponsorBlock      bool
 	ShowStartedTrack  bool
 	Normalization     bool
-	Paused            bool
-	Playing           bool
-	Loading           bool
 	FadeIn            bool
 	FadeOut           bool
 	AutoMix           bool
@@ -41,7 +47,50 @@ type Queue struct {
 	Crossfade         bool
 	CrossfadeDuration float64
 	TrimSilence       bool
-	AutoMixOverrides  Overrides
+}
+
+func (q *Queue) GuildID() string {
+	return q.guildID
+}
+
+func (q *Queue) TextChannelID() string {
+	return q.textChannelID
+}
+
+func (q *Queue) VoiceChannelID() string {
+	return q.voiceChannelID
+}
+
+func (q *Queue) SongCount() int {
+	return len(q.songs)
+}
+
+func (q *Queue) SongAt(i int) *Song {
+	return q.songs[i]
+}
+
+func (q *Queue) Songs() []*Song {
+	return slices.Clone(q.songs)
+}
+
+func (q *Queue) Settings() Settings {
+	return q.settings
+}
+
+func (q *Queue) IsPaused() bool {
+	return q.paused
+}
+
+func (q *Queue) IsPlaying() bool {
+	return q.playing
+}
+
+func (q *Queue) IsLoading() bool {
+	return q.loading
+}
+
+func (q *Queue) AutoMixOverrides() Overrides {
+	return q.autoMixOverrides
 }
 
 type cacheEntry struct {
@@ -88,7 +137,7 @@ func GetQueue(guildID string, forceRefresh bool) (*Queue, error) {
 	}
 	cacheMux.Unlock()
 
-	logger.Debugf("Loaded queue for guild %s: %d songs", guildID, len(queue.Songs))
+	logger.Debugf("Loaded queue for guild %s: %d songs", guildID, len(queue.songs))
 	return queue, nil
 }
 
@@ -280,28 +329,30 @@ func loadQueueFromDB(guildID string) (*Queue, error) {
 	}
 
 	return &Queue{
-		GuildID:           guildID,
-		TextChannelID:     row.textChannelID,
-		VoiceChannelID:    row.voiceChannelID,
-		Songs:             songs,
-		Volume:            settings.volume,
-		RepeatMode:        settings.repeat,
-		SponsorBlock:      settings.sponsorBlock,
-		ShowStartedTrack:  settings.showStartedTrack,
-		Normalization:     settings.normalization,
-		Paused:            row.paused,
-		Playing:           row.playing,
-		Loading:           row.loading,
-		FadeIn:            settings.fadeIn,
-		FadeOut:           settings.fadeOut,
-		AutoMix:           settings.autoMix,
-		FadeOnStop:        settings.fadeOnStop,
-		FadeInDuration:    settings.fadeInDuration,
-		FadeOutDuration:   settings.fadeOutDuration,
-		AutoMixBeats:      settings.autoMixBeats,
-		Crossfade:         settings.crossfade,
-		CrossfadeDuration: settings.crossfadeDuration,
-		TrimSilence:       settings.trimSilence,
-		AutoMixOverrides:  settings.autoMixOverrides,
+		guildID:        guildID,
+		textChannelID:  row.textChannelID,
+		voiceChannelID: row.voiceChannelID,
+		songs:          songs,
+		settings: Settings{
+			Volume:            settings.volume,
+			RepeatMode:        settings.repeat,
+			SponsorBlock:      settings.sponsorBlock,
+			ShowStartedTrack:  settings.showStartedTrack,
+			Normalization:     settings.normalization,
+			FadeIn:            settings.fadeIn,
+			FadeOut:           settings.fadeOut,
+			AutoMix:           settings.autoMix,
+			FadeOnStop:        settings.fadeOnStop,
+			FadeInDuration:    settings.fadeInDuration,
+			FadeOutDuration:   settings.fadeOutDuration,
+			AutoMixBeats:      settings.autoMixBeats,
+			Crossfade:         settings.crossfade,
+			CrossfadeDuration: settings.crossfadeDuration,
+			TrimSilence:       settings.trimSilence,
+		},
+		paused:           row.paused,
+		playing:          row.playing,
+		loading:          row.loading,
+		autoMixOverrides: settings.autoMixOverrides,
 	}, nil
 }

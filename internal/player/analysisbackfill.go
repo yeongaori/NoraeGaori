@@ -169,7 +169,7 @@ func runBackfillPass(ctx context.Context, guildID string, bitrate int) (int, err
 		return 0, context.Canceled
 	}
 
-	items := planBackfillWork(guildID, q.Songs, isActive(guildID))
+	items := planBackfillWork(guildID, q.Songs(), isActive(guildID))
 	markAnalysisPending(guildID, backfillSongIDs(items)...)
 	finished := 0
 	defer func() {
@@ -263,7 +263,7 @@ func analyzeBackfillItem(ctx context.Context, guildID string, item *backfillItem
 
 		sponsorBlock := false
 		if q, err := queue.GetQueue(guildID, false); err == nil && q != nil {
-			sponsorBlock = q.SponsorBlock
+			sponsorBlock = q.Settings().SponsorBlock
 		}
 
 		songCtx, cancel := context.WithTimeout(ctx, analysisBackfillTimeout)

@@ -129,7 +129,7 @@ func hasPausedSongs(guildID string) bool {
 	}
 
 	q, err := queue.GetQueue(guildID, false)
-	return err == nil && q != nil && len(q.Songs) > 0
+	return err == nil && q != nil && q.SongCount() > 0
 }
 
 func autoPausedChannel(guildID string) string {
@@ -231,7 +231,7 @@ func sendAutoPauseNotice(session *discordgo.Session, guildID, voiceChannelID str
 
 	embed := autoPauseEmbed(guildID, channel.Name, shouldAutoResume(guildID))
 
-	if _, err := session.ChannelMessageSendEmbed(q.TextChannelID, embed); err != nil {
+	if _, err := session.ChannelMessageSendEmbed(q.TextChannelID(), embed); err != nil {
 		logger.Errorf("Failed to send auto-pause notification: %v", err)
 	}
 }

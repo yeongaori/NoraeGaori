@@ -71,7 +71,7 @@ func seedBackfillQueue(t *testing.T, guildID string, durations ...string) []*que
 			RequestedByTag: "User#1234",
 		}))
 	}
-	return queuetest.SeedWithVoice(t, guildID, "voice", songs...).Songs
+	return queuetest.SeedWithVoice(t, guildID, "voice", songs...).Songs()
 }
 
 func registerIdlePlayer(t *testing.T, guildID string) *player.GuildPlayer {
@@ -306,10 +306,10 @@ func TestPreCacheNextAnalyzesEnding(t *testing.T) {
 			}
 			if c.next.SeekTime() > 0 {
 				seeded, err := queue.GetQueue(guildID, true)
-				if err != nil || len(seeded.Songs) != 2 {
+				if err != nil || seeded.SongCount() != 2 {
 					t.Fatalf("reloading the queue: %v", err)
 				}
-				if err := queue.UpdateSongSeekTime(guildID, seeded.Songs[1].ID(), c.next.SeekTime()); err != nil {
+				if err := queue.UpdateSongSeekTime(guildID, seeded.SongAt(1).ID(), c.next.SeekTime()); err != nil {
 					t.Fatalf("setting the seek time: %v", err)
 				}
 			}

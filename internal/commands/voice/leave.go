@@ -44,5 +44,5 @@ func leaveVoice(s *discordgo.Session, i *discordgo.InteractionCreate) {
 
 func hasQueuedSongs(guildID string) bool {
 	q, err := queue.GetQueue(guildID, false)
-	return err == nil && q != nil && len(q.Songs) > 0
+	return err == nil && q != nil && q.SongCount() > 0
 }

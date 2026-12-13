@@ -50,8 +50,8 @@ func TestAddSong(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Failed to get queue: %v", err)
 		}
-		if len(q.Songs) != 3 {
-			t.Errorf("Expected 3 songs, got %d", len(q.Songs))
+		if q.SongCount() != 3 {
+			t.Errorf("Expected 3 songs, got %d", q.SongCount())
 		}
 	})
 }
@@ -144,8 +144,8 @@ func queueTitles(t *testing.T, guildID string) []string {
 	if err != nil {
 		t.Fatalf("GetQueue: %v", err)
 	}
-	titles := make([]string, 0, len(q.Songs))
-	for _, song := range q.Songs {
+	titles := make([]string, 0, q.SongCount())
+	for _, song := range q.Songs() {
 		titles = append(titles, song.Title())
 	}
 	return titles
@@ -158,11 +158,22 @@ func queueSongIDs(t *testing.T, guildID string) []int {
 	if err != nil {
 		t.Fatalf("GetQueue: %v", err)
 	}
-	ids := make([]int, 0, len(q.Songs))
-	for _, song := range q.Songs {
+	ids := make([]int, 0, q.SongCount())
+	for _, song := range q.Songs() {
 		ids = append(ids, song.ID())
 	}
 	return ids
+}
+
+func TestSongsCopies(t *testing.T) {
+	q := queuetest.Seed(t, "guild1", queuetest.SongsBy("user1", 2)...)
+	want := []int{q.SongAt(0).ID(), q.SongAt(1).ID()}
+
+	slices.Reverse(q.Songs())
+
+	if got := []int{q.SongAt(0).ID(), q.SongAt(1).ID()}; !slices.Equal(got, want) {
+		t.Errorf("song IDs = %v after the returned slice changed, want %v", got, want)
+	}
 }
 
 func TestSwapSongsByIDs(t *testing.T) {
@@ -190,8 +201,8 @@ func TestSwapSongsByIDs(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			guildID := "guild1"
 			seeded := queuetest.Seed(t, guildID, queuetest.SongsBy("user1", len(titles))...)
-			ids := make([]int, len(seeded.Songs)+1)
-			for i, song := range seeded.Songs {
+			ids := make([]int, seeded.SongCount()+1)
+			for i, song := range seeded.Songs() {
 				ids[i] = song.ID()
 			}
 			if testCase.isPlaying {
@@ -276,8 +287,8 @@ func TestSetVolume(t *testing.T) {
 
 			if !tc.expectErr {
 				q, _ := queue.GetQueue(guildID, false)
-				if q.Volume != tc.volume {
-					t.Errorf("Expected volume %.0f, got %.0f", tc.volume, q.Volume)
+				if q.Settings().Volume != tc.volume {
+					t.Errorf("Expected volume %.0f, got %.0f", tc.volume, q.Settings().Volume)
 				}
 			}
 		})
@@ -293,24 +304,24 @@ func TestSetRepeatMode(t *testing.T) {
 		t.Errorf("Failed to set RepeatAll: %v", err)
 	}
 	q, _ := queue.GetQueue(guildID, false)
-	if q.RepeatMode != queue.RepeatAll {
-		t.Errorf("Expected queue.RepeatAll (%d), got %d", queue.RepeatAll, q.RepeatMode)
+	if q.Settings().RepeatMode != queue.RepeatAll {
+		t.Errorf("Expected queue.RepeatAll (%d), got %d", queue.RepeatAll, q.Settings().RepeatMode)
 	}
 
 	if err := queue.SetRepeatMode(guildID, queue.RepeatSingle); err != nil {
 		t.Errorf("Failed to set RepeatSingle: %v", err)
 	}
 	q, _ = queue.GetQueue(guildID, false)
-	if q.RepeatMode != queue.RepeatSingle {
-		t.Errorf("Expected queue.RepeatSingle (%d), got %d", queue.RepeatSingle, q.RepeatMode)
+	if q.Settings().RepeatMode != queue.RepeatSingle {
+		t.Errorf("Expected queue.RepeatSingle (%d), got %d", queue.RepeatSingle, q.Settings().RepeatMode)
 	}
 
 	if err := queue.SetRepeatMode(guildID, queue.RepeatOff); err != nil {
 		t.Errorf("Failed to set RepeatOff: %v", err)
 	}
 	q, _ = queue.GetQueue(guildID, false)
-	if q.RepeatMode != queue.RepeatOff {
-		t.Errorf("Expected queue.RepeatOff (%d), got %d", queue.RepeatOff, q.RepeatMode)
+	if q.Settings().RepeatMode != queue.RepeatOff {
+		t.Errorf("Expected queue.RepeatOff (%d), got %d", queue.RepeatOff, q.Settings().RepeatMode)
 	}
 }
 
@@ -341,15 +352,15 @@ func checkToggle(t *testing.T, name string, set func(guildID string, enabled boo
 }
 
 func TestSetSponsorBlock(t *testing.T) {
-	checkToggle(t, "SponsorBlock", queue.SetSponsorBlock, func(q *queue.Queue) bool { return q.SponsorBlock })
+	checkToggle(t, "SponsorBlock", queue.SetSponsorBlock, func(q *queue.Queue) bool { return q.Settings().SponsorBlock })
 }
 
 func TestSetShowStartedTrack(t *testing.T) {
-	checkToggle(t, "ShowStartedTrack", queue.SetShowStartedTrack, func(q *queue.Queue) bool { return q.ShowStartedTrack })
+	checkToggle(t, "ShowStartedTrack", queue.SetShowStartedTrack, func(q *queue.Queue) bool { return q.Settings().ShowStartedTrack })
 }
 
 func TestSetNormalization(t *testing.T) {
-	checkToggle(t, "Normalization", queue.SetNormalization, func(q *queue.Queue) bool { return q.Normalization })
+	checkToggle(t, "Normalization", queue.SetNormalization, func(q *queue.Queue) bool { return q.Settings().Normalization })
 }
 
 func TestCacheInvalidation(t *testing.T) {
@@ -372,7 +383,7 @@ func TestCacheInvalidation(t *testing.T) {
 
 	q2, _ := queue.GetQueue(guildID, false)
 
-	if len(q1.Songs) != len(q2.Songs) {
+	if q1.SongCount() != q2.SongCount() {
 		t.Error("Cache invalidation affected queue content")
 	}
 }
@@ -402,8 +413,8 @@ func TestConcurrentAccess(t *testing.T) {
 	}
 
 	q, _ := queue.GetQueue(guildID, false)
-	if len(q.Songs) != 10 {
-		t.Errorf("Expected 10 songs after concurrent adds, got %d", len(q.Songs))
+	if q.SongCount() != 10 {
+		t.Errorf("Expected 10 songs after concurrent adds, got %d", q.SongCount())
 	}
 }
 
@@ -418,8 +429,8 @@ func TestUpdateVoiceChannel(t *testing.T) {
 	}
 
 	q, _ := queue.GetQueue(guildID, false)
-	if q.VoiceChannelID != channelID {
-		t.Errorf("Expected voice channel %s, got %s", channelID, q.VoiceChannelID)
+	if q.VoiceChannelID() != channelID {
+		t.Errorf("Expected voice channel %s, got %s", channelID, q.VoiceChannelID())
 	}
 }
 
@@ -454,7 +465,7 @@ func TestRepeatFirstSong(t *testing.T) {
 			if err != nil || repeated == nil {
 				t.Fatalf("Unexpected error: %v", err)
 			}
-			for position, song := range repeated.Songs {
+			for position, song := range repeated.Songs() {
 				if song.Position() != position {
 					t.Errorf("position corruption at %d: %d", position, song.Position())
 				}

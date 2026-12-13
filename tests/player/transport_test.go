@@ -39,7 +39,7 @@ func TestSkipSpamConcurrent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get queue: %v", err)
 	}
-	if q == nil || len(q.Songs) != 0 {
+	if q == nil || q.SongCount() != 0 {
 		t.Errorf("expected empty queue after 5 skips on 2 songs, got %v", q)
 	}
 }
@@ -64,7 +64,7 @@ func TestDoubleSkipSafe(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get queue: %v", err)
 	}
-	if q == nil || len(q.Songs) != 0 {
+	if q == nil || q.SongCount() != 0 {
 		t.Errorf("expected empty queue after two skips, got %v", q)
 	}
 }
@@ -86,7 +86,7 @@ func TestSkipFadeOutGuard(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get queue: %v", err)
 	}
-	if q == nil || len(q.Songs) != 2 {
+	if q == nil || q.SongCount() != 2 {
 		t.Errorf("fade-out guard: queue should be untouched (2), got %v", q)
 	}
 }
@@ -102,10 +102,10 @@ func TestSeekKeepsCachedQueue(t *testing.T) {
 	guildPlayer.HookMu().Unlock()
 
 	q, err := queue.GetQueue(guildID, false)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		t.Fatalf("queue not ready: %v", err)
 	}
-	song := q.Songs[0]
+	song := q.SongAt(0)
 	want := song.SeekTime()
 
 	if err := player.Seek(guildID, 5000); err != nil {
@@ -135,10 +135,10 @@ func TestPlayAudioStopsOnSignal(t *testing.T) {
 	defer func() { *player.HookNewAudioStream = orig }()
 
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || len(q.Songs) == 0 {
+	if err != nil || q == nil || q.SongCount() == 0 {
 		t.Fatalf("queue not ready: %v", err)
 	}
-	song := q.Songs[0]
+	song := q.SongAt(0)
 
 	firstFrame := make(chan struct{}, 1)
 	done := make(chan error, 1)

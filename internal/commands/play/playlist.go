@@ -370,7 +370,7 @@ func addPlaylistSongs(s *discordgo.Session, i *discordgo.InteractionCreate, play
 	logger.Debugf("Starting playlist processing for %d songs", len(playlistInfo.Videos))
 
 	q, _ := queue.GetQueue(i.GuildID, false)
-	isQueueEmpty := q == nil || len(q.Songs) == 0
+	isQueueEmpty := q == nil || q.SongCount() == 0
 
 	if q == nil {
 		if err := queue.CreateQueue(i.GuildID, i.ChannelID, voiceChannelID); err != nil {
@@ -516,7 +516,7 @@ func processPlaylist(s *discordgo.Session, i *discordgo.InteractionCreate, songs
 	sendSkipNotice(s, i.GuildID, i.ChannelID, outcome.skippedSongs)
 
 	q, _ := queue.GetQueue(i.GuildID, true)
-	if q == nil || len(q.Songs) == 0 {
+	if q == nil || q.SongCount() == 0 {
 		return
 	}
 	player.ResumeOrStart(s, i.GuildID)

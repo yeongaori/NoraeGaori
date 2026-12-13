@@ -19,14 +19,14 @@ import (
 func TestSongIDsAndOwnership(t *testing.T) {
 	q := queuetest.QueueOf("a", "b", "a")
 
-	if ids := queuecommand.HookSongIDsOf(q.Songs); len(ids) != 3 || ids[0] != 1 || ids[2] != 3 {
+	if ids := queuecommand.HookSongIDsOf(q.Songs()); len(ids) != 3 || ids[0] != 1 || ids[2] != 3 {
 		t.Errorf("songIDsOf = %v, want 1, 2, 3", ids)
 	}
 
-	if !queuecommand.HookOwnedBy(q.Songs[:1], "a") {
+	if !queuecommand.HookOwnedBy(q.Songs()[:1], "a") {
 		t.Error("a caller's own song was not recognised")
 	}
-	if queuecommand.HookOwnedBy(q.Songs, "a") {
+	if queuecommand.HookOwnedBy(q.Songs(), "a") {
 		t.Error("a range containing another user's song was treated as owned")
 	}
 	if !queuecommand.HookOwnedBy(nil, "a") {
@@ -35,8 +35,8 @@ func TestSongIDsAndOwnership(t *testing.T) {
 }
 
 func TestRemovableFromDrops(t *testing.T) {
-	q := queuetest.QueueOf("a", "b", "c")
-	q.Playing = true
+	queued := queuetest.QueueOf("a", "b", "c").Songs()
+	q := queue.HookCreateQueue(&queue.HookQueueFields{Songs: queued, Playing: true})
 
 	songs := queuecommand.HookRemovableFrom(q, []int{1, 2, 99})
 	if len(songs) != 2 || songs[0].ID() != 1 || songs[1].ID() != 2 {
@@ -47,7 +47,7 @@ func TestRemovableFromDrops(t *testing.T) {
 		t.Errorf("removable = %v, want nothing when every target is gone", songs)
 	}
 
-	q.Playing, q.Loading = false, true
+	q = queue.HookCreateQueue(&queue.HookQueueFields{Songs: queued, Loading: true})
 	if songs := queuecommand.HookRemovableFrom(q, []int{1, 2}); len(songs) != 2 || songs[0].ID() != 1 || songs[1].ID() != 2 {
 		t.Errorf("removable = %v, want songs 1 and 2 while song 1 is loading", songs)
 	}
@@ -66,7 +66,7 @@ func seededRemoveVote(t *testing.T) (int, func() []int) {
 	t.Helper()
 
 	fixture := commandtest.NewFixture(t, nil, queuetest.SongsBy(commandtest.OtherID, 2)...)
-	target := fixture.Queue.Songs[1].ID()
+	target := fixture.Queue.SongAt(1).ID()
 	return target, func() []int {
 		var results []int
 		result := func(removed int) *discordgo.MessageEmbed {
@@ -105,7 +105,7 @@ func TestRemoveCancelsOverlappingVote(t *testing.T) {
 		testCase := &cases[i]
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := commandtest.NewFixture(t, nil, queuetest.Songs(commandtest.OtherID, commandtest.CallerID, commandtest.OtherID)...)
-			target := vote.Target{Scope: vote.ScopeSongs, SongIDs: []int{fixture.Queue.Songs[testCase.voteSong].ID()}}
+			target := vote.Target{Scope: vote.ScopeSongs, SongIDs: []int{fixture.Queue.SongAt(testCase.voteSong).ID()}}
 			openVote := commandtest.OpenVote(t, vote.KindRemove, target)
 
 			if err := queuecommand.HandleRemove(fixture.Session, discordtest.SlashInteraction(commandtest.GuildID, "remove", discordtest.Member(commandtest.GuildID, commandtest.CallerID), removeOption("2")...)); err != nil {

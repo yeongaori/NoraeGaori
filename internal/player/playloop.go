@@ -187,7 +187,7 @@ func advanceAfterSong(guildID string, song *queue.Song) error {
 
 	repeatMode := queue.RepeatOff
 	if finalQueue != nil {
-		repeatMode = finalQueue.RepeatMode
+		repeatMode = finalQueue.Settings().RepeatMode
 	}
 
 	if repeatMode == queue.RepeatOff || song.IsLive() {
@@ -228,7 +228,7 @@ func reloadVolumeAndFade(player *GuildPlayer, guildID string, fade *fadeSettings
 	}
 
 	player.mu.Lock()
-	player.Volume = q.Volume / 100.0
+	player.Volume = q.Settings().Volume / 100.0
 	player.mu.Unlock()
 	*fade = readFadeSettings(q)
 }
@@ -265,9 +265,9 @@ func playSingleSong(session *discordgo.Session, guildID string) playResult {
 
 	logger.Debugf("Starting playback: %s", p.song.Title())
 
-	p.bitrate = lookupVoiceChannelBitrate(session, p.queue.VoiceChannelID)
+	p.bitrate = lookupVoiceChannelBitrate(session, p.queue.VoiceChannelID())
 
-	streamURL, hasPending, streamErr := resolveSongStreamURL(p.player, p.song, guildID, p.queue.SponsorBlock, p.bitrate)
+	streamURL, hasPending, streamErr := resolveSongStreamURL(p.player, p.song, guildID, p.queue.Settings().SponsorBlock, p.bitrate)
 	if streamErr != nil {
 		return p.handleStreamURLError(streamErr)
 	}
@@ -305,7 +305,7 @@ func (p *songPlayback) loadCurrentSong() (playResult, bool) {
 		return playStop, false
 	}
 
-	if q == nil || len(q.Songs) == 0 {
+	if q == nil || q.SongCount() == 0 {
 		logger.Debugf("Queue is empty for guild: %s", p.guildID)
 		if err := endPlayback(p.session, p.guildID, "empty"); err != nil {
 			logger.Errorf("Failed to cleanup: %v", err)
@@ -315,7 +315,7 @@ func (p *songPlayback) loadCurrentSong() (playResult, bool) {
 
 	p.queue = q
 	p.player = GetPlayer(p.guildID)
-	p.song = q.Songs[0]
+	p.song = q.SongAt(0)
 	return playContinue, true
 }
 
@@ -326,16 +326,16 @@ func (p *songPlayback) claimPlayer() bool {
 		player.mu.Unlock()
 		return false
 	}
-	player.Volume = float64(p.queue.Volume) / 100.0
+	player.Volume = float64(p.queue.Settings().Volume) / 100.0
 
 	player.StopChan = make(chan struct{})
 	player.mu.Unlock()
-	logger.Debugf("Set initial volume to %.0f%% (%.2f) for guild: %s", p.queue.Volume, player.Volume, p.guildID)
+	logger.Debugf("Set initial volume to %.0f%% (%.2f) for guild: %s", p.queue.Settings().Volume, player.Volume, p.guildID)
 	return true
 }
 
 func (p *songPlayback) joinVoiceForSong() bool {
-	if err := prepareVoice(p.session, p.player, p.guildID, p.queue.VoiceChannelID); err != nil {
+	if err := prepareVoice(p.session, p.player, p.guildID, p.queue.VoiceChannelID()); err != nil {
 		if errors.Is(err, errSessionHalted) {
 			return false
 		}
@@ -384,13 +384,13 @@ func (p *songPlayback) isStillCurrentSong() (bool, playResult) {
 	}
 
 	qRecheck, err := queue.GetQueue(p.guildID, false)
-	if err != nil || qRecheck == nil || len(qRecheck.Songs) == 0 {
+	if err != nil || qRecheck == nil || qRecheck.SongCount() == 0 {
 		logger.Debugf("Queue empty after loading, song was likely skipped: %s", p.song.Title())
 		return false, playStop
 	}
 
-	if qRecheck.Songs[0].ID() != p.song.ID() {
-		logger.Debugf("Song changed while loading (was: %s, now: %s), restarting", p.song.Title(), qRecheck.Songs[0].Title())
+	if qRecheck.SongAt(0).ID() != p.song.ID() {
+		logger.Debugf("Song changed while loading (was: %s, now: %s), restarting", p.song.Title(), qRecheck.SongAt(0).Title())
 		return false, playContinue
 	}
 	return true, playContinue
@@ -398,7 +398,7 @@ func (p *songPlayback) isStillCurrentSong() (bool, playResult) {
 
 func (p *songPlayback) playUntilDone(firstFrameCh chan struct{}) (playResult, bool) {
 	p.seekTime = p.song.SeekTime()
-	p.normalization = p.queue.Normalization
+	p.normalization = p.queue.Settings().Normalization
 	p.fade = readFadeSettings(p.queue)
 	session, guildID := p.session, p.guildID
 	announceNext := func(next *queue.Song) {
@@ -412,7 +412,7 @@ func (p *songPlayback) playUntilDone(firstFrameCh chan struct{}) (playResult, bo
 		announceNowPlaying(session, guildID, next, nq)
 	}
 	for {
-		logger.Debugf("Calling playAudio for: %s (seekTime: %d, volume: %g, normalization: %v)", p.song.Title(), p.seekTime, p.queue.Volume, p.normalization)
+		logger.Debugf("Calling playAudio for: %s (seekTime: %d, volume: %g, normalization: %v)", p.song.Title(), p.seekTime, p.queue.Settings().Volume, p.normalization)
 		err := playAudio(p.player, p.song, p.streamURL, p.seekTime, p.normalization, p.bitrate, firstFrameCh, &p.fade, announceNext)
 		if err == nil {
 			return playContinue, true
@@ -480,7 +480,7 @@ func (p *songPlayback) takeRestartRequest() (string, bool) {
 }
 
 func (p *songPlayback) restart(restartReason string) bool {
-	restartURL, restartErr := resolveRestartURL(p.guildID, p.song, p.queue.SponsorBlock, p.bitrate, p.streamURL)
+	restartURL, restartErr := resolveRestartURL(p.guildID, p.song, p.queue.Settings().SponsorBlock, p.bitrate, p.streamURL)
 	if restartErr != nil {
 		logger.Warnf("Failed to resolve stream URL for %s: %v", restartReason, restartErr)
 		return false
@@ -520,7 +520,7 @@ func (p *songPlayback) handleFailure(err error) playResult {
 	}
 
 	if !isVoiceError {
-		youtube.InvalidateStreamURL(p.song.URL(), p.queue.SponsorBlock, p.bitrate)
+		youtube.InvalidateStreamURL(p.song.URL(), p.queue.Settings().SponsorBlock, p.bitrate)
 	}
 
 	logger.Errorf("Playback error: %v", err)

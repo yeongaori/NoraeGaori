@@ -96,10 +96,10 @@ type panelState struct {
 
 func voiceChannelBitrate(s *discordgo.Session, guildID string) int {
 	q, err := queue.GetQueue(guildID, false)
-	if err != nil || q == nil || q.VoiceChannelID == "" {
+	if err != nil || q == nil || q.VoiceChannelID() == "" {
 		return 0
 	}
-	channel, err := s.Channel(q.VoiceChannelID)
+	channel, err := s.Channel(q.VoiceChannelID())
 	if err != nil || channel == nil {
 		return 0
 	}
@@ -205,13 +205,13 @@ func loadPanelState(guildID string) (*panelState, bool) {
 		return nil, false
 	}
 	return &panelState{
-		pairs:          transitionPairs(q.Songs),
-		guildOverrides: q.AutoMixOverrides,
-		autoSelect:     q.AutoMix,
-		crossfade:      q.Crossfade,
-		beats:          q.AutoMixBeats,
-		crossfadeSec:   q.CrossfadeDuration,
-		repeatSingle:   q.RepeatMode == queue.RepeatSingle,
+		pairs:          transitionPairs(q.Songs()),
+		guildOverrides: q.AutoMixOverrides(),
+		autoSelect:     q.Settings().AutoMix,
+		crossfade:      q.Settings().Crossfade,
+		beats:          q.Settings().AutoMixBeats,
+		crossfadeSec:   q.Settings().CrossfadeDuration,
+		repeatSingle:   q.Settings().RepeatMode == queue.RepeatSingle,
 		pending:        player.PendingAnalyses(guildID),
 	}, true
 }
