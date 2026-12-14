@@ -111,10 +111,7 @@ func TestDispatchPanicRecovery(t *testing.T) {
 		t.Fatal("processor died after panic - next command never ran")
 	}
 
-	p.HookMu().Lock()
-	running := *p.HookProcessorRunning()
-	p.HookMu().Unlock()
-	if !running {
+	if !p.HookProcessorRunning().Load() {
 		t.Error("processor should still be running after a recovered panic")
 	}
 }
@@ -180,10 +177,7 @@ func TestSkipSpam(t *testing.T) {
 		t.Errorf("expected empty queue after 5 skips on 2 songs, got %v", q)
 	}
 
-	p.HookMu().Lock()
-	running := *p.HookProcessorRunning()
-	p.HookMu().Unlock()
-	if !running {
+	if !p.HookProcessorRunning().Load() {
 		t.Error("processor should survive command spam")
 	}
 }
@@ -317,6 +311,63 @@ func TestResumeOrStartFirstSong(t *testing.T) {
 
 	if !player.HookMarkAnnounced(guildID, 7) {
 		t.Error("started song is still marked announced, so no now playing message would be sent")
+	}
+}
+
+func TestGetPlayerSkipsBusyGuild(t *testing.T) {
+	busy := player.GetPlayer("busyguild")
+	player.GetPlayer("freeguild")
+	t.Cleanup(func() {
+		player.DeletePlayer("busyguild")
+		player.DeletePlayer("freeguild")
+	})
+
+	busy.HookMu().Lock()
+	defer busy.HookMu().Unlock()
+	go player.GetPlayer("busyguild")
+	time.Sleep(50 * time.Millisecond)
+
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		player.GetPlayer("freeguild")
+	}()
+
+	select {
+	case <-finished:
+	case <-time.After(2 * time.Second):
+		t.Error("GetPlayer waited for another guild's player lock")
+	}
+}
+
+func TestGetPlayerRestartsProcessor(t *testing.T) {
+	guildID := "restartguild"
+	guildPlayer := player.GetPlayer(guildID)
+	t.Cleanup(func() { player.DeletePlayer(guildID) })
+
+	if !guildPlayer.HookProcessorRunning().Load() {
+		t.Fatal("a new player has no running processor")
+	}
+
+	stopTestProcessor(guildPlayer)
+	deadline := time.Now().Add(2 * time.Second)
+	for guildPlayer.HookProcessorRunning().Load() {
+		if time.Now().After(deadline) {
+			t.Fatal("the processor never stopped")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	for i := range 10 {
+		done := make(chan error, 1)
+		if err := player.HookSendCommandToPlayer(guildID, player.Command{Type: inertCommandType, GuildID: guildID, Done: done}); err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		select {
+		case <-done:
+		case <-time.After(2 * time.Second):
+			t.Fatalf("command %d never ran after the restart", i)
+		}
 	}
 }
 

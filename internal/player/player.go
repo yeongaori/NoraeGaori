@@ -76,7 +76,7 @@ type GuildPlayer struct {
 	QuitChan         chan struct{}
 	PlaybackStart    time.Time
 	mu               sync.Mutex
-	processorRunning bool
+	processorRunning atomic.Bool
 	dispatch         func(Command) error
 	PendingStream    *PendingStream
 	FadingOut        bool
@@ -232,36 +232,30 @@ func GetPlayer(guildID string) *GuildPlayer {
 
 func ensurePlayerLocked(guildID string) *GuildPlayer {
 	if player, exists := players[guildID]; exists {
-
-		player.mu.Lock()
-		running := player.processorRunning
-		if !running {
-
+		if player.processorRunning.CompareAndSwap(false, true) {
 			logger.Warnf("Processor not running for guild %s, restarting", guildID)
 
 			player.CommandChan = make(chan Command, commandBufferSize)
 			player.QuitChan = make(chan struct{})
 
-			player.processorRunning = true
 			go player.processCommands()
 		}
-		player.mu.Unlock()
 
 		return player
 	}
 
 	player := &GuildPlayer{
-		GuildID:          guildID,
-		Playing:          false,
-		Paused:           false,
-		Loading:          false,
-		Volume:           1.0,
-		stopChan:         make(chan struct{}),
-		PlaybackDone:     make(chan struct{}, 1),
-		CommandChan:      make(chan Command, commandBufferSize),
-		QuitChan:         make(chan struct{}),
-		processorRunning: true,
+		GuildID:      guildID,
+		Playing:      false,
+		Paused:       false,
+		Loading:      false,
+		Volume:       1.0,
+		stopChan:     make(chan struct{}),
+		PlaybackDone: make(chan struct{}, 1),
+		CommandChan:  make(chan Command, commandBufferSize),
+		QuitChan:     make(chan struct{}),
 	}
+	player.processorRunning.Store(true)
 	players[guildID] = player
 
 	go player.processCommands()

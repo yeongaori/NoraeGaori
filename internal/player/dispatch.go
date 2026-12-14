@@ -16,9 +16,7 @@ func (player *GuildPlayer) processCommands() {
 			logger.Errorf("Panic recovered for guild %s: %v\n%s", player.GuildID, r, debug.Stack())
 		}
 
-		player.mu.Lock()
-		player.processorRunning = false
-		player.mu.Unlock()
+		player.processorRunning.Store(false)
 		logger.Debugf("Stopped for guild: %s", player.GuildID)
 	}()
 

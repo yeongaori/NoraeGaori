@@ -169,16 +169,17 @@ var HookVoiceRejoinDelay = &voiceRejoinDelay
 var HookWaitBeforeRetry = waitBeforeRetry
 
 func HookCreateGuildPlayer(fields *HookGuildPlayerFields) *GuildPlayer {
-	return &GuildPlayer{
-		GuildID:          fields.GuildID,
-		Volume:           fields.Volume,
-		stopChan:         fields.StopChan,
-		PlaybackDone:     fields.PlaybackDone,
-		CommandChan:      fields.CommandChan,
-		QuitChan:         fields.QuitChan,
-		processorRunning: fields.ProcessorRunning,
-		dispatch:         fields.Dispatch,
+	player := &GuildPlayer{
+		GuildID:      fields.GuildID,
+		Volume:       fields.Volume,
+		stopChan:     fields.StopChan,
+		PlaybackDone: fields.PlaybackDone,
+		CommandChan:  fields.CommandChan,
+		QuitChan:     fields.QuitChan,
+		dispatch:     fields.Dispatch,
 	}
+	player.processorRunning.Store(fields.ProcessorRunning)
+	return player
 }
 
 func HookCreateFadeSettings(fields *HookFadeSettingsFields) *fadeSettings {
@@ -211,7 +212,7 @@ func (player *GuildPlayer) HookMu() *sync.Mutex {
 	return &player.mu
 }
 
-func (player *GuildPlayer) HookProcessorRunning() *bool {
+func (player *GuildPlayer) HookProcessorRunning() *atomic.Bool {
 	return &player.processorRunning
 }
 
