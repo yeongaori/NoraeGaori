@@ -23,7 +23,7 @@ func createVoicePlayer(t *testing.T, guildID string) (*player.GuildPlayer, *mock
 	guildPlayer.Paused = false
 	guildPlayer.VoiceConn = conn
 	guildPlayer.VoiceChannelID = "voice"
-	guildPlayer.StopChan = make(chan struct{})
+	*guildPlayer.HookStopChan() = make(chan struct{})
 	guildPlayer.PlaybackStart = time.Now().Add(-2 * time.Second)
 	guildPlayer.HookMu().Unlock()
 
@@ -43,7 +43,7 @@ func TestPauseForEmptyChannelWaits(t *testing.T) {
 	}()
 
 	select {
-	case <-guildPlayer.StopChan:
+	case <-*guildPlayer.HookStopChan():
 	case <-time.After(2 * time.Second):
 		t.Fatal("auto-pause did not signal the stop channel")
 	}
@@ -78,7 +78,7 @@ func TestPauseForEmptyChannelPauses(t *testing.T) {
 	session := discordtest.Session(t, "bot")
 
 	go func() {
-		<-guildPlayer.StopChan
+		<-*guildPlayer.HookStopChan()
 		guildPlayer.HookEndSession(sessionDone)
 	}()
 	player.HookPauseForEmptyChannel(session, guildID, "voice")

@@ -77,6 +77,7 @@ var HookRunBackfillPass = runBackfillPass
 var HookOffsetEndState = offsetEndState
 var HookAnnounceAutoPause = &announceAutoPause
 var HookAnnounceNowPlaying = &announceNowPlaying
+var HookAnnounceOnFirstFrame = announceOnFirstFrame
 var HookAnnouncePlaybackCrash = &announcePlaybackCrash
 var HookAnnouncePlaybackEnd = &announcePlaybackEnd
 var HookAnnounceRateLimit = &announceRateLimit
@@ -171,7 +172,7 @@ func HookCreateGuildPlayer(fields *HookGuildPlayerFields) *GuildPlayer {
 	return &GuildPlayer{
 		GuildID:          fields.GuildID,
 		Volume:           fields.Volume,
-		StopChan:         fields.StopChan,
+		stopChan:         fields.StopChan,
 		PlaybackDone:     fields.PlaybackDone,
 		CommandChan:      fields.CommandChan,
 		QuitChan:         fields.QuitChan,
@@ -212,6 +213,10 @@ func (player *GuildPlayer) HookMu() *sync.Mutex {
 
 func (player *GuildPlayer) HookProcessorRunning() *bool {
 	return &player.processorRunning
+}
+
+func (player *GuildPlayer) HookStopChan() *chan struct{} {
+	return &player.stopChan
 }
 
 func (player *GuildPlayer) HookTransitionArmed() *atomic.Bool {

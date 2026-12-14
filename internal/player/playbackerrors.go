@@ -156,7 +156,7 @@ func waitBeforeRetry(player *GuildPlayer, err error, delay time.Duration) bool {
 	defer timer.Stop()
 
 	select {
-	case <-player.StopChan:
+	case <-player.currentStopChan():
 		return false
 	case <-timer.C:
 		return true
@@ -165,7 +165,7 @@ func waitBeforeRetry(player *GuildPlayer, err error, delay time.Duration) bool {
 
 func hasStaleStop(player *GuildPlayer, song *queue.Song) bool {
 	select {
-	case <-player.StopChan:
+	case <-player.currentStopChan():
 		logger.Debugf("Drained stale stop signal before retry for: %s", song.Title())
 		return true
 	default:

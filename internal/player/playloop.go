@@ -153,9 +153,7 @@ func resolveSongStreamURL(player *GuildPlayer, song *queue.Song, guildID string,
 
 func announceOnFirstFrame(session *discordgo.Session, player *GuildPlayer, song *queue.Song, q *queue.Queue, guildID string, hasPending bool, firstFrameCh <-chan struct{}, abortCh <-chan struct{}) {
 	for {
-		player.mu.Lock()
-		stopCh := player.StopChan
-		player.mu.Unlock()
+		stopCh := player.currentStopChan()
 
 		select {
 		case <-firstFrameCh:
@@ -167,7 +165,7 @@ func announceOnFirstFrame(session *discordgo.Session, player *GuildPlayer, song 
 			return
 		case <-stopCh:
 			player.mu.Lock()
-			restarting := player.Seeking || player.TogglingNorm || player.StopChan != stopCh
+			restarting := player.Seeking || player.TogglingNorm || player.stopChan != stopCh
 			player.mu.Unlock()
 			if restarting {
 				time.Sleep(20 * time.Millisecond)
@@ -328,7 +326,7 @@ func (p *songPlayback) claimPlayer() bool {
 	}
 	player.Volume = float64(p.queue.Settings().Volume) / 100.0
 
-	player.StopChan = make(chan struct{})
+	player.resetStopLocked()
 	player.mu.Unlock()
 	logger.Debugf("Set initial volume to %.0f%% (%.2f) for guild: %s", p.queue.Settings().Volume, player.Volume, p.guildID)
 	return true
@@ -355,7 +353,7 @@ func (p *songPlayback) handleStreamURLError(streamErr error) playResult {
 	logger.Errorf("Failed to get stream URL: %v", streamErr)
 
 	select {
-	case <-p.player.StopChan:
+	case <-p.player.currentStopChan():
 		logger.Debugf("Stop signal received during stream URL fetch, stopping: %s", p.song.Title())
 		return playStop
 	default:
@@ -457,14 +455,14 @@ func (p *songPlayback) takeRestartRequest() (string, bool) {
 		player.TogglingNorm = false
 
 		p.seekTime = int(time.Since(player.PlaybackStart).Milliseconds())
-		player.StopChan = make(chan struct{})
+		player.resetStopLocked()
 	}
 	if seeking {
 		player.Seeking = false
 
 		p.seekTime = player.SeekTargetMs
 		player.FadeInNext = true
-		player.StopChan = make(chan struct{})
+		player.resetStopLocked()
 	}
 	player.mu.Unlock()
 

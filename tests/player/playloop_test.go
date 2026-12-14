@@ -80,7 +80,7 @@ func preparedPlayer(t *testing.T, guildID string, songs int) *player.GuildPlayer
 	guildPlayer := player.GetPlayer(guildID)
 	guildPlayer.HookMu().Lock()
 	guildPlayer.VoiceConn = newMockVoiceConn()
-	guildPlayer.StopChan = make(chan struct{})
+	*guildPlayer.HookStopChan() = make(chan struct{})
 	guildPlayer.PendingStream = nil
 	guildPlayer.HookMu().Unlock()
 
@@ -365,6 +365,133 @@ func TestAbortPlaybackIsIdempotent(t *testing.T) {
 	case <-abortCh:
 	case <-time.After(time.Second):
 		t.Fatal("the abort channel was never closed")
+	}
+}
+
+func TestPlaySingleSongRestarts(t *testing.T) {
+	cases := []struct {
+		name    string
+		guildID string
+		restart func(guildID string) error
+	}{
+		{"a seek", "singleseek", func(guildID string) error {
+			return player.Seek(guildID, 5000)
+		}},
+		{"a normalization toggle", "singletoggle", func(guildID string) error {
+			player.RestartToNormalize(guildID)
+			return nil
+		}},
+	}
+	for i := range cases {
+		tc := &cases[i]
+		t.Run(tc.name, func(t *testing.T) {
+			preparedPlayer(t, tc.guildID, 1)
+			stubStreamURL(t, "https://example.invalid/stream", nil)
+			stubJoinVoice(t, newMockVoiceConn(), nil)
+
+			opened := make(chan struct{}, 2)
+			streams := []player.HookAudioStream{fakeAudioStream(), boundedAudioStream(20)}
+			testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, func()) (player.HookAudioStream, error) {
+				stream := streams[0]
+				streams = streams[1:]
+				opened <- struct{}{}
+				return stream, nil
+			})
+
+			finished := make(chan struct{})
+			go func() {
+				defer close(finished)
+				if got := player.HookPlaySingleSong(nil, tc.guildID); got != player.HookPlayContinue {
+					t.Errorf("got %v, want playContinue", got)
+				}
+			}()
+
+			<-opened
+			if err := tc.restart(tc.guildID); err != nil {
+				t.Errorf("unexpected error: %v", err)
+			}
+
+			select {
+			case <-opened:
+			case <-time.After(5 * time.Second):
+				t.Fatalf("playback was never restarted after %s", tc.name)
+			}
+			<-finished
+		})
+	}
+}
+
+func TestPlaySingleSongClearsStop(t *testing.T) {
+	guildID := "singlestalestop"
+	guildPlayer := preparedPlayer(t, guildID, 1)
+	stubStreamURL(t, "https://example.invalid/stream", nil)
+	stubJoinVoice(t, newMockVoiceConn(), nil)
+	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, func()) (player.HookAudioStream, error) {
+		return boundedAudioStream(20), nil
+	})
+	close(*guildPlayer.HookStopChan())
+
+	if got := player.HookPlaySingleSong(nil, guildID); got != player.HookPlayContinue {
+		t.Errorf("got %v, want playContinue", got)
+	}
+}
+
+func TestPlaySingleSongStopDuringFetch(t *testing.T) {
+	guildID := "singlestopfetch"
+	guildPlayer := preparedPlayer(t, guildID, 1)
+	testutil.Swap(t, player.HookReportStreamFailure, func(string, error) {})
+	testutil.Swap(t, player.HookFetchStreamURL, func(context.Context, string, bool, int) (string, error) {
+		guildPlayer.HookMu().Lock()
+		defer guildPlayer.HookMu().Unlock()
+		close(*guildPlayer.HookStopChan())
+		return "", errors.New("private video")
+	})
+
+	player.HookPlaySingleSong(nil, guildID)
+
+	q, err := queue.GetQueue(guildID, true)
+	if err != nil {
+		t.Fatalf("failed to reload the queue: %v", err)
+	}
+	if q.SongCount() != 1 {
+		t.Errorf("got %d songs, want the song kept after the stop", q.SongCount())
+	}
+}
+
+func TestAnnounceSurvivesRestart(t *testing.T) {
+	guildID := "announcerestart"
+	guildPlayer := preparedPlayer(t, guildID, 1)
+	t.Cleanup(func() { player.HookClearAnnounced(guildID) })
+	q, err := queue.GetQueue(guildID, true)
+	if err != nil {
+		t.Fatalf("failed to reload the queue: %v", err)
+	}
+
+	announced := make(chan struct{})
+	testutil.Swap(t, player.HookAnnounceNowPlaying, func(*discordgo.Session, string, *queue.Song, *queue.Queue) {
+		close(announced)
+	})
+
+	firstFrameCh := make(chan struct{})
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		player.HookAnnounceOnFirstFrame(nil, guildPlayer, q.SongAt(0), q, guildID, false, firstFrameCh, make(chan struct{}))
+	}()
+
+	time.Sleep(50 * time.Millisecond)
+	guildPlayer.HookMu().Lock()
+	close(*guildPlayer.HookStopChan())
+	*guildPlayer.HookStopChan() = make(chan struct{})
+	guildPlayer.HookMu().Unlock()
+	time.Sleep(50 * time.Millisecond)
+	close(firstFrameCh)
+
+	<-finished
+	select {
+	case <-announced:
+	default:
+		t.Error("the song was never announced")
 	}
 }
 

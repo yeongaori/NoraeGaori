@@ -70,7 +70,7 @@ type GuildPlayer struct {
 	TogglingNorm     bool
 	Seeking          bool
 	Volume           float64
-	StopChan         chan struct{}
+	stopChan         chan struct{}
 	PlaybackDone     chan struct{}
 	CommandChan      chan Command
 	QuitChan         chan struct{}
@@ -256,7 +256,7 @@ func ensurePlayerLocked(guildID string) *GuildPlayer {
 		Paused:           false,
 		Loading:          false,
 		Volume:           1.0,
-		StopChan:         make(chan struct{}),
+		stopChan:         make(chan struct{}),
 		PlaybackDone:     make(chan struct{}, 1),
 		CommandChan:      make(chan Command, commandBufferSize),
 		QuitChan:         make(chan struct{}),

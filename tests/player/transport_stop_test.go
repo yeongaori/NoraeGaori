@@ -32,7 +32,7 @@ func startRunningSession(t *testing.T, guildID string, isPlaying, isLoading bool
 	session.guildPlay.HookMu().Lock()
 	session.guildPlay.Playing = isPlaying
 	session.guildPlay.Loading = isLoading
-	session.guildPlay.StopChan = session.stop
+	*session.guildPlay.HookStopChan() = session.stop
 	session.guildPlay.PlaybackDone = done
 	session.guildPlay.PendingStream = &player.PendingStream{Stream: session.pending}
 	session.guildPlay.HookMu().Unlock()

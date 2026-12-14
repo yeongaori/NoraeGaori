@@ -29,7 +29,7 @@ func createBaselinePlayer(t *testing.T, guildID string, stream func() player.Hoo
 
 	guildPlayer.HookMu().Lock()
 	guildPlayer.VoiceConn = mock
-	guildPlayer.StopChan = make(chan struct{})
+	*guildPlayer.HookStopChan() = make(chan struct{})
 	guildPlayer.PendingStream = nil
 	guildPlayer.HookMu().Unlock()
 

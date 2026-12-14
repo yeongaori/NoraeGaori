@@ -13,16 +13,26 @@ func registeredPlayer(guildID string) *GuildPlayer {
 	return players[guildID]
 }
 
+func (player *GuildPlayer) currentStopChan() chan struct{} {
+	player.mu.Lock()
+	defer player.mu.Unlock()
+	return player.stopChan
+}
+
+func (player *GuildPlayer) resetStopLocked() {
+	player.stopChan = make(chan struct{})
+}
+
 func (player *GuildPlayer) signalStopLocked() {
-	if player.StopChan == nil {
+	if player.stopChan == nil {
 		return
 	}
 
 	select {
-	case <-player.StopChan:
+	case <-player.stopChan:
 		logger.Debugf("Stop signal already pending for guild: %s", player.GuildID)
 	default:
-		close(player.StopChan)
+		close(player.stopChan)
 		logger.Debugf("Stop signal sent for guild: %s", player.GuildID)
 	}
 }

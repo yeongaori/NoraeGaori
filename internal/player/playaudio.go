@@ -201,7 +201,7 @@ func offsetEndState(es *ffmpeg.EndState, frameOffset int) *ffmpeg.EndState {
 func playAudio(player *GuildPlayer, song *queue.Song, streamURL string, seekTime int, normalization bool, bitrate int, firstFrameCh chan<- struct{}, fade *fadeSettings, announceNext func(*queue.Song)) error {
 	logger.Debugf("Entered function for guild: %s", player.GuildID)
 
-	stopCh := player.StopChan
+	stopCh := player.currentStopChan()
 
 	defer signalPlaybackDone(player)
 	defer clearFadeFlags(player)

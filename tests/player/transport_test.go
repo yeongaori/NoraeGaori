@@ -98,7 +98,7 @@ func TestSeekKeepsCachedQueue(t *testing.T) {
 	guildPlayer := player.GetPlayer(guildID)
 	guildPlayer.HookMu().Lock()
 	guildPlayer.Playing = true
-	guildPlayer.StopChan = make(chan struct{})
+	*guildPlayer.HookStopChan() = make(chan struct{})
 	guildPlayer.HookMu().Unlock()
 
 	q, err := queue.GetQueue(guildID, false)
@@ -125,7 +125,7 @@ func TestPlayAudioStopsOnSignal(t *testing.T) {
 	mock := newMockVoiceConn()
 	guildPlayer.HookMu().Lock()
 	guildPlayer.VoiceConn = mock
-	guildPlayer.StopChan = make(chan struct{})
+	*guildPlayer.HookStopChan() = make(chan struct{})
 	guildPlayer.HookMu().Unlock()
 
 	orig := *player.HookNewAudioStream
@@ -152,7 +152,7 @@ func TestPlayAudioStopsOnSignal(t *testing.T) {
 		t.Fatal("no audio frames produced by playAudio")
 	}
 
-	close(guildPlayer.StopChan)
+	close(*guildPlayer.HookStopChan())
 
 	select {
 	case err := <-done:

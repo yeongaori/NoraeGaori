@@ -158,12 +158,7 @@ func Seek(guildID string, positionMs int) error {
 	}
 	player.Seeking = true
 	player.SeekTargetMs = positionMs
-	select {
-	case <-player.StopChan:
-
-	default:
-		close(player.StopChan)
-	}
+	player.signalStopLocked()
 	player.mu.Unlock()
 
 	if _, err := queue.SaveSeekTime(guildID, song.ID(), positionMs); err != nil {
@@ -184,12 +179,7 @@ func RestartToNormalize(guildID string) {
 	}
 
 	player.TogglingNorm = true
-	select {
-	case <-player.StopChan:
-
-	default:
-		close(player.StopChan)
-	}
+	player.signalStopLocked()
 	logger.Debugf("Signaled FFmpeg restart for guild: %s", guildID)
 }
 

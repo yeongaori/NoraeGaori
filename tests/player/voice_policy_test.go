@@ -236,7 +236,7 @@ func TestPauseFollowsAutoLeave(t *testing.T) {
 
 func endSessionOnStop(guildPlayer *player.GuildPlayer, sessionDone chan struct{}) {
 	go func() {
-		<-guildPlayer.StopChan
+		<-*guildPlayer.HookStopChan()
 		guildPlayer.HookEndSession(sessionDone)
 	}()
 }

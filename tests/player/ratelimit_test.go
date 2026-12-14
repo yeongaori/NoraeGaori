@@ -80,8 +80,8 @@ func TestPlaySingleSongRealError(t *testing.T) {
 
 func TestWaitBeforeRetryStops(t *testing.T) {
 	useQuickRetries(t, time.Hour)
-	guildPlayer := &player.GuildPlayer{StopChan: make(chan struct{}, 1)}
-	guildPlayer.StopChan <- struct{}{}
+	guildPlayer := player.HookCreateGuildPlayer(&player.HookGuildPlayerFields{StopChan: make(chan struct{}, 1)})
+	*guildPlayer.HookStopChan() <- struct{}{}
 
 	finished := make(chan bool, 1)
 	go func() { finished <- player.HookWaitBeforeRetry(guildPlayer, errTooManyRequests, time.Millisecond) }()
@@ -99,7 +99,7 @@ func TestWaitBeforeRetryStops(t *testing.T) {
 func TestWaitBeforeRetryCooldown(t *testing.T) {
 	const cooldown = 300 * time.Millisecond
 	useQuickRetries(t, cooldown)
-	guildPlayer := &player.GuildPlayer{StopChan: make(chan struct{})}
+	guildPlayer := player.HookCreateGuildPlayer(&player.HookGuildPlayerFields{StopChan: make(chan struct{})})
 
 	started := time.Now()
 	if !player.HookWaitBeforeRetry(guildPlayer, errTooManyRequests, time.Millisecond) {
