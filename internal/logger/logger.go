@@ -7,11 +7,12 @@ import (
 	"log"
 	"os"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
 var (
-	debugMode bool
+	debugMode atomic.Bool
 
 	errorLogFile *os.File
 	errorLogMu   sync.Mutex
@@ -51,7 +52,7 @@ func isTerminal(file *os.File) bool {
 }
 
 func Initialize(debug bool) {
-	debugMode = debug
+	debugMode.Store(debug)
 
 	outMu.Lock()
 	console = os.Stdout
@@ -170,7 +171,7 @@ func Error(message string) {
 }
 
 func Debug(message string) {
-	if !debugMode {
+	if !debugMode.Load() {
 		return
 	}
 	emit(debugBadge, "", callerTag(1), message)
@@ -193,12 +194,8 @@ func Errorf(format string, args ...interface{}) {
 }
 
 func Debugf(format string, args ...interface{}) {
-	if !debugMode {
+	if !debugMode.Load() {
 		return
 	}
 	emit(debugBadge, "", callerTag(1), fmt.Sprintf(format, args...))
-}
-
-func IsDebug() bool {
-	return debugMode
 }

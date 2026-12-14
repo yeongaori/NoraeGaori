@@ -30,7 +30,7 @@ func TestMain(m *testing.M) {
 	*player.HookAnnounceAutoPause = func(*discordgo.Session, string, string) {}
 	*player.HookAnnouncePlaybackCrash = func(*discordgo.Session, string, *queue.Song) {}
 	*player.HookResumeAutoPaused = func(*discordgo.Session, string) {}
-	*logger.HookDebugMode = true
+	logger.HookDebugMode.Store(true)
 	*logger.HookConsole = io.Discard
 	*logger.HookOutput = io.Discard
 

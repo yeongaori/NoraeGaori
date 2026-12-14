@@ -28,8 +28,15 @@ func Capture(t *testing.T) func() string {
 }
 
 func RunWithDebug(m *testing.M) {
-	*logger.HookDebugMode = true
+	logger.HookDebugMode.Store(true)
 	os.Exit(m.Run())
+}
+
+func SwapDebugMode(t *testing.T, isDebug bool) {
+	t.Helper()
+
+	previous := logger.HookDebugMode.Swap(isDebug)
+	t.Cleanup(func() { logger.HookDebugMode.Store(previous) })
 }
 
 func CaptureConsole(t *testing.T) func() string {

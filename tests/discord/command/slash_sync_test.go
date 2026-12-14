@@ -9,8 +9,6 @@ import (
 
 	"github.com/bwmarrin/discordgo"
 	"noraegaori/internal/discord/command"
-	"noraegaori/internal/logger"
-	"noraegaori/tests/testutil"
 	"noraegaori/tests/testutil/discordtest"
 	"noraegaori/tests/testutil/logtest"
 )
@@ -124,7 +122,7 @@ func TestSyncSlashCommandsSkipsEmpty(t *testing.T) {
 				t.Fatalf("failed to encode the existing commands: %v", err)
 			}
 
-			testutil.Swap(t, logger.HookDebugMode, true)
+			logtest.SwapDebugMode(t, true)
 			read := logtest.CaptureConsole(t)
 			session, _ := syncSession(t, string(raw), http.StatusOK, http.StatusOK)
 

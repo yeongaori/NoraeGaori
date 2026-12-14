@@ -42,7 +42,7 @@ func (s *Scoped) Term(message string) {
 }
 
 func (s *Scoped) Debug(message string) {
-	if !debugMode {
+	if !debugMode.Load() {
 		return
 	}
 	emit(debugBadge, "", s.tag, message)
@@ -61,7 +61,7 @@ func (s *Scoped) Errorf(format string, args ...interface{}) {
 }
 
 func (s *Scoped) Debugf(format string, args ...interface{}) {
-	if !debugMode {
+	if !debugMode.Load() {
 		return
 	}
 	emit(debugBadge, "", s.tag, fmt.Sprintf(format, args...))

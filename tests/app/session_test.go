@@ -20,7 +20,6 @@ import (
 	"noraegaori/tests/testutil/logtest"
 
 	"noraegaori/internal/app"
-	"noraegaori/internal/logger"
 	"noraegaori/internal/player"
 	"noraegaori/internal/queue"
 	"noraegaori/tests/testutil/dbtest"
@@ -144,7 +143,7 @@ func TestOnDisconnectLogsOnce(t *testing.T) {
 func TestOnDisconnectLogLevel(t *testing.T) {
 	read := logtest.CaptureConsole(t)
 	useConnectionState(t, false)
-	testutil.Swap(t, logger.HookDebugMode, false)
+	logtest.SwapDebugMode(t, false)
 
 	app.HookOnDisconnect(nil, &discordgo.Disconnect{})
 

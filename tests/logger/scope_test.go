@@ -6,11 +6,13 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
 	"noraegaori/internal/logger"
 	"noraegaori/tests/testutil"
+	"noraegaori/tests/testutil/logtest"
 )
 
 func captureOutput(t *testing.T) *bytes.Buffer {
@@ -157,14 +159,15 @@ func TestCallerTagNamesCaller(t *testing.T) {
 func TestScopedDebugRespectsDebugMode(t *testing.T) {
 	buffer := captureOutput(t)
 
-	testutil.Swap(t, logger.HookDebugMode, false)
+	logtest.SwapDebugMode(t, false)
 	logger.Scope("x").Debug("hidden")
+	logger.Scope("x").Debugf("hidden")
 	logger.Debugf("also hidden")
 	if buffer.Len() != 0 {
 		t.Errorf("got %q, want nothing while debug mode is off", buffer.String())
 	}
 
-	*logger.HookDebugMode = true
+	logger.HookDebugMode.Store(true)
 	logger.Scope("x").Debug("shown")
 	if !strings.Contains(buffer.String(), "shown") {
 		t.Error("debug output was suppressed while debug mode is on")
@@ -212,19 +215,48 @@ func TestSetLogFileFlushesEarlyBuffer(t *testing.T) {
 	}
 }
 
-func TestErrorLogFileMode(t *testing.T) {
+func restoreLogger(t *testing.T) {
+	t.Helper()
+
 	t.Chdir(t.TempDir())
 	testutil.Swap(t, logger.HookErrorLogFile, *logger.HookErrorLogFile)
 	testutil.Swap(t, logger.HookOutput, *logger.HookOutput)
 	testutil.Swap(t, logger.HookConsole, *logger.HookConsole)
 	testutil.Swap(t, logger.HookConsoleIsTerminal, *logger.HookConsoleIsTerminal)
 	testutil.Swap(t, logger.HookEarlyBuf, *logger.HookEarlyBuf)
-	testutil.Swap(t, logger.HookDebugMode, *logger.HookDebugMode)
+	logtest.SwapDebugMode(t, logger.HookDebugMode.Load())
 	previousWriter, previousFlags := log.Writer(), log.Flags()
 	t.Cleanup(func() {
 		log.SetOutput(previousWriter)
 		log.SetFlags(previousFlags)
 	})
+}
+
+func TestInitializeSetsDebugMode(t *testing.T) {
+	for _, isDebug := range []bool{true, false} {
+		t.Run("debug "+strconv.FormatBool(isDebug), func(t *testing.T) {
+			restoreLogger(t)
+			logtest.SwapDebugMode(t, !isDebug)
+
+			logger.Initialize(isDebug)
+			t.Cleanup(logger.Close)
+			logger.Debugf("shown")
+
+			logger.HookOutMu.Lock()
+			out := (*logger.HookEarlyBuf).String()
+			logger.HookOutMu.Unlock()
+			if isDebug && !strings.Contains(out, "shown") {
+				t.Error("debug output was suppressed while debug mode is on")
+			}
+			if !isDebug && out != "" {
+				t.Errorf("got %q, want nothing while debug mode is off", out)
+			}
+		})
+	}
+}
+
+func TestErrorLogFileMode(t *testing.T) {
+	restoreLogger(t)
 
 	logger.Initialize(false)
 	t.Cleanup(logger.Close)
