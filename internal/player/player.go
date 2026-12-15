@@ -76,6 +76,7 @@ type GuildPlayer struct {
 	QuitChan         chan struct{}
 	PlaybackStart    time.Time
 	mu               sync.Mutex
+	voiceMu          sync.Mutex
 	processorRunning atomic.Bool
 	dispatch         func(Command) error
 	PendingStream    *PendingStream

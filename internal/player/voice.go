@@ -56,12 +56,17 @@ func (player *GuildPlayer) setVoice(conn voiceConnection, channelID string) {
 
 func JoinVoice(session *discordgo.Session, guildID, channelID string) (voiceConnection, error) {
 	player := GetPlayer(guildID)
-	player.mu.Lock()
-	defer player.mu.Unlock()
+	player.voiceMu.Lock()
+	defer player.voiceMu.Unlock()
 
-	if player.VoiceConn != nil && player.VoiceChannelID == channelID {
-		return player.VoiceConn, nil
+	player.mu.Lock()
+	conn := player.VoiceConn
+	isJoined := conn != nil && player.VoiceChannelID == channelID
+	player.mu.Unlock()
+	if isJoined {
+		return conn, nil
 	}
+	player.setVoice(nil, "")
 
 	session.RLock()
 	existingVC, exists := session.VoiceConnections[guildID]
@@ -71,8 +76,8 @@ func JoinVoice(session *discordgo.Session, guildID, channelID string) (voiceConn
 		_ = disconnectVoice(wrapVoiceConn(existingVC), 5*time.Second)
 	}
 
-	if player.VoiceConn != nil {
-		_ = disconnectVoice(player.VoiceConn, 5*time.Second)
+	if conn != nil {
+		_ = disconnectVoice(conn, 5*time.Second)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -92,9 +97,9 @@ func JoinVoice(session *discordgo.Session, guildID, channelID string) (voiceConn
 		case <-ticker.C:
 			if vc.Status == discordgo.VoiceConnectionStatusReady {
 				logger.Debugf("Voice connection ready for guild: %s", guildID)
-				player.VoiceConn = wrapVoiceConn(vc)
-				player.VoiceChannelID = channelID
-				return player.VoiceConn, nil
+				conn = wrapVoiceConn(vc)
+				player.setVoice(conn, channelID)
+				return conn, nil
 			}
 		case <-vc.Dead:
 			return nil, fmt.Errorf("voice connection died: %v", vc.Err)
@@ -107,15 +112,14 @@ func JoinVoice(session *discordgo.Session, guildID, channelID string) (voiceConn
 
 func LeaveVoice(guildID string) error {
 	player := GetPlayer(guildID)
-	player.mu.Lock()
-	defer player.mu.Unlock()
+	player.voiceMu.Lock()
+	defer player.voiceMu.Unlock()
 
-	if player.VoiceConn != nil {
-		if err := disconnectVoice(player.VoiceConn, 5*time.Second); err != nil {
+	if conn := player.currentVoice(); conn != nil {
+		if err := disconnectVoice(conn, 5*time.Second); err != nil {
 			return fmt.Errorf("failed to disconnect: %w", err)
 		}
-		player.VoiceConn = nil
-		player.VoiceChannelID = ""
+		player.setVoice(nil, "")
 		logger.Debugf("Left voice channel in guild: %s", guildID)
 	}
 

@@ -15,6 +15,7 @@ import (
 	"noraegaori/internal/player"
 	"noraegaori/internal/queue"
 	"noraegaori/tests/testutil"
+	"noraegaori/tests/testutil/discordtest"
 )
 
 type storedState struct {
@@ -157,6 +158,124 @@ func TestLeaveWhilePlaying(t *testing.T) {
 	}
 	if got := storedSeekTime(t, guildID); got <= 0 {
 		t.Errorf("saved position %dms, want the position reached before leaving", got)
+	}
+}
+
+func TestCommandsSkipVoiceWait(t *testing.T) {
+	session := discordtest.Session(t, "bot")
+	session.VoiceConnections = make(map[string]*discordgo.VoiceConnection)
+	changes := map[string]func(guildID string){
+		"JoinVoice": func(guildID string) {
+			_, _ = player.JoinVoice(session, guildID, "other")
+		},
+		"LeaveVoice": func(guildID string) {
+			_ = player.LeaveVoice(guildID)
+		},
+	}
+	commands := map[string]func(guildID string){
+		"Pause": func(guildID string) {
+			_ = player.Pause(guildID)
+		},
+		"IsPlaybackActive": func(guildID string) {
+			player.IsPlaybackActive(guildID)
+		},
+	}
+
+	for changeName, change := range changes {
+		t.Run(changeName, func(t *testing.T) {
+			guildID := "voicewait-" + changeName
+			conn := newMockVoiceConn()
+			player.GetPlayer(guildID).HookSetVoice(conn, "voice")
+			t.Cleanup(func() { player.DeletePlayer(guildID) })
+
+			conn.mu.Lock()
+			changed := make(chan struct{})
+			go func() {
+				defer close(changed)
+				change(guildID)
+			}()
+			time.Sleep(50 * time.Millisecond)
+
+			for commandName, command := range commands {
+				finished := make(chan struct{})
+				go func() {
+					defer close(finished)
+					command(guildID)
+				}()
+				select {
+				case <-finished:
+				case <-time.After(2 * time.Second):
+					t.Errorf("%s waited for the voice connection", commandName)
+				}
+			}
+
+			conn.mu.Unlock()
+			<-changed
+		})
+	}
+}
+
+func TestJoinVoiceDropsOldConnection(t *testing.T) {
+	guildID := "voicefailedjoin"
+	guildPlayer := player.GetPlayer(guildID)
+	guildPlayer.HookSetVoice(newMockVoiceConn(), "voice")
+	t.Cleanup(func() { player.DeletePlayer(guildID) })
+	session := discordtest.Session(t, "bot")
+	session.VoiceConnections = make(map[string]*discordgo.VoiceConnection)
+
+	_, _ = player.JoinVoice(session, guildID, "other")
+
+	if guildPlayer.HookCurrentVoice() != nil {
+		t.Error("the old connection is still stored after a failed join")
+	}
+}
+
+func TestVoiceChangesTakeTurns(t *testing.T) {
+	session := discordtest.Session(t, "bot")
+	session.VoiceConnections = make(map[string]*discordgo.VoiceConnection)
+	changes := map[string]func(guildID, channelID string){
+		"JoinVoice": func(guildID, channelID string) {
+			_, _ = player.JoinVoice(session, guildID, channelID)
+		},
+		"LeaveVoice": func(guildID, _ string) {
+			_ = player.LeaveVoice(guildID)
+		},
+	}
+	cases := []struct {
+		first, second string
+		channelID     string
+	}{
+		{first: "JoinVoice", second: "LeaveVoice", channelID: "other"},
+		{first: "LeaveVoice", second: "JoinVoice", channelID: "voice"},
+	}
+
+	for i := range cases {
+		testCase := &cases[i]
+		t.Run(testCase.second, func(t *testing.T) {
+			guildID := "voiceturns-" + testCase.second
+			conn := newMockVoiceConn()
+			player.GetPlayer(guildID).HookSetVoice(conn, "voice")
+			t.Cleanup(func() { player.DeletePlayer(guildID) })
+
+			var waitGroup sync.WaitGroup
+			conn.mu.Lock()
+			waitGroup.Go(func() { changes[testCase.first](guildID, testCase.channelID) })
+			time.Sleep(50 * time.Millisecond)
+
+			finished := make(chan struct{})
+			waitGroup.Go(func() {
+				defer close(finished)
+				changes[testCase.second](guildID, testCase.channelID)
+			})
+			select {
+			case <-finished:
+				t.Errorf("%s did not wait for %s", testCase.second, testCase.first)
+			case <-time.After(100 * time.Millisecond):
+			}
+
+			conn.mu.Unlock()
+			waitGroup.Wait()
+		})
 	}
 }
 
