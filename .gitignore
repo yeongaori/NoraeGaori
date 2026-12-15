@@ -47,4 +47,5 @@ Thumbs.db
 
 # Logs
 error.log
+error.log.1
 latest.log

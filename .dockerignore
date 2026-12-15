@@ -7,6 +7,7 @@ data/
 lib/
 dist/
 *.log
+error.log.1
 
 # Config with secrets
 .env

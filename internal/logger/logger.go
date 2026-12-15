@@ -11,6 +11,8 @@ import (
 	"time"
 )
 
+const maxErrorLogBytes = 5 << 20
+
 var (
 	debugMode atomic.Bool
 
@@ -64,11 +66,23 @@ func Initialize(debug bool) {
 	log.SetOutput(lockedWriter{})
 	log.SetFlags(0)
 
+	openErrorLog()
+}
+
+func openErrorLog() {
 	var err error
 	errorLogFile, err = os.OpenFile("error.log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
 	if err != nil {
 		fmt.Printf("Warning: Failed to open error.log: %v\n", err)
 	}
+}
+
+func rotateErrorLog() {
+	_ = errorLogFile.Close()
+	if err := os.Rename("error.log", "error.log.1"); err != nil {
+		fmt.Printf("Warning: Failed to rotate error.log: %v\n", err)
+	}
+	openErrorLog()
 }
 
 func SetLogFile(path string) {
@@ -146,6 +160,9 @@ func logToFile(level, tag, message string) {
 
 	timestamp := time.Now().Format("2006-01-02 15:04:05.000")
 	line := fmt.Sprintf("[%s] [%s] [%s] %s\n", timestamp, level, tag, message)
+	if info, err := errorLogFile.Stat(); err == nil && info.Size()+int64(len(line)) > maxErrorLogBytes {
+		rotateErrorLog()
+	}
 	if _, err := errorLogFile.WriteString(line); err != nil {
 		fmt.Printf("Warning: Failed to write to error log: %v\n", err)
 	}

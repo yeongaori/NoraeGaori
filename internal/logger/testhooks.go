@@ -3,6 +3,7 @@
 package logger
 
 const HookClearLine = clearLine
+const HookMaxErrorLogBytes = maxErrorLogBytes
 
 type HookLockedWriter = lockedWriter
 

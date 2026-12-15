@@ -270,6 +270,72 @@ func TestErrorLogFileMode(t *testing.T) {
 	}
 }
 
+func TestErrorLogRotates(t *testing.T) {
+	cases := []struct {
+		name          string
+		size          int64
+		isOldBlocked  bool
+		wantLog       string
+		wantOldErrors string
+	}{
+		{name: "a full log", size: logger.HookMaxErrorLogBytes - 1, wantLog: "new newer", wantOldErrors: "previous"},
+		{name: "a log below the limit", size: logger.HookMaxErrorLogBytes - 300, wantLog: "previous new newer", wantOldErrors: "older"},
+		{name: "a failed rename", size: logger.HookMaxErrorLogBytes - 1, isOldBlocked: true, wantLog: "previous new newer"},
+	}
+
+	for i := range cases {
+		testCase := &cases[i]
+		t.Run(testCase.name, func(t *testing.T) {
+			restoreLogger(t)
+			oldPath := "error.log.1"
+			if testCase.isOldBlocked {
+				oldPath = filepath.Join(oldPath, "blocker")
+				if err := os.Mkdir("error.log.1", 0750); err != nil {
+					t.Fatalf("failed to create the blocking directory: %v", err)
+				}
+			}
+			for path, content := range map[string]string{"error.log": "previous\n", oldPath: "older\n"} {
+				if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+					t.Fatalf("failed to write %s: %v", path, err)
+				}
+			}
+			if err := os.Truncate("error.log", testCase.size); err != nil {
+				t.Fatalf("failed to write %s: %v", "error.log", err)
+			}
+
+			logger.Initialize(false)
+			t.Cleanup(logger.Close)
+			logger.Warn("new")
+			logger.Warn("newer")
+
+			if got := readErrorLogMessages(t, "error.log"); got != testCase.wantLog {
+				t.Errorf("%s = %q, want %q", "error.log", got, testCase.wantLog)
+			}
+			if testCase.isOldBlocked {
+				return
+			}
+			if got := readErrorLogMessages(t, "error.log.1"); got != testCase.wantOldErrors {
+				t.Errorf("%s = %q, want %q", "error.log.1", got, testCase.wantOldErrors)
+			}
+		})
+	}
+}
+
+func readErrorLogMessages(t *testing.T, path string) string {
+	t.Helper()
+
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("failed to read %s: %v", path, err)
+	}
+
+	var found []string
+	for line := range strings.Lines(strings.ReplaceAll(string(content), "\x00", "")) {
+		found = append(found, strings.TrimSpace(line[strings.LastIndex(line, "]")+1:]))
+	}
+	return strings.Join(found, " ")
+}
+
 func TestSetLogFileDisablesFileOutput(t *testing.T) {
 	for _, path := range []string{"", "off", "none"} {
 		t.Run("path "+path, func(t *testing.T) {
