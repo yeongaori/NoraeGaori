@@ -5,6 +5,7 @@ import (
 	"io"
 	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -316,6 +317,40 @@ func TestErrorLogRotates(t *testing.T) {
 			}
 			if got := readErrorLogMessages(t, "error.log.1"); got != testCase.wantOldErrors {
 				t.Errorf("%s = %q, want %q", "error.log.1", got, testCase.wantOldErrors)
+			}
+		})
+	}
+}
+
+func TestErrorLogKeepsPanics(t *testing.T) {
+	cases := map[string]func(){
+		"at start": func() {},
+		"after a rotation": func() {
+			_ = os.Truncate("error.log", logger.HookMaxErrorLogBytes)
+			logger.Warn("new")
+		},
+		"after Close": logger.Close,
+	}
+	if prepare, isChild := cases[os.Getenv("TEST_PANIC_CASE")]; isChild {
+		logger.Initialize(false)
+		prepare()
+		go func() { panic("boom") }()
+		select {}
+	}
+
+	for name := range cases {
+		t.Run(name, func(t *testing.T) {
+			child := exec.Command(os.Args[0], "-test.run=^TestErrorLogKeepsPanics$")
+			child.Dir = t.TempDir()
+			child.Env = append(os.Environ(), "TEST_PANIC_CASE="+name)
+			_ = child.Run()
+
+			content, err := os.ReadFile(filepath.Join(child.Dir, "error.log"))
+			if err != nil {
+				t.Fatalf("failed to read %s: %v", "error.log", err)
+			}
+			if want := "panic: boom"; !strings.Contains(string(content), want) {
+				t.Errorf("error.log = %q, want it to contain %q", content, want)
 			}
 		})
 	}

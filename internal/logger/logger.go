@@ -6,6 +6,7 @@ import (
 	"io"
 	"log"
 	"os"
+	"runtime/debug"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -74,10 +75,15 @@ func openErrorLog() {
 	errorLogFile, err = os.OpenFile("error.log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
 	if err != nil {
 		fmt.Printf("Warning: Failed to open error.log: %v\n", err)
+		return
+	}
+	if err := debug.SetCrashOutput(errorLogFile, debug.CrashOptions{}); err != nil {
+		fmt.Printf("Warning: Failed to save panics to error.log: %v\n", err)
 	}
 }
 
 func rotateErrorLog() {
+	_ = debug.SetCrashOutput(nil, debug.CrashOptions{})
 	_ = errorLogFile.Close()
 	if err := os.Rename("error.log", "error.log.1"); err != nil {
 		fmt.Printf("Warning: Failed to rotate error.log: %v\n", err)
