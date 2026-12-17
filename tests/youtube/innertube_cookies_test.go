@@ -21,8 +21,9 @@ const signedInCookies = "# Netscape HTTP Cookie File\n" +
 	"#HttpOnly_.youtube.com\tTRUE\t/\tTRUE\t1900000000\tSID\tsid-value\n"
 
 type innertubeCall struct {
-	header     http.Header
-	clientName string
+	header             http.Header
+	clientName         string
+	signatureTimestamp int
 }
 
 func sendInnertubeRequest(t *testing.T, cookies string) innertubeCall {
@@ -44,12 +45,21 @@ func sendInnertubeRequest(t *testing.T, cookies string) innertubeCall {
 					ClientName string `json:"clientName"`
 				} `json:"client"`
 			} `json:"context"`
+			PlaybackContext struct {
+				ContentPlaybackContext struct {
+					SignatureTimestamp int `json:"signatureTimestamp"`
+				} `json:"contentPlaybackContext"`
+			} `json:"playbackContext"`
 		}
 		if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
 			t.Errorf("failed to read the innertube request: %v", err)
 		}
 		mu.Lock()
-		call = innertubeCall{header: req.Header.Clone(), clientName: body.Context.Client.ClientName}
+		call = innertubeCall{
+			header:             req.Header.Clone(),
+			clientName:         body.Context.Client.ClientName,
+			signatureTimestamp: body.PlaybackContext.ContentPlaybackContext.SignatureTimestamp,
+		}
 		mu.Unlock()
 		return &http.Response{
 			StatusCode: http.StatusOK,
@@ -101,13 +111,14 @@ func wantSignedInHeaders(t *testing.T, header http.Header) {
 
 func TestInnertubeSendsYouTubeCookies(t *testing.T) {
 	cases := []struct {
-		name       string
-		cookies    string
-		wantClient string
-		wantCookie string
-		isSignedIn bool
+		name          string
+		cookies       string
+		wantClient    string
+		wantCookie    string
+		wantTimestamp int
+		isSignedIn    bool
 	}{
-		{name: "signed-in cookies", cookies: signedInCookies, wantClient: "WEB", wantCookie: "SAPISID=sapisid-value; SID=sid-value", isSignedIn: true},
+		{name: "signed-in cookies", cookies: signedInCookies, wantClient: "WEB", wantCookie: "SAPISID=sapisid-value; SID=sid-value", wantTimestamp: 20802001, isSignedIn: true},
 		{name: "no cookies file", wantClient: "TEST"},
 		{name: "cookies without SAPISID", cookies: testutil.Cookies, wantClient: "TEST"},
 	}
@@ -121,6 +132,9 @@ func TestInnertubeSendsYouTubeCookies(t *testing.T) {
 			}
 			if got := call.header.Get("Cookie"); got != tc.wantCookie {
 				t.Errorf("Cookie header = %q, want %q", got, tc.wantCookie)
+			}
+			if call.signatureTimestamp != tc.wantTimestamp {
+				t.Errorf("signatureTimestamp = %d, want %d", call.signatureTimestamp, tc.wantTimestamp)
 			}
 			if !tc.isSignedIn {
 				if got := call.header.Get("Authorization"); got != "" {

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -33,6 +34,11 @@ type innertubeRequest struct {
 			GL            string `json:"gl"`
 		} `json:"client"`
 	} `json:"context"`
+	PlaybackContext struct {
+		ContentPlaybackContext struct {
+			SignatureTimestamp int `json:"signatureTimestamp"`
+		} `json:"contentPlaybackContext"`
+	} `json:"playbackContext,omitzero"`
 	VideoID string `json:"videoId"`
 }
 
@@ -153,6 +159,7 @@ func (c *InnertubeClient) callPlayerEndpoint(ctx context.Context, videoID string
 	if cookies != nil {
 		reqBody.Context.Client.ClientName = webClientName
 		reqBody.Context.Client.ClientVersion = webClientVersion
+		reqBody.PlaybackContext.ContentPlaybackContext.SignatureTimestamp = webSignatureTimestamp
 	}
 	reqBody.Context.Client.HL = "en"
 	reqBody.Context.Client.GL = "US"
@@ -192,6 +199,10 @@ func (c *InnertubeClient) callPlayerEndpoint(ctx context.Context, videoID string
 
 	if innertubeResp.VideoDetails.VideoID != "" && innertubeResp.VideoDetails.VideoID != videoID {
 		return nil, fmt.Errorf("video ID mismatch: requested %s but got %s (possible API tampering)", videoID, innertubeResp.VideoDetails.VideoID)
+	}
+
+	if reason := innertubeResp.PlayabilityStatus.Reason; strings.Contains(reason, "page needs to be reloaded") {
+		return nil, fmt.Errorf("request refused: %s", reason)
 	}
 
 	return &innertubeResp, nil

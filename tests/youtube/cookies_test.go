@@ -172,6 +172,21 @@ exit 1`)
 	}
 }
 
+func TestGetVideoInfoPageReload(t *testing.T) {
+	resetAvailability(t)
+	useVersionManager(t)
+	writeFakeBinary(t, `echo '{"_type":"video","id":"dQw4w9WgXcQ","title":"A Song","duration":213}'`)
+	stubInnertube(t, "UNPLAYABLE", "The page needs to be reloaded.")
+
+	song, err := youtube.GetVideoInfo("", restrictedVideoURL, "requester", "requesterID")
+	if err != nil {
+		t.Fatalf("GetVideoInfo returned %v, want nil", err)
+	}
+	if want := "A Song"; song.Title != want {
+		t.Errorf("title = %q, want %q", song.Title, want)
+	}
+}
+
 func TestCheckVideoAvailabilityBotCheck(t *testing.T) {
 	resetAvailability(t)
 	stubInnertube(t, "LOGIN_REQUIRED", botCheckReason)

@@ -16,10 +16,11 @@ import (
 )
 
 const (
-	webClientName    = "WEB"
-	webClientVersion = "2.20251216.01.00"
-	webUserAgent     = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-	youtubeOrigin    = "https://www.youtube.com"
+	webClientName         = "WEB"
+	webClientVersion      = "2.20251216.01.00"
+	webSignatureTimestamp = 20802001
+	webUserAgent          = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+	youtubeOrigin         = "https://www.youtube.com"
 )
 
 func loadYouTubeCookies() []*http.Cookie {
