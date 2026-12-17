@@ -33,12 +33,16 @@ func waitForShutdown() {
 
 	logger.Info("Received shutdown signal, cleaning up... (press Ctrl+C again to force quit)")
 
-	forceExitAfter(forcedExitTimeout, os.Exit)
+	exit := func(code int) {
+		logger.Close()
+		os.Exit(code)
+	}
+	forceExitAfter(forcedExitTimeout, exit)
 
 	go func() {
 		<-sc
 		logger.Warn("Second shutdown signal received, forcing exit")
-		os.Exit(1)
+		exit(1)
 	}()
 
 	logger.Debug("Stopping RPC updates...")

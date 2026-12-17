@@ -15,6 +15,10 @@ const (
 )
 
 func main() {
+	os.Exit(run())
+}
+
+func run() int {
 	debug.SetGCPercent(300)
 
 	if err := app.LoadEnv(); err != nil {
@@ -27,15 +31,16 @@ func main() {
 	token := os.Getenv("DISCORD_BOT_TOKEN")
 	if token == "" {
 		logger.Error("DISCORD_BOT_TOKEN is not set in environment variables")
-		os.Exit(exitTokenMissing)
+		return exitTokenMissing
 	}
 
 	if err := app.Run(token); err != nil {
 		if app.IsTokenInvalid(err) {
 			logger.Error("DISCORD_BOT_TOKEN is invalid")
-			os.Exit(exitTokenInvalid)
+			return exitTokenInvalid
 		}
 		logger.Errorf("%v", err)
-		os.Exit(1)
+		return 1
 	}
+	return 0
 }

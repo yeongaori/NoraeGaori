@@ -58,7 +58,7 @@ func Initialize(debug bool) {
 	debugMode.Store(debug)
 
 	outMu.Lock()
-	console = os.Stdout
+	console = createQueuedWriter(os.Stdout)
 	consoleIsTerminal = isTerminal(os.Stdout)
 	earlyBuf = &bytes.Buffer{}
 	output = io.MultiWriter(earlyBuf, console)
@@ -139,7 +139,12 @@ func Close() {
 		logFile = nil
 	}
 	output = console
+	queued, isQueued := console.(*queuedWriter)
 	outMu.Unlock()
+
+	if isQueued {
+		queued.flush()
+	}
 
 	errorLogMu.Lock()
 	defer errorLogMu.Unlock()
