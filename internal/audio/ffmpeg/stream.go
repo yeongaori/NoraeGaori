@@ -7,7 +7,6 @@ import (
 	"noraegaori/internal/audio/analysis"
 	"noraegaori/internal/audio/dsp"
 	"os/exec"
-	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -72,7 +71,7 @@ func (t *stderrTail) String() string {
 }
 
 type monoTail struct {
-	buf      []float32
+	buf      []int16
 	capacity int
 	count    int
 	start    int
@@ -80,10 +79,10 @@ type monoTail struct {
 }
 
 func newMonoTail(capacity int) *monoTail {
-	return &monoTail{buf: make([]float32, capacity), capacity: capacity}
+	return &monoTail{buf: make([]int16, capacity), capacity: capacity}
 }
 
-func (m *monoTail) append(s float32) {
+func (m *monoTail) append(s int16) {
 	if m.count < m.capacity {
 		m.buf[(m.start+m.count)%m.capacity] = s
 		m.count++
@@ -95,13 +94,11 @@ func (m *monoTail) append(s float32) {
 }
 
 func (m *monoTail) snapshot() ([]float32, int64) {
-	if m.start != 0 {
-		slices.Reverse(m.buf[:m.start])
-		slices.Reverse(m.buf[m.start:])
-		slices.Reverse(m.buf)
-		m.start = 0
+	samples := make([]float32, m.count)
+	for i := range samples {
+		samples[i] = float32(m.buf[(m.start+i)%m.capacity]) / 32768
 	}
-	return m.buf[:m.count], m.produced - int64(m.count)
+	return samples, m.produced - int64(m.count)
 }
 
 func Args(streamURL string, seekSeconds float64, normalization bool, tempo Tempo) []string {
@@ -371,9 +368,8 @@ func (s *Stream) finishEndState(totalFrames int, tail *monoTail) {
 
 func appendTail(tail *monoTail, pcmBuf []int16) {
 	for i := 0; i+1 < len(pcmBuf); i += 4 {
-		l := float64(pcmBuf[i])
-		r := float64(pcmBuf[i+1])
-		mono := float32(((l + r) / 2) / 32768.0)
-		tail.append(mono)
+		l := int32(pcmBuf[i])
+		r := int32(pcmBuf[i+1])
+		tail.append(int16((l + r) / 2)) // #nosec G115
 	}
 }

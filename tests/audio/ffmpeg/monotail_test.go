@@ -1,6 +1,7 @@
 package ffmpeg_test
 
 import (
+	"slices"
 	"testing"
 
 	"noraegaori/internal/audio/ffmpeg"
@@ -25,7 +26,7 @@ func TestMonoTailKeepsRecent(t *testing.T) {
 		tc := &cases[i]
 		tail := ffmpeg.HookNewMonoTail(tc.capacity)
 		for i := 0; i < tc.appends; i++ {
-			tail.HookAppend(float32(i))
+			tail.HookAppend(int16(i))
 		}
 
 		kept := tc.appends
@@ -45,7 +46,7 @@ func TestMonoTailKeepsRecent(t *testing.T) {
 				tc.capacity, tc.appends, len(samples), kept)
 		}
 		for i, sample := range samples {
-			if want := float32(wantStart + int64(i)); sample != want {
+			if want := float32(wantStart+int64(i)) / 32768; sample != want {
 				t.Fatalf("capacity %d after %d appends: sample[%d] = %v, want %v",
 					tc.capacity, tc.appends, i, sample, want)
 			}
@@ -53,10 +54,34 @@ func TestMonoTailKeepsRecent(t *testing.T) {
 	}
 }
 
+func TestAppendTailMixesChannels(t *testing.T) {
+	cases := []struct {
+		pcm  []int16
+		want []float32
+	}{
+		{pcm: []int16{16384, 0}, want: []float32{0.25}},
+		{pcm: []int16{0, 16384}, want: []float32{0.25}},
+		{pcm: []int16{24576, 24576}, want: []float32{0.75}},
+		{pcm: []int16{-32768, -32768}, want: []float32{-1}},
+		{pcm: []int16{8192, 8192, 1, 1, -8192, -8192, 1, 1}, want: []float32{0.25, -0.25}},
+	}
+
+	for i := range cases {
+		tc := &cases[i]
+		tail := ffmpeg.HookNewMonoTail(8)
+
+		ffmpeg.HookAppendTail(tail, tc.pcm)
+
+		if got, _ := tail.HookSnapshot(); !slices.Equal(got, tc.want) {
+			t.Errorf("tail samples of %v = %v, want %v", tc.pcm, got, tc.want)
+		}
+	}
+}
+
 func TestMonoTailSnapshotIsRepeatable(t *testing.T) {
 	tail := ffmpeg.HookNewMonoTail(8)
 	for i := 0; i < 21; i++ {
-		tail.HookAppend(float32(i))
+		tail.HookAppend(int16(i))
 	}
 
 	first, firstStart := tail.HookSnapshot()
