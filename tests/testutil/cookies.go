@@ -57,7 +57,7 @@ func WantPassedCookies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(string(path)); !os.IsNotExist(err) {
+	if _, err := os.Stat(string(path)); !os.IsNotExist(err) { // #nosec G703
 		t.Errorf("the cookies copy %s was not removed", path)
 	}
 }

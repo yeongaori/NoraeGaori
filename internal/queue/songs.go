@@ -135,12 +135,12 @@ func insertSongs(tx *sql.Tx, guildID string, songs []*Song, position int) (int, 
 	for rows.Next() {
 		var url string
 		if err := rows.Scan(&url); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return 0, fmt.Errorf("failed to check for duplicate: %w", err)
 		}
 		queued[url] = struct{}{}
 	}
-	rows.Close()
+	_ = rows.Close()
 	if err := rows.Err(); err != nil {
 		return 0, fmt.Errorf("failed to check for duplicate: %w", err)
 	}
@@ -169,7 +169,7 @@ func insertSongs(tx *sql.Tx, guildID string, songs []*Song, position int) (int, 
 
 		query := `INSERT INTO songs (guild_id, url, title, duration, thumbnail, requested_by_id,
 			requested_by_tag, queue_position, uploader, is_live, automix_overrides) VALUES ` +
-			strings.TrimSuffix(strings.Repeat("(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), ", len(batch)), ", ")
+			strings.TrimSuffix(strings.Repeat("(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), ", len(batch)), ", ") // #nosec G202
 
 		values := make([]interface{}, 0, len(batch)*11)
 		for i, song := range batch {

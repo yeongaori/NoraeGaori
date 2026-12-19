@@ -226,11 +226,11 @@ func writeJSON(path string, value any) error {
 	defer os.Remove(temp.Name())
 
 	if _, err := temp.Write(data); err != nil {
-		temp.Close()
+		_ = temp.Close()
 		return err
 	}
 	if err := temp.Sync(); err != nil {
-		temp.Close()
+		_ = temp.Close()
 		return err
 	}
 	if err := temp.Close(); err != nil {
@@ -329,7 +329,7 @@ func scheduleReload(absPath string) {
 		}
 		pendingReloadsMux.Unlock()
 
-		contents, _ := os.ReadFile(absPath)
+		contents, _ := os.ReadFile(absPath) // #nosec G304
 		if isDuplicateWrite(absPath, contents) {
 			logger.Debugf("Skipping duplicate event for %s (same content)", absPath)
 			return

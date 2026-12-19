@@ -57,7 +57,7 @@ func parseYouTubeCookies(contents []byte, now time.Time) []*http.Cookie {
 		if err != nil || (expires != 0 && time.Unix(expires, 0).Before(now)) {
 			continue
 		}
-		cookies = append(cookies, &http.Cookie{Name: fields[5], Value: fields[6]})
+		cookies = append(cookies, &http.Cookie{Name: fields[5], Value: fields[6]}) // #nosec G124
 	}
 	return cookies
 }
