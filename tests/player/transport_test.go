@@ -129,7 +129,7 @@ func TestPlayAudioStopsOnSignal(t *testing.T) {
 	guildPlayer.HookMu().Unlock()
 
 	orig := *player.HookNewAudioStream
-	*player.HookNewAudioStream = func(_ string, args []string, collectTail bool, _ func()) (player.HookAudioStream, error) {
+	*player.HookNewAudioStream = func(_ string, args []string, collectTail bool, _ int, _ func()) (player.HookAudioStream, error) {
 		return fakeAudioStream(), nil
 	}
 	defer func() { *player.HookNewAudioStream = orig }()

@@ -76,7 +76,7 @@ func (cs *crossfadeState) refetchNextStream(player *GuildPlayer) {
 			return
 		}
 
-		stream, err := player.startStream(ffmpeg.Args(freshURL, seekSec, normalization, tempo), collectTail)
+		stream, err := player.startStream(ffmpeg.Args(freshURL, seekSec, normalization, tempo), collectTail, ffmpeg.BufSize)
 		if err != nil {
 			cs.scope.Warnf("refetched stream failed to start for guild %s: %v", guildID, err)
 			return

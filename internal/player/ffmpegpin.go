@@ -42,9 +42,9 @@ func (pin *ffmpegPin) release() {
 	}
 }
 
-func (player *GuildPlayer) startStream(args []string, collectTail bool) (audioStream, error) {
+func (player *GuildPlayer) startStream(args []string, collectTail bool, bufSize int) (audioStream, error) {
 	binary, done := player.ffmpeg.claim()
-	stream, err := newAudioStream(binary.Path, args, collectTail, done)
+	stream, err := newAudioStream(binary.Path, args, collectTail, bufSize, done)
 	if err != nil {
 		done()
 	}

@@ -48,7 +48,7 @@ func captureStreamArgs(t *testing.T) *[]string {
 
 	var captured []string
 	stream := newFakeStream(0)
-	testutil.Swap(t, player.HookNewAudioStream, func(_ string, args []string, _ bool, _ func()) (player.HookAudioStream, error) {
+	testutil.Swap(t, player.HookNewAudioStream, func(_ string, args []string, _ bool, _ int, _ func()) (player.HookAudioStream, error) {
 		captured = args
 		return stream, nil
 	})

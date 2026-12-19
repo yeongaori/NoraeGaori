@@ -67,7 +67,7 @@ func stubJoinVoiceResults(t *testing.T, results ...error) *int {
 func stubPlayAudioResult(t *testing.T, err error) {
 	t.Helper()
 
-	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, func()) (player.HookAudioStream, error) {
+	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, int, func()) (player.HookAudioStream, error) {
 		return boundedAudioStream(3), nil
 	})
 }
@@ -186,7 +186,7 @@ func TestPlaySingleSongRefetchesURL(t *testing.T) {
 			failed.errs <- tc.err
 			close(failed.pcm)
 			streams := []player.HookAudioStream{failed, boundedAudioStream(3)}
-			testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, func()) (player.HookAudioStream, error) {
+			testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, int, func()) (player.HookAudioStream, error) {
 				stream := streams[0]
 				streams = streams[1:]
 				return stream, nil
@@ -225,7 +225,7 @@ func TestPlaySingleSongKeepsSeekOnCrash(t *testing.T) {
 	failed := newFakeStream(0)
 	failed.errs <- errors.New("ffmpeg produced no audio: exit status 8")
 	failed.sendFrames(5)
-	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, func()) (player.HookAudioStream, error) {
+	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, int, func()) (player.HookAudioStream, error) {
 		return failed, nil
 	})
 
@@ -391,7 +391,7 @@ func TestPlaySingleSongRestarts(t *testing.T) {
 
 			opened := make(chan struct{}, 2)
 			streams := []player.HookAudioStream{fakeAudioStream(), boundedAudioStream(20)}
-			testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, func()) (player.HookAudioStream, error) {
+			testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, int, func()) (player.HookAudioStream, error) {
 				stream := streams[0]
 				streams = streams[1:]
 				opened <- struct{}{}
@@ -426,7 +426,7 @@ func TestPlaySingleSongClearsStop(t *testing.T) {
 	guildPlayer := preparedPlayer(t, guildID, 1)
 	stubStreamURL(t, "https://example.invalid/stream", nil)
 	stubJoinVoice(t, newMockVoiceConn(), nil)
-	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, func()) (player.HookAudioStream, error) {
+	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, int, func()) (player.HookAudioStream, error) {
 		return boundedAudioStream(20), nil
 	})
 	close(*guildPlayer.HookStopChan())

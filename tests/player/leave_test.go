@@ -63,7 +63,9 @@ func TestLeaveDuringLoading(t *testing.T) {
 	guildPlayer := preparedPlayer(t, guildID, 1)
 	resumeFrom := seedResumePoint(t, guildID, 30000)
 	joins := countVoiceJoins(t, newMockVoiceConn())
-	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, func()) (player.HookAudioStream, error) { return fakeAudioStream(), nil })
+	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, int, func()) (player.HookAudioStream, error) {
+		return fakeAudioStream(), nil
+	})
 	testutil.Swap(t, player.HookFetchStreamURL, func(context.Context, string, bool, int) (string, error) {
 		if err := player.HookLeaveInternal(guildID); err != nil {
 			t.Errorf("leave returned %v, want nil", err)
@@ -125,7 +127,9 @@ func TestLeaveWhilePlaying(t *testing.T) {
 	conn := guildPlayer.HookCurrentVoice().(*mockVoiceConn)
 	joins := countVoiceJoins(t, newMockVoiceConn())
 	stubStreamURL(t, "fake://url", nil)
-	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, func()) (player.HookAudioStream, error) { return fakeAudioStream(), nil })
+	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, int, func()) (player.HookAudioStream, error) {
+		return fakeAudioStream(), nil
+	})
 
 	if err := player.HookStartPlaybackSession(nil, guildID); err != nil {
 		t.Fatalf("session returned %v, want nil", err)
@@ -398,7 +402,7 @@ func TestSeekRacingLeave(t *testing.T) {
 	guildPlayer := preparedPlayer(t, guildID, 1)
 	stubStreamURL(t, "fake://url", nil)
 	var opened atomic.Int32
-	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, func()) (player.HookAudioStream, error) {
+	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, int, func()) (player.HookAudioStream, error) {
 		opened.Add(1)
 		return fakeAudioStream(), nil
 	})

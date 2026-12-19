@@ -83,7 +83,7 @@ func TestStartFollowsTempo(t *testing.T) {
 	defer server.Close()
 
 	tempo := ffmpeg.Tempo{Speed: 0.9, HoldSec: 5}
-	stream, err := ffmpeg.Start("ffmpeg", ffmpeg.Args(server.URL+"/tone.wav", 2, false, tempo), false, nil)
+	stream, err := ffmpeg.Start("ffmpeg", ffmpeg.Args(server.URL+"/tone.wav", 2, false, tempo), false, ffmpeg.BufSize, nil)
 	if err != nil {
 		t.Fatalf("Start returned %v", err)
 	}

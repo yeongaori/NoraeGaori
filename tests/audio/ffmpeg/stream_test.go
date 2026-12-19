@@ -63,7 +63,7 @@ func TestStartRunsBinary(t *testing.T) {
 	binary := fakeFFmpeg(t, "head -c "+frameBytes(2)+" /dev/zero")
 	counter := &exitCounter{}
 
-	stream, err := ffmpeg.Start(binary, []string{"-i", "input"}, false, counter.count)
+	stream, err := ffmpeg.Start(binary, []string{"-i", "input"}, false, ffmpeg.BufSize, counter.count)
 	if err != nil {
 		t.Fatalf("Start returned %v, want nil", err)
 	}
@@ -79,11 +79,33 @@ func TestStartRunsBinary(t *testing.T) {
 	}
 }
 
+func TestStartLimitsBuffer(t *testing.T) {
+	binary := fakeFFmpeg(t, "head -c "+frameBytes(20)+" /dev/zero")
+
+	stream, err := ffmpeg.Start(binary, nil, false, 3, nil)
+	if err != nil {
+		t.Fatalf("Start returned %v, want nil", err)
+	}
+	defer stream.Stop()
+
+	deadline := time.Now().Add(10 * time.Second)
+	for stream.Buffered() < 3 && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if stream.Buffered() != 3 {
+		t.Errorf("buffered %d frames, want %d", stream.Buffered(), 3)
+	}
+	if frames := drain(t, stream); frames != 20 {
+		t.Errorf("got %d frames, want %d", frames, 20)
+	}
+}
+
 func TestStopReportsExitOnce(t *testing.T) {
 	binary := fakeFFmpeg(t, "exec sleep 30")
 	counter := &exitCounter{}
 
-	stream, err := ffmpeg.Start(binary, nil, false, counter.count)
+	stream, err := ffmpeg.Start(binary, nil, false, ffmpeg.BufSize, counter.count)
 	if err != nil {
 		t.Fatalf("Start returned %v, want nil", err)
 	}
@@ -112,7 +134,7 @@ func TestStopWaitsForProcess(t *testing.T) {
 		}
 	}
 
-	stream, err := ffmpeg.Start(binary, nil, false, onExit)
+	stream, err := ffmpeg.Start(binary, nil, false, ffmpeg.BufSize, onExit)
 	if err != nil {
 		t.Fatalf("Start returned %v, want nil", err)
 	}
@@ -138,7 +160,7 @@ func TestStartFailureReportsExit(t *testing.T) {
 	binary := fakeFFmpeg(t, "echo 'no such input' >&2; exit 1")
 	counter := &exitCounter{}
 
-	stream, err := ffmpeg.Start(binary, nil, false, counter.count)
+	stream, err := ffmpeg.Start(binary, nil, false, ffmpeg.BufSize, counter.count)
 	if err != nil {
 		t.Fatalf("Start returned %v, want nil", err)
 	}

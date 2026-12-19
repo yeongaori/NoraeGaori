@@ -39,7 +39,7 @@ func captureSpawns(t *testing.T) *[]spawnedStream {
 	t.Helper()
 
 	spawned := []spawnedStream{}
-	testutil.Swap(t, player.HookNewAudioStream, func(binary string, _ []string, _ bool, onExit func()) (player.HookAudioStream, error) {
+	testutil.Swap(t, player.HookNewAudioStream, func(binary string, _ []string, _ bool, _ int, onExit func()) (player.HookAudioStream, error) {
 		spawned = append(spawned, spawnedStream{binary: binary, onExit: onExit})
 		return newFakeStream(0), nil
 	})
@@ -105,11 +105,11 @@ func TestStartStreamPinnedBuild(t *testing.T) {
 	guildPlayer := &player.GuildPlayer{GuildID: "pinstart"}
 	old := builds.current
 
-	if _, err := guildPlayer.HookStartStream([]string{"-i", "a"}, false); err != nil {
+	if _, err := guildPlayer.HookStartStream([]string{"-i", "a"}, false, 1); err != nil {
 		t.Fatalf("startStream returned %v, want nil", err)
 	}
 	builds.current = ffmpegBuild("2026.09.25.1845")
-	if _, err := guildPlayer.HookStartStream([]string{"-i", "b"}, false); err != nil {
+	if _, err := guildPlayer.HookStartStream([]string{"-i", "b"}, false, 1); err != nil {
 		t.Fatalf("startStream returned %v, want nil", err)
 	}
 
@@ -122,7 +122,7 @@ func TestStartStreamPinnedBuild(t *testing.T) {
 
 	(*spawned)[0].onExit()
 	(*spawned)[1].onExit()
-	if _, err := guildPlayer.HookStartStream([]string{"-i", "c"}, false); err != nil {
+	if _, err := guildPlayer.HookStartStream([]string{"-i", "c"}, false, 1); err != nil {
 		t.Fatalf("startStream returned %v, want nil", err)
 	}
 	if got := (*spawned)[2].binary; got != builds.current.Path {
@@ -132,12 +132,12 @@ func TestStartStreamPinnedBuild(t *testing.T) {
 
 func TestStartStreamFailedSpawn(t *testing.T) {
 	builds := useFFmpegBuilds(t)
-	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, func()) (player.HookAudioStream, error) {
+	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, int, func()) (player.HookAudioStream, error) {
 		return nil, errFakeStream
 	})
 	guildPlayer := &player.GuildPlayer{GuildID: "pinfail"}
 
-	if _, err := guildPlayer.HookStartStream(nil, false); !errors.Is(err, errFakeStream) {
+	if _, err := guildPlayer.HookStartStream(nil, false, 1); !errors.Is(err, errFakeStream) {
 		t.Fatalf("got %v, want the spawn error", err)
 	}
 	if *guildPlayer.HookFfmpeg().HookLiveStreams() != 0 || len(builds.released) != 1 {
@@ -203,7 +203,7 @@ func TestOpenPlaybackStreamPin(t *testing.T) {
 	spawned := captureSpawns(t)
 	guildPlayer := &player.GuildPlayer{GuildID: "pinopen"}
 
-	if _, err := player.HookOpenPlaybackStream(guildPlayer, queue.CreateSong(&queue.SongFields{URL: "https://example.invalid/v"}), "https://example.invalid/stream", 0, 128000, false, false); err != nil {
+	if _, err := player.HookOpenPlaybackStream(guildPlayer, queue.CreateSong(&queue.SongFields{URL: "https://example.invalid/v"}), "https://example.invalid/stream", 0, 128000, false, false, 1); err != nil {
 		t.Fatalf("openPlaybackStream returned %v, want nil", err)
 	}
 	if len(*spawned) != 1 || (*spawned)[0].binary != builds.current.Path || *guildPlayer.HookFfmpeg().HookLiveStreams() != 1 {

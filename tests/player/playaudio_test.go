@@ -33,7 +33,7 @@ func createBaselinePlayer(t *testing.T, guildID string, stream func() player.Hoo
 	guildPlayer.PendingStream = nil
 	guildPlayer.HookMu().Unlock()
 
-	testutil.Swap(t, player.HookNewAudioStream, func(_ string, args []string, collectTail bool, _ func()) (player.HookAudioStream, error) {
+	testutil.Swap(t, player.HookNewAudioStream, func(_ string, args []string, collectTail bool, _ int, _ func()) (player.HookAudioStream, error) {
 		return stream(), nil
 	})
 
@@ -92,6 +92,46 @@ func TestPlayAudioNeedsVoice(t *testing.T) {
 	err := runPlayAudio(t, guildPlayer, song, make(chan struct{}, 1))
 	if err == nil || !strings.Contains(err.Error(), "voice connection is nil") {
 		t.Errorf("got %v, want a nil-voice-connection error", err)
+	}
+}
+
+func TestPlayAudioBufSize(t *testing.T) {
+	guildPlayer, _, song := createBaselinePlayer(t, "bufsize", fakeAudioStream)
+	guildPlayer.HookMu().Lock()
+	guildPlayer.VoiceConn = nil
+	guildPlayer.HookMu().Unlock()
+
+	opened := 0
+	testutil.Swap(t, player.HookNewAudioStream, func(_ string, _ []string, _ bool, bufSize int, _ func()) (player.HookAudioStream, error) {
+		opened = bufSize
+		return fakeAudioStream(), nil
+	})
+
+	cases := []struct {
+		name string
+		fade player.HookFadeSettingsFields
+		want int
+	}{
+		{name: "no effects", want: 500},
+		{name: "fade-in", fade: player.HookFadeSettingsFields{FadeIn: true}, want: 500},
+		{name: "fade-out", fade: player.HookFadeSettingsFields{FadeOut: true}, want: 2000},
+		{name: "crossfade", fade: player.HookFadeSettingsFields{Crossfade: true}, want: 2000},
+		{name: "automix", fade: player.HookFadeSettingsFields{AutoMix: true}, want: 2000},
+		{name: "trim silence", fade: player.HookFadeSettingsFields{TrimSilence: true}, want: 2000},
+	}
+
+	for i := range cases {
+		tc := &cases[i]
+		t.Run(tc.name, func(t *testing.T) {
+			opened = 0
+			err := player.HookPlayAudio(guildPlayer, song, "fake://url", 0, false, 128000, make(chan struct{}, 1), player.HookCreateFadeSettings(&tc.fade), func(*queue.Song) {})
+			if err == nil || !strings.Contains(err.Error(), "voice connection is nil") {
+				t.Fatalf("got %v, want a nil-voice-connection error", err)
+			}
+			if opened != tc.want {
+				t.Errorf("buffer size = %d, want %d", opened, tc.want)
+			}
+		})
 	}
 }
 

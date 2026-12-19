@@ -20,8 +20,8 @@ type streamRef struct {
 }
 
 var (
-	newAudioStream = func(binary string, args []string, collectTail bool, onExit func()) (audioStream, error) {
-		return ffmpeg.Start(binary, args, collectTail, onExit)
+	newAudioStream = func(binary string, args []string, collectTail bool, bufSize int, onExit func()) (audioStream, error) {
+		return ffmpeg.Start(binary, args, collectTail, bufSize, onExit)
 	}
 	newAudioStreamPipe = func(binary string, args []string, stdin io.ReadCloser, collectTail bool, onExit func()) (audioStream, error) {
 		return ffmpeg.StartPipe(binary, args, stdin, collectTail, onExit)

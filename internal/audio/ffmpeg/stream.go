@@ -19,6 +19,7 @@ const (
 	StallTimeout = 30 * time.Second
 
 	BufSize             = 2000
+	ShortBufSize        = 500
 	tailSamplesPerFrame = 480
 	TailWindowSeconds   = 90
 	tailCapacitySamples = 24000 * TailWindowSeconds
@@ -141,14 +142,14 @@ func PipeArgs(normalization bool) []string {
 }
 
 func StartPipe(binary string, args []string, stdin io.ReadCloser, collectTail bool, onExit func()) (*Stream, error) {
-	return start(binary, args, stdin, collectTail, onExit)
+	return start(binary, args, stdin, collectTail, BufSize, onExit)
 }
 
-func Start(binary string, args []string, collectTail bool, onExit func()) (*Stream, error) {
-	return start(binary, args, nil, collectTail, onExit)
+func Start(binary string, args []string, collectTail bool, bufSize int, onExit func()) (*Stream, error) {
+	return start(binary, args, nil, collectTail, bufSize, onExit)
 }
 
-func start(binary string, args []string, stdin io.ReadCloser, collectTail bool, onExit func()) (*Stream, error) {
+func start(binary string, args []string, stdin io.ReadCloser, collectTail bool, bufSize int, onExit func()) (*Stream, error) {
 	ffmpeg := exec.Command(binary, args...) // #nosec G204
 	closeStdin := func() {}
 	if stdin != nil {
@@ -173,7 +174,7 @@ func start(binary string, args []string, stdin io.ReadCloser, collectTail bool, 
 	}
 
 	s := &Stream{
-		pcmChan:  make(chan []int16, BufSize),
+		pcmChan:  make(chan []int16, bufSize),
 		errChan:  make(chan error, 1),
 		stopChan: make(chan struct{}),
 		ffmpeg:   ffmpeg,

@@ -88,6 +88,13 @@ func opusBitrateFor(channelBitrate int) int {
 	return bitrate
 }
 
+func bufSizeFor(fade *fadeSettings) int {
+	if fade.fadeOut || fade.crossfade || fade.autoMix || fade.trimSilence {
+		return ffmpeg.BufSize
+	}
+	return ffmpeg.ShortBufSize
+}
+
 func fadeInGainAt(frame, startFrame, frames int) (float64, bool) {
 	if frames <= 0 || frame >= startFrame+frames {
 		return 1.0, false
@@ -102,7 +109,7 @@ func fadeOutGainAt(frame, startFrame, frames int) (float64, bool) {
 	return dsp.QSinOut(float64(frame-startFrame) / float64(frames)), true
 }
 
-func openPlaybackStream(player *GuildPlayer, song *queue.Song, streamURL string, seekTime, bitrate int, normalization, collectTail bool) (audioStream, error) {
+func openPlaybackStream(player *GuildPlayer, song *queue.Song, streamURL string, seekTime, bitrate int, normalization, collectTail bool, bufSize int) (audioStream, error) {
 	if song.IsLive() {
 		logger.Debugf("Opening live yt-dlp pipe for guild: %s", player.GuildID)
 		return player.startLiveStream(song.URL(), bitrate, normalization, collectTail)
@@ -137,7 +144,7 @@ func openPlaybackStream(player *GuildPlayer, song *queue.Song, streamURL string,
 		"pipe:1",
 	)
 
-	return player.startStream(args, collectTail)
+	return player.startStream(args, collectTail, bufSize)
 }
 
 func acquireOpusEncoder(resumeMode bool, pending *PendingStream, bitrate int, guildID string) (*opus.Encoder, error) {
@@ -219,7 +226,7 @@ func playAudio(player *GuildPlayer, song *queue.Song, streamURL string, seekTime
 	}
 
 	if stream == nil {
-		opened, openErr := openPlaybackStream(player, song, streamURL, seekTime, bitrate, normalization, collectTail)
+		opened, openErr := openPlaybackStream(player, song, streamURL, seekTime, bitrate, normalization, collectTail, bufSizeFor(fade))
 		if openErr != nil {
 			return openErr
 		}

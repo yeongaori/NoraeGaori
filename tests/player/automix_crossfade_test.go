@@ -70,7 +70,12 @@ func stubAudioStream(t *testing.T) player.HookAudioStream {
 
 	stream := newFakeStream(0)
 
-	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, func()) (player.HookAudioStream, error) { return stream, nil })
+	testutil.Swap(t, player.HookNewAudioStream, func(_ string, _ []string, _ bool, bufSize int, _ func()) (player.HookAudioStream, error) {
+		if bufSize != ffmpeg.BufSize {
+			t.Errorf("buffer size = %d, want %d", bufSize, ffmpeg.BufSize)
+		}
+		return stream, nil
+	})
 
 	return stream
 }
@@ -78,7 +83,7 @@ func stubAudioStream(t *testing.T) player.HookAudioStream {
 func failingAudioStream(t *testing.T) {
 	t.Helper()
 
-	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, func()) (player.HookAudioStream, error) { return nil, errFakeStream })
+	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, int, func()) (player.HookAudioStream, error) { return nil, errFakeStream })
 }
 
 func crossfadeFade() *player.HookFadeSettings {

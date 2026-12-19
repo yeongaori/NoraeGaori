@@ -47,6 +47,7 @@ type HookGuildPlayerFields struct {
 
 type HookFadeSettingsFields struct {
 	FadeIn         bool
+	FadeOut        bool
 	AutoMix        bool
 	Crossfade      bool
 	TrimSilence    bool
@@ -185,6 +186,7 @@ func HookCreateGuildPlayer(fields *HookGuildPlayerFields) *GuildPlayer {
 func HookCreateFadeSettings(fields *HookFadeSettingsFields) *fadeSettings {
 	return &fadeSettings{
 		fadeIn:         fields.FadeIn,
+		fadeOut:        fields.FadeOut,
 		autoMix:        fields.AutoMix,
 		crossfade:      fields.Crossfade,
 		trimSilence:    fields.TrimSilence,
@@ -264,8 +266,8 @@ func (player *GuildPlayer) HookStartLiveStream(url string, bitrate int, normaliz
 	return player.startLiveStream(url, bitrate, normalization, collectTail)
 }
 
-func (player *GuildPlayer) HookStartStream(args []string, collectTail bool) (audioStream, error) {
-	return player.startStream(args, collectTail)
+func (player *GuildPlayer) HookStartStream(args []string, collectTail bool, bufSize int) (audioStream, error) {
+	return player.startStream(args, collectTail, bufSize)
 }
 
 func (cs *crossfadeState) HookArmed() *bool {

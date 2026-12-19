@@ -252,7 +252,7 @@ func (cs *crossfadeState) createPlan(player *GuildPlayer, es *ffmpeg.EndState, s
 	resolved.ClampRolls(analysisPeriodSec(aAnal), placement.crossfadeFrames)
 
 	bArgs := ffmpeg.Args(nextURL, placement.bSeekSec, normalization, placement.bTempo)
-	bStream, err := player.startStream(bArgs, fade.autoMix || fade.trimSilence)
+	bStream, err := player.startStream(bArgs, fade.autoMix || fade.trimSilence, ffmpeg.BufSize)
 	if err != nil {
 		scope.Warnf("failed to start next stream for guild %s: %v", guildID, err)
 		return nil
