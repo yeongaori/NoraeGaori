@@ -3,6 +3,7 @@ package dependency
 import (
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	"noraegaori/internal/dependency/mirror"
 	"noraegaori/internal/logger"
@@ -43,10 +44,16 @@ func FFmpegLocationArgs(binary *Binary) []string {
 }
 
 func prepareFFmpeg(target *mirror.Platform) error {
-	if binary, ok := findSystemFFmpeg(); ok == true {
-		ffmpegSlot.replace(binary)
-		logger.Infof("Using the system ffmpeg at %s", binary.Path)
-		return nil
+	system, hasSystem := findSystemFFmpeg()
+	missing := ""
+	if hasSystem == true {
+		missing = strings.Join(findMissingFilters(system.Path), ", ")
+		if missing == "" {
+			ffmpegSlot.replace(system)
+			logger.Infof("Using the system ffmpeg at %s", system.Path)
+			return nil
+		}
+		logger.Warnf("The system ffmpeg lacks %s, looking for another build", missing)
 	}
 
 	if binary, ok := newestInstalled(ffmpegTool, target); ok == true {
@@ -59,6 +66,12 @@ func prepareFFmpeg(target *mirror.Platform) error {
 	if binary != nil {
 		ffmpegSlot.replace(binary)
 		logger.Infof("Downloaded ffmpeg build %s", binary.Version)
+		return nil
+	}
+
+	if hasSystem == true {
+		ffmpegSlot.replace(system)
+		logger.Warnf("Using the system ffmpeg without %s", missing)
 		return nil
 	}
 

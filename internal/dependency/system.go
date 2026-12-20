@@ -5,9 +5,12 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"noraegaori/internal/logger"
 )
+
+var requiredFilters = []string{"dynaudnorm", "asendcmd", "atempo"}
 
 func findSystemTool(t *tool) (*Binary, bool) {
 	binaryPath, err := exec.LookPath(t.name)
@@ -49,6 +52,25 @@ func findSystemFFmpeg() (*Binary, bool) {
 		return nil, false
 	}
 	return &Binary{Tool: ffmpegTool.name, Path: binaryPath, isSystem: true}, true
+}
+
+func findMissingFilters(binaryPath string) []string {
+	output, err := runVersionCommand(binaryPath, "-filters")
+	if err != nil {
+		logger.Debugf("Failed to list the filters of %s: %v", binaryPath, err)
+	}
+
+	missing := slices.Clone(requiredFilters)
+	for line := range strings.Lines(output) {
+		fields := strings.Fields(line)
+		if len(fields) < 2 {
+			continue
+		}
+		missing = slices.DeleteFunc(missing, func(name string) bool {
+			return name == fields[1]
+		})
+	}
+	return missing
 }
 
 func addNvmNodeToPath() {

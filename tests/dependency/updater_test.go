@@ -79,22 +79,90 @@ func TestPrepareFFmpegOffline(t *testing.T) {
 	}
 }
 
+func filterList(lines ...string) string {
+	return "ffmpeg version 7.1.1\nFilters:\n  | = Source or sink filter\n .. other A->A Unlike dynaudnorm, asendcmd and atempo.\n" + strings.Join(lines, "\n")
+}
+
 func TestPrepareSystemFFmpeg(t *testing.T) {
+	cases := []struct {
+		name  string
+		lines []string
+	}{
+		{"three flag columns", []string{" ... asendcmd A->A Send commands to filters.", " ..C atempo A->A Adjust audio tempo.", " TSC dynaudnorm A->A Dynamic Audio Normalizer."}},
+		{"two flag columns", []string{" .. asendcmd A->A Send commands to filters.", " .. atempo A->A Adjust audio tempo.", " TS dynaudnorm A->A Dynamic Audio Normalizer."}},
+	}
+
+	for i := range cases {
+		tc := &cases[i]
+		t.Run(tc.name, func(t *testing.T) {
+			useWorkingDirectory(t)
+			resetState(t)
+			read := logtest.Capture(t)
+			usePath(t, fakeRuntimes(t, map[string]string{"ffmpeg": filterList(tc.lines...)}))
+			useFFmpegTool(t, installableFFmpeg(t, "2026.09.27.1323"))
+			useJsRuntimes(t, stubTool("deno", noBuildMirror("deno-github")))
+
+			if err := dependency.Prepare(); err != nil {
+				t.Fatalf("Prepare returned %v, want nil because a missing JS runtime is only a warning", err)
+			}
+			if got := dependency.HookFfmpegSlot.HookCurrent(); got == nil || *got.HookIsSystem() == false {
+				t.Errorf("got %+v, want the system ffmpeg", got)
+			}
+			if strings.Contains(read(), "No JavaScript runtime is available") == false {
+				t.Errorf("got log %q, want the JS runtime warning", read())
+			}
+		})
+	}
+}
+
+func TestPrepareFFmpegMissingFilter(t *testing.T) {
+	cases := []struct {
+		missing string
+		lines   []string
+	}{
+		{"dynaudnorm", []string{" ... asendcmd A->A", " ..C atempo A->A"}},
+		{"asendcmd", []string{" ..C atempo A->A", " TSC dynaudnorm A->A"}},
+		{"atempo", []string{" ... asendcmd A->A", " TSC dynaudnorm A->A"}},
+		{"dynaudnorm, asendcmd, atempo", nil},
+	}
+
+	for i := range cases {
+		tc := &cases[i]
+		t.Run(tc.missing, func(t *testing.T) {
+			useWorkingDirectory(t)
+			resetState(t)
+			read := logtest.Capture(t)
+			usePath(t, fakeRuntimes(t, map[string]string{"ffmpeg": filterList(tc.lines...)}))
+			useFFmpegTool(t, installableFFmpeg(t, "2026.09.27.1323"))
+
+			if err := dependency.HookPrepareFFmpeg(linuxAmd64); err != nil {
+				t.Fatalf("prepareFFmpeg returned %v, want nil", err)
+			}
+			if got := dependency.HookFfmpegSlot.HookCurrent(); got == nil || got.Version != "2026.09.27.1323" || *got.HookIsSystem() == true {
+				t.Errorf("got %+v, want the downloaded build", got)
+			}
+			if want := "The system ffmpeg lacks " + tc.missing + ", looking for another build"; strings.Contains(read(), want) == false {
+				t.Errorf("got log %q, want %q", read(), want)
+			}
+		})
+	}
+}
+
+func TestPrepareFFmpegKeepsSystem(t *testing.T) {
 	useWorkingDirectory(t)
 	resetState(t)
 	read := logtest.Capture(t)
-	usePath(t, fakeRuntimes(t, map[string]string{"ffmpeg": "ffmpeg version 7.1.1"}))
+	usePath(t, fakeRuntimes(t, map[string]string{"ffmpeg": filterList(" ... asendcmd A->A")}))
 	useFFmpegTool(t, unreachableMirror("ffmpeg-github"))
-	useJsRuntimes(t, stubTool("deno", noBuildMirror("deno-github")))
 
-	if err := dependency.Prepare(); err != nil {
-		t.Fatalf("Prepare returned %v, want nil because a missing JS runtime is only a warning", err)
+	if err := dependency.HookPrepareFFmpeg(linuxAmd64); err != nil {
+		t.Fatalf("prepareFFmpeg returned %v, want nil", err)
 	}
 	if got := dependency.HookFfmpegSlot.HookCurrent(); got == nil || *got.HookIsSystem() == false {
 		t.Errorf("got %+v, want the system ffmpeg", got)
 	}
-	if strings.Contains(read(), "No JavaScript runtime is available") == false {
-		t.Errorf("got log %q, want the JS runtime warning", read())
+	if want := "Using the system ffmpeg without dynaudnorm, atempo"; strings.Contains(read(), want) == false {
+		t.Errorf("got log %q, want %q", read(), want)
 	}
 }
 
