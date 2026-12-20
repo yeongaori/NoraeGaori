@@ -67,7 +67,7 @@ func textMessage(content string, roles ...string) *discordgo.MessageCreate {
 func wantChannelReply(t *testing.T, request *discordtest.Request, want string) {
 	t.Helper()
 
-	if text := discordtest.EmbedText(discordtest.ReplyEmbed(t, request)); !strings.Contains(text, want) {
+	if text := discordtest.EmbedText(discordtest.ReplyEmbed(t, request)); strings.Contains(text, want) == false {
 		t.Errorf("the reply %q does not contain %q", text, want)
 	}
 	if got := discordtest.JSONAt(t, request.Body, "message_reference", "message_id"); got != "111" {
@@ -124,7 +124,7 @@ func TestHandleMessageIgnoresText(t *testing.T) {
 		command.HandleMessage(session, message)
 	}
 
-	if *called {
+	if *called == true {
 		t.Error("a message that is not a command ran the handler")
 	}
 	if sent := requests(); len(sent) != 0 {
@@ -144,7 +144,7 @@ func TestHandleMessageServerPrefix(t *testing.T) {
 
 	command.HandleMessage(session, textMessage("?probe"))
 
-	if !*called {
+	if *called == false {
 		t.Error("a command with the server's own prefix did not run")
 	}
 }
@@ -166,7 +166,7 @@ func TestHandleMessagePrefixFallback(t *testing.T) {
 
 	command.HandleMessage(session, textMessage("!probe"))
 
-	if !*called {
+	if *called == false {
 		t.Error("a command with the configured prefix did not run when the server prefix was unreadable")
 	}
 }
@@ -178,7 +178,7 @@ func TestHandleMessageRefusesMember(t *testing.T) {
 
 	command.HandleMessage(session, textMessage("!probeadmin", dispatchMemberRole))
 
-	if *called {
+	if *called == true {
 		t.Error("an admin-only handler ran for a member without the admin role")
 	}
 	sent := requests()
@@ -195,13 +195,13 @@ func TestHandleMessageAdminRoles(t *testing.T) {
 
 	command.HandleMessage(session, textMessage("!probeadmin", dispatchAdminRole))
 
-	if !*called {
+	if *called == false {
 		t.Error("an admin-only handler did not run for a member with the admin role")
 	}
 	sent := requests()
 	for i := range sent {
 		request := &sent[i]
-		if strings.Contains(request.Path, "/members/") {
+		if strings.Contains(request.Path, "/members/") == true {
 			t.Errorf("requested %s %s, want no member lookup", request.Method, request.Path)
 		}
 	}
@@ -214,7 +214,7 @@ func TestHandleMessageReportsFailure(t *testing.T) {
 
 	command.HandleMessage(session, textMessage("!probefail"))
 
-	if !*called {
+	if *called == false {
 		t.Error("the failing handler did not run")
 	}
 	sent := requests()
@@ -231,7 +231,7 @@ func TestHandleMessageReportsPanic(t *testing.T) {
 
 	command.HandleMessage(session, textMessage("!probepanic"))
 
-	if !*called {
+	if *called == false {
 		t.Error("the panicking handler did not run")
 	}
 	sent := requests()
@@ -250,7 +250,7 @@ func TestHandleInteractionQuietOnReply(t *testing.T) {
 
 	command.HandleInteraction(session, discordtest.SlashInteraction(dispatchGuildID, "probereply", discordtest.Member(dispatchGuildID, "plain")))
 
-	if !*called {
+	if *called == false {
 		t.Error("the handler did not run")
 	}
 	if sent := requests(); len(sent) != 1 {
@@ -271,10 +271,10 @@ func TestHandleInteractionEditsAfterDefer(t *testing.T) {
 
 	sent := requests()
 	last := &sent[len(sent)-1]
-	if last.Method != http.MethodPatch || !strings.HasSuffix(last.Path, "/messages/@original") {
+	if last.Method != http.MethodPatch || strings.HasSuffix(last.Path, "/messages/@original") == false {
 		t.Errorf("last request = %s %s, want an edit of the deferred reply", last.Method, last.Path)
 	}
-	if text := discordtest.EmbedText(discordtest.ReplyEmbed(t, last)); !strings.Contains(text, "probedefer panicked") {
+	if text := discordtest.EmbedText(discordtest.ReplyEmbed(t, last)); strings.Contains(text, "probedefer panicked") == false {
 		t.Errorf("the reply %q does not contain %q", text, "probedefer panicked")
 	}
 }
@@ -288,10 +288,10 @@ func TestHandleMessageEditsAfterDefer(t *testing.T) {
 
 	sent := requests()
 	last := &sent[len(sent)-1]
-	if last.Method != http.MethodPatch || !strings.HasPrefix(last.Path, "/channels/222/messages/") {
+	if last.Method != http.MethodPatch || strings.HasPrefix(last.Path, "/channels/222/messages/") == false {
 		t.Errorf("last request = %s %s, want an edit of the loading message", last.Method, last.Path)
 	}
-	if text := discordtest.EmbedText(discordtest.ReplyEmbed(t, last)); !strings.Contains(text, "probedefer panicked") {
+	if text := discordtest.EmbedText(discordtest.ReplyEmbed(t, last)); strings.Contains(text, "probedefer panicked") == false {
 		t.Errorf("the reply %q does not contain %q", text, "probedefer panicked")
 	}
 }
@@ -306,7 +306,7 @@ func TestHandleMessageQuietOnReply(t *testing.T) {
 
 	command.HandleMessage(session, textMessage("!probereply"))
 
-	if !*called {
+	if *called == false {
 		t.Error("the handler did not run")
 	}
 	if sent := requests(); len(sent) != 1 {

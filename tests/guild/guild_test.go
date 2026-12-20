@@ -68,14 +68,14 @@ func TestInvalidateCachesForgets(t *testing.T) {
 	guild.HookLanguageCacheMux.RLock()
 	_, langCached := (*guild.HookLanguageCacheLoaded)[guildID]
 	guild.HookLanguageCacheMux.RUnlock()
-	if langCached {
+	if langCached == true {
 		t.Error("language cache should be empty after invalidation")
 	}
 
 	guild.HookPrefixCacheMux.RLock()
 	_, prefixCached := (*guild.HookPrefixCacheLoaded)[guildID]
 	guild.HookPrefixCacheMux.RUnlock()
-	if prefixCached {
+	if prefixCached == true {
 		t.Error("prefix cache should be empty after invalidation")
 	}
 }

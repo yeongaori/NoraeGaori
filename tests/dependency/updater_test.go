@@ -36,7 +36,7 @@ func TestPrepareFFmpegNoBuild(t *testing.T) {
 	useJsRuntimes(t, stubTool("deno", deno))
 
 	err := dependency.HookPrepareFFmpeg(&mirror.Platform{GOOS: "linux", GOARCH: "386"})
-	if err == nil || !strings.Contains(err.Error(), "no download exists for linux/386; install it with the system package manager") {
+	if err == nil || strings.Contains(err.Error(), "no download exists for linux/386; install it with the system package manager") == false {
 		t.Errorf("got %v, want the no-build error with an install hint", err)
 	}
 
@@ -55,7 +55,7 @@ func TestPrepareFFmpegDownloadFails(t *testing.T) {
 	useFFmpegTool(t, unreachableMirror("ffmpeg-github"), unreachableMirror("btbn"))
 
 	err := dependency.HookPrepareFFmpeg(linuxAmd64)
-	if err == nil || !strings.Contains(err.Error(), "the download failed: ffmpeg-github is unreachable; install it with the system package manager or check the network") {
+	if err == nil || strings.Contains(err.Error(), "the download failed: ffmpeg-github is unreachable; install it with the system package manager or check the network") == false {
 		t.Errorf("got %v, want the download failure reported", err)
 	}
 }
@@ -71,7 +71,7 @@ func TestPrepareFFmpegOffline(t *testing.T) {
 	if err := dependency.HookPrepareFFmpeg(linuxAmd64); err != nil {
 		t.Fatalf("prepareFFmpeg returned %v, want the installed build used", err)
 	}
-	if got := dependency.HookFfmpegSlot.HookCurrent(); got == nil || !strings.HasSuffix(got.Path, path) {
+	if got := dependency.HookFfmpegSlot.HookCurrent(); got == nil || strings.HasSuffix(got.Path, path) == false {
 		t.Errorf("got %+v, want the installed build", got)
 	}
 	if unreachable.calls.Load() != 0 {
@@ -90,10 +90,10 @@ func TestPrepareSystemFFmpeg(t *testing.T) {
 	if err := dependency.Prepare(); err != nil {
 		t.Fatalf("Prepare returned %v, want nil because a missing JS runtime is only a warning", err)
 	}
-	if got := dependency.HookFfmpegSlot.HookCurrent(); got == nil || !*got.HookIsSystem() {
+	if got := dependency.HookFfmpegSlot.HookCurrent(); got == nil || *got.HookIsSystem() == false {
 		t.Errorf("got %+v, want the system ffmpeg", got)
 	}
-	if !strings.Contains(read(), "No JavaScript runtime is available") {
+	if strings.Contains(read(), "No JavaScript runtime is available") == false {
 		t.Errorf("got log %q, want the JS runtime warning", read())
 	}
 }
@@ -108,10 +108,10 @@ func TestPrepareFFmpegDownloads(t *testing.T) {
 		t.Fatalf("prepareFFmpeg returned %v, want the second mirror's build", err)
 	}
 	got := dependency.HookFfmpegSlot.HookCurrent()
-	if got == nil || got.Version != "2026.09.27.1323" || *got.HookIsSystem() {
+	if got == nil || got.Version != "2026.09.27.1323" || *got.HookIsSystem() == true {
 		t.Fatalf("got %+v, want the downloaded build", got)
 	}
-	if !exists(filepath.Join(filepath.Dir(got.Path), "ffprobe")) {
+	if exists(filepath.Join(filepath.Dir(got.Path), "ffprobe")) == false {
 		t.Error("ffprobe was not installed next to ffmpeg")
 	}
 }
@@ -130,7 +130,7 @@ func TestIsFFmpegUpdateDue(t *testing.T) {
 			t.Errorf("isFFmpegUpdateDue(2026.09.18.1845, %s) = %v, want %v", latest, got, want)
 		}
 	}
-	if !dependency.HookIsFFmpegUpdateDue("custom", "2026.09.25.1845") || dependency.HookIsFFmpegUpdateDue("custom", "custom") {
+	if dependency.HookIsFFmpegUpdateDue("custom", "2026.09.25.1845") == false || dependency.HookIsFFmpegUpdateDue("custom", "custom") == true {
 		t.Error("an unparsable version must update only when it differs")
 	}
 }
@@ -162,7 +162,7 @@ func TestCheckUpdatesWeeklyFFmpeg(t *testing.T) {
 	if got := dependency.HookFfmpegSlot.HookCurrent(); got.Version != "2026.09.25.1845" {
 		t.Fatalf("got %+v, want the week-newer build", got)
 	}
-	if exists(old.Path) {
+	if exists(old.Path) == true {
 		t.Error("the unheld old build was not removed")
 	}
 }
@@ -199,13 +199,13 @@ func TestCheckUpdatesMovesToDeno(t *testing.T) {
 	dependency.HookUpdateJsRuntime(linuxAmd64)
 	dependency.HookRemoveRetired()
 
-	if got := dependency.JsRuntimeArg(); !strings.HasPrefix(got, "deno:") {
+	if got := dependency.JsRuntimeArg(); strings.HasPrefix(got, "deno:") == false {
 		t.Errorf("got %q, want the newly available deno", got)
 	}
-	if exists(node.Path) {
+	if exists(node.Path) == true {
 		t.Error("the replaced node was not removed")
 	}
-	if !strings.Contains(read(), "Using the downloaded deno 2.9.7") {
+	if strings.Contains(read(), "Using the downloaded deno 2.9.7") == false {
 		t.Errorf("got log %q, want the switch announced", read())
 	}
 }
@@ -253,7 +253,7 @@ func TestCheckUpdatesUnknownRuntime(t *testing.T) {
 
 	dependency.HookUpdateJsRuntime(linuxAmd64)
 
-	if got := dependency.JsRuntimeArg(); !strings.HasPrefix(got, "node:") {
+	if got := dependency.JsRuntimeArg(); strings.HasPrefix(got, "node:") == false {
 		t.Errorf("got %q, want the whole priority list checked", got)
 	}
 }
@@ -265,7 +265,7 @@ func TestCheckUpdatesFindsRuntime(t *testing.T) {
 
 	dependency.HookUpdateJsRuntime(linuxAmd64)
 
-	if got := dependency.JsRuntimeArg(); !strings.HasPrefix(got, "deno:") {
+	if got := dependency.JsRuntimeArg(); strings.HasPrefix(got, "deno:") == false {
 		t.Errorf("got %q, want deno found on a later check", got)
 	}
 }

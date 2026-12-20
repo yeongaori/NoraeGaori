@@ -30,15 +30,15 @@ func writeWatchedFile(t *testing.T, path, contents string) os.FileInfo {
 func TestIsDuplicateWritePerPath(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.json")
 
-	if config.HookIsDuplicateWrite(path, []byte("{}")) {
+	if config.HookIsDuplicateWrite(path, []byte("{}")) == true {
 		t.Error("the first event for a path was reported as a duplicate")
 	}
-	if !config.HookIsDuplicateWrite(path, []byte("{}")) {
+	if config.HookIsDuplicateWrite(path, []byte("{}")) == false {
 		t.Error("a repeat event with the same content was not reported as a duplicate")
 	}
 
 	other := filepath.Join(t.TempDir(), "admins.json")
-	if config.HookIsDuplicateWrite(other, []byte("{}")) {
+	if config.HookIsDuplicateWrite(other, []byte("{}")) == true {
 		t.Error("a different path was reported as a duplicate")
 	}
 }
@@ -46,10 +46,10 @@ func TestIsDuplicateWritePerPath(t *testing.T) {
 func TestIsDuplicateWriteNewContent(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.json")
 
-	if config.HookIsDuplicateWrite(path, []byte("{}")) {
+	if config.HookIsDuplicateWrite(path, []byte("{}")) == true {
 		t.Fatal("the first event was reported as a duplicate")
 	}
-	if config.HookIsDuplicateWrite(path, []byte(`{"prefix":"?"}`)) {
+	if config.HookIsDuplicateWrite(path, []byte(`{"prefix":"?"}`)) == true {
 		t.Error("a genuinely modified file was skipped as a duplicate")
 	}
 }
@@ -57,7 +57,7 @@ func TestIsDuplicateWriteNewContent(t *testing.T) {
 func TestIsDuplicateWriteMissingFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "gone.json")
 	for range 2 {
-		if config.HookIsDuplicateWrite(path, nil) {
+		if config.HookIsDuplicateWrite(path, nil) == true {
 			t.Error("an event with no file contents was reported as a duplicate, which would drop the reload")
 		}
 	}
@@ -72,7 +72,7 @@ func isolateReloads(t *testing.T) {
 	config.HookOnReloadMux.Unlock()
 
 	t.Cleanup(func() {
-		if config.HookOnReloadMux.TryLock() {
+		if config.HookOnReloadMux.TryLock() == true {
 			*config.HookOnReloadCallbacks = previous
 			config.HookOnReloadMux.Unlock()
 		}
@@ -130,7 +130,7 @@ func TestReloadWatchedFileNotifies(t *testing.T) {
 	if got := config.GetConfig().Prefix; got != "?" {
 		t.Errorf("got prefix %q, want %q", got, "?")
 	}
-	if !notified {
+	if notified == false {
 		t.Error("the reload callbacks were not run")
 	}
 }
@@ -244,7 +244,7 @@ func TestInitializeReloadsOnRename(t *testing.T) {
 
 	deadline := time.Now().Add(5 * time.Second)
 	for reloads.Load() == 0 {
-		if time.Now().After(deadline) {
+		if time.Now().After(deadline) == true {
 			t.Fatal("the file watcher did not reload the changed config")
 		}
 		time.Sleep(10 * time.Millisecond)

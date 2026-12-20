@@ -37,8 +37,8 @@ func waitUntil(t *testing.T, condition func() bool, failure string) {
 	t.Helper()
 
 	deadline := time.Now().Add(2 * time.Second)
-	for !condition() {
-		if time.Now().After(deadline) {
+	for condition() == false {
+		if time.Now().After(deadline) == true {
 			t.Fatal(failure)
 		}
 		time.Sleep(5 * time.Millisecond)
@@ -70,13 +70,13 @@ func TestStartPostsVote(t *testing.T) {
 
 	sent := requests()
 	want := []string{http.MethodPatch + " " + originalReplyPath, http.MethodGet + " " + originalReplyPath}
-	if got := requestPaths(sent); !slices.Equal(got, want) {
+	if got := requestPaths(sent); slices.Equal(got, want) == false {
 		t.Fatalf("sent %v, want %v", got, want)
 	}
-	if body := string(sent[0].RawBody); !strings.Contains(body, `"value":"1/2"`) || !strings.Contains(body, "Skip the song?") {
+	if body := string(sent[0].RawBody); strings.Contains(body, `"value":"1/2"`) == false || strings.Contains(body, "Skip the song?") == false {
 		t.Errorf("the progress embed %s does not show the requester's vote as 1/2", body)
 	}
-	if snapshot, isLive := (*vote.HookActiveVotes).HookSnapshotOf(guildID, vote.KindSkip); !isLive || *snapshot.HookMessageID() != "333" {
+	if snapshot, isLive := (*vote.HookActiveVotes).HookSnapshotOf(guildID, vote.KindSkip); isLive == false || *snapshot.HookMessageID() != "333" {
 		t.Errorf("vote snapshot = (%+v, %v), want a live vote on message 333", snapshot, isLive)
 	}
 	waitUntil(t, func() bool { return slices.Contains(stubs.addedMessages(), "333") }, "the vote prompt reaction was never added")
@@ -126,11 +126,11 @@ func TestStartRefusesSecondVote(t *testing.T) {
 	}
 	body := string(sent[0].RawBody)
 	for _, want := range []string{messages.T(guildID).Votes.InProgress, vote.HookMessageURL(guildID, "chan-"+guildID, "msg-"+guildID)} {
-		if !strings.Contains(body, want) {
+		if strings.Contains(body, want) == false {
 			t.Errorf("the in-progress reply %s does not contain %q", body, want)
 		}
 	}
-	if snapshot, isLive := (*vote.HookActiveVotes).HookSnapshotOf(guildID, vote.KindSkip); !isLive || *snapshot.HookMessageID() != "msg-"+guildID {
+	if snapshot, isLive := (*vote.HookActiveVotes).HookSnapshotOf(guildID, vote.KindSkip); isLive == false || *snapshot.HookMessageID() != "msg-"+guildID {
 		t.Errorf("the running vote was replaced: %+v", snapshot)
 	}
 }
@@ -150,10 +150,10 @@ func TestStartReleasesLostVote(t *testing.T) {
 	}
 
 	sent := requests()
-	if len(sent) != 3 || !strings.Contains(string(sent[2].RawBody), messages.T(guildID).Errors.CommandExecutionError) {
+	if len(sent) != 3 || strings.Contains(string(sent[2].RawBody), messages.T(guildID).Errors.CommandExecutionError) == false {
 		t.Errorf("sent %v, want the progress, the failed lookup and an error reply", requestPaths(sent))
 	}
-	if _, isLive := (*vote.HookActiveVotes).HookSnapshotOf(guildID, vote.KindSkip); isLive {
+	if _, isLive := (*vote.HookActiveVotes).HookSnapshotOf(guildID, vote.KindSkip); isLive == true {
 		t.Error("the vote stayed claimed after its message could not be found")
 	}
 }
@@ -180,7 +180,7 @@ func TestStartFetchesMissingMembers(t *testing.T) {
 	}
 	slices.Sort(paths)
 	want := []string{"/guilds/" + guildID + "/members/uncached1", "/guilds/" + guildID + "/members/uncached2", "/guilds/" + guildID + "/members/uncached3"}
-	if !slices.Equal(paths, want) {
+	if slices.Equal(paths, want) == false {
 		t.Errorf("sent %v, want one member lookup per listener", paths)
 	}
 	if _, err := session.State.Member(guildID, "fetched"); err != nil {

@@ -101,7 +101,7 @@ func (p *AvailabilityPool) worker(id int) {
 
 	for {
 		job, ok := p.nextJob()
-		if !ok {
+		if ok == false {
 			return
 		}
 
@@ -119,15 +119,15 @@ func (p *AvailabilityPool) worker(id int) {
 			BatchID:     job.BatchID,
 		}
 		var videoErr *VideoError
-		if errors.As(err, &videoErr) {
+		if errors.As(err, &videoErr) == true {
 			result.Restriction = videoErr.Restriction
 		}
 
-		if err != nil && p.retryIfNeeded(scope, &job, err, &result) {
+		if err != nil && p.retryIfNeeded(scope, &job, err, &result) == true {
 			continue
 		}
 
-		if !p.deliver(&job, &result) {
+		if p.deliver(&job, &result) == false {
 			return
 		}
 	}
@@ -137,20 +137,20 @@ func (p *AvailabilityPool) retryIfNeeded(scope *logger.Scoped, job *BatchJob, er
 	result.Error = err.Error()
 
 	shouldRetry := false
-	if strings.Contains(err.Error(), "429") ||
-		strings.Contains(err.Error(), "Too Many Requests") ||
-		strings.Contains(err.Error(), "rate limit") {
+	if strings.Contains(err.Error(), "429") == true ||
+		strings.Contains(err.Error(), "Too Many Requests") == true ||
+		strings.Contains(err.Error(), "rate limit") == true {
 		shouldRetry = true
 		scope.Warnf("Rate limit detected for: %s (retry: %d/%d)",
 			job.URL, job.RetryCount, p.maxRetries)
-	} else if strings.Contains(err.Error(), "timeout") ||
-		strings.Contains(err.Error(), "connection") {
+	} else if strings.Contains(err.Error(), "timeout") == true ||
+		strings.Contains(err.Error(), "connection") == true {
 		shouldRetry = true
 		scope.Warnf("Network error for: %s (retry: %d/%d)",
 			job.URL, job.RetryCount, p.maxRetries)
 	}
 
-	if shouldRetry && job.RetryCount < p.maxRetries {
+	if shouldRetry == true && job.RetryCount < p.maxRetries {
 		result.ShouldRetry = true
 
 		delay := p.backoffDelay(job.RetryCount)

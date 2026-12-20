@@ -15,7 +15,7 @@ func assertInitFails(t *testing.T, want string) {
 	t.Helper()
 
 	err := config.Initialize()
-	if err == nil || !strings.Contains(err.Error(), want) {
+	if err == nil || strings.Contains(err.Error(), want) == false {
 		t.Errorf("Initialize() = %v, want an error containing %q", err, want)
 	}
 }

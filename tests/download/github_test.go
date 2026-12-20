@@ -116,7 +116,7 @@ func TestLatestReleasePlain403(t *testing.T) {
 
 	_, err := gh.repo("owner/forbidden").FetchLatest("checksums.sha256")
 	var statusErr *download.StatusError
-	if !errors.As(err, &statusErr) || statusErr.Code != http.StatusForbidden || download.IsRateLimited(err) {
+	if errors.As(err, &statusErr) == false || statusErr.Code != http.StatusForbidden || download.IsRateLimited(err) == true {
 		t.Fatalf("got %v, want the plain 403 without trying github.com", err)
 	}
 }
@@ -130,7 +130,7 @@ func TestLatestReleaseNamesLimit(t *testing.T) {
 	if err == nil {
 		t.Fatal("got nil, want an error when github.com has no tag redirect")
 	}
-	if !download.IsRateLimited(err) || !strings.Contains(err.Error(), "GitHub API rate limit reached") || !strings.Contains(err.Error(), "did not redirect to a release tag") {
+	if download.IsRateLimited(err) == false || strings.Contains(err.Error(), "GitHub API rate limit reached") == false || strings.Contains(err.Error(), "did not redirect to a release tag") == false {
 		t.Errorf("got %q, want the rate limit and the fallback failure named", err)
 	}
 }
@@ -173,7 +173,7 @@ func TestLatestReleaseBadChecksums(t *testing.T) {
 	gh.rateLimit("owner/badsums")
 	gh.web.Files["/owner/badsums/releases/download/latest/checksums.sha256"] = "not a checksum file\n"
 
-	if _, err := gh.repo("owner/badsums").FetchLatest("checksums.sha256"); err == nil || !download.IsRateLimited(err) {
+	if _, err := gh.repo("owner/badsums").FetchLatest("checksums.sha256"); err == nil || download.IsRateLimited(err) == false {
 		t.Errorf("got %v, want the unreadable checksum file reported with the rate limit", err)
 	}
 }
@@ -188,7 +188,7 @@ func TestRateLimitedStatusNamesLimit(t *testing.T) {
 	if got := plain.Error(); got != "https://api.example/x returned status 403" {
 		t.Errorf("got %q, want no rate limit for a plain 403", got)
 	}
-	if download.IsRateLimited(plain) || !download.IsRateLimited(limited) || download.IsRateLimited(errors.New("other")) {
+	if download.IsRateLimited(plain) == true || download.IsRateLimited(limited) == false || download.IsRateLimited(errors.New("other")) == true {
 		t.Error("IsRateLimited does not match the RateLimited flag")
 	}
 }

@@ -31,29 +31,29 @@ func parseRestriction(status, reason string, msgs []string) Restriction {
 
 	switch status {
 	case "LOGIN_REQUIRED":
-		if strings.Contains(reasonLower, "private") || strings.Contains(messagesStr, "private") {
+		if strings.Contains(reasonLower, "private") == true || strings.Contains(messagesStr, "private") == true {
 			return RestrictionPrivateVideo
 		}
-		if ytdlpUpdater.IsBotCheckError(reason) || ytdlpUpdater.IsBotCheckError(messagesStr) {
+		if ytdlpUpdater.IsBotCheckError(reason) == true || ytdlpUpdater.IsBotCheckError(messagesStr) == true {
 			return RestrictionBotCheck
 		}
 		return RestrictionAgeRestricted
 
 	case "UNPLAYABLE":
 		switch {
-		case strings.Contains(reasonLower, "country") || strings.Contains(reasonLower, "region"):
+		case strings.Contains(reasonLower, "country") == true || strings.Contains(reasonLower, "region") == true:
 			return RestrictionGeoRestricted
-		case strings.Contains(reasonLower, "members") || strings.Contains(reasonLower, "membership"):
+		case strings.Contains(reasonLower, "members") == true || strings.Contains(reasonLower, "membership") == true:
 			return RestrictionMembersOnly
-		case strings.Contains(reasonLower, "premium"):
+		case strings.Contains(reasonLower, "premium") == true:
 			return RestrictionPremiumOnly
-		case strings.Contains(reasonLower, "copyright"):
+		case strings.Contains(reasonLower, "copyright") == true:
 			return RestrictionCopyright
 		}
 		return RestrictionUnplayable
 
 	case "ERROR":
-		if strings.Contains(reasonLower, "unavailable") {
+		if strings.Contains(reasonLower, "unavailable") == true {
 			return RestrictionDeletedVideo
 		}
 		return RestrictionUnavailable

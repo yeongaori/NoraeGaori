@@ -17,7 +17,7 @@ func InitializeCommands() {
 	t := messages.T()
 	cmd := func(name string) messages.CommandStrings {
 		if t != nil {
-			if c, ok := t.Commands[name]; ok {
+			if c, ok := t.Commands[name]; ok == true {
 				return c
 			}
 		}

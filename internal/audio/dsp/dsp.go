@@ -117,7 +117,7 @@ func (f *Filter) Reset() {
 }
 
 func (f *Filter) ProcessStereo(buf []float64) {
-	if f.bypass {
+	if f.bypass == true {
 		return
 	}
 	coefficients := f.filterCoefficients

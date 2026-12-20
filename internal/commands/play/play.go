@@ -14,11 +14,11 @@ import (
 
 func HandlePlay(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	query, voiceChannelID, ok := readPlayRequest(s, i)
-	if !ok {
+	if ok == false {
 		return nil
 	}
 
-	if youtube.IsYouTubeURL(query) {
+	if youtube.IsYouTubeURL(query) == true {
 		analysis := youtube.AnalyzeYouTubeURL(query)
 		logger.Debugf("URL analysis: type=%s, videoID=%s, playlistID=%s", analysis.Type, analysis.VideoID, analysis.PlaylistID)
 
@@ -41,7 +41,7 @@ func HandlePlay(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	isFirstSong := q != nil && q.SongCount() == 1
 
 	var embed *discordgo.MessageEmbed
-	if isFirstSong {
+	if isFirstSong == true {
 		embed = loadingSongEmbed(i.GuildID, song, i.Member.User.Username)
 	} else {
 		embed = youtubeSongEmbed(i.GuildID, messages.ColorSuccess, messages.T(i.GuildID).Titles.Added, "", song)
@@ -49,7 +49,7 @@ func HandlePlay(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 
 	_ = discord.UpdateResponseEmbed(s, i, embed)
 
-	if isFirstSong {
+	if isFirstSong == true {
 		msg, err := discord.GetResponseMessage(s, i)
 		if err == nil {
 			player.SetLoadingMessage(i.GuildID, msg)

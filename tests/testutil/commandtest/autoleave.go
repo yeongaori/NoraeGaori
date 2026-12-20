@@ -22,7 +22,7 @@ func AutoLeave(isEnabled bool) (func(t *testing.T), func(t *testing.T, reply map
 	check := func(t *testing.T, _ map[string]any) {
 		t.Helper()
 		if isKept := player.GetPlayer(GuildID) == before; isKept == isEnabled {
-			t.Errorf("the player was kept = %v with auto-leave %v, want %v", isKept, isEnabled, !isEnabled)
+			t.Errorf("the player was kept = %v with auto-leave %v, want %v", isKept, isEnabled, isEnabled == false)
 		}
 	}
 

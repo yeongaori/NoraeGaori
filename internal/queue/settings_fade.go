@@ -72,7 +72,7 @@ func SetAutoMixOverrides(guildID string, changes map[string]string) error {
 	err := database.DB.QueryRow(
 		`SELECT COALESCE(automix_overrides, '') FROM guild_settings WHERE guild_id = ?`, guildID,
 	).Scan(&stored)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err != nil && errors.Is(err, sql.ErrNoRows) == false {
 		return fmt.Errorf("failed to read %s: %w", autoMixOverridesColumn, err)
 	}
 
@@ -94,7 +94,7 @@ func SetSongOverrides(guildID string, songID int, changes map[string]string) err
 	err := database.DB.QueryRow(
 		`SELECT COALESCE(automix_overrides, '') FROM songs WHERE guild_id = ? AND id = ?`, guildID, songID,
 	).Scan(&stored)
-	if errors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) == true {
 		return ErrSongNotInQueue
 	}
 	if err != nil {

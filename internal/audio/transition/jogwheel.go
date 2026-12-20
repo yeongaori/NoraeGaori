@@ -81,7 +81,7 @@ func (j *Jogwheel) Process(buf []float64, progress, frameStep float64) {
 		for offset := 0; offset < count; offset += dsp.Channels {
 			i := (first + offset) / dsp.Channels
 			written = rememberSample(history, written, work[offset], work[offset+1]) // #nosec G602
-			if !isEngaged {
+			if isEngaged == false {
 				if progress+float64(i)/float64(steps)*frameStep < start {
 					continue
 				}
@@ -89,11 +89,11 @@ func (j *Jogwheel) Process(buf []float64, progress, frameStep float64) {
 				position = float64(written - 2)
 			}
 			speed, hasStopped := motion.speedAt(float64(elapsed) / dsp.SampleRate)
-			isStopped = isStopped || hasStopped
+			isStopped = isStopped == true || hasStopped == true
 			elapsed++
 			left, right := readHistory(history, written, position)
 			gain := 0.0
-			if !isStopped {
+			if isStopped == false {
 				gain = math.Min(1, math.Abs(speed)/jogFadeSpeed)
 			}
 			work[offset] = left * gain

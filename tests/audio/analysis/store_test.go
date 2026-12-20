@@ -40,7 +40,7 @@ func TestSaveTrackAnalysisRoundTrip(t *testing.T) {
 	loaded.BarOffsets = nil
 	want := *saved
 	want.BarOffsets = nil
-	if !reflect.DeepEqual(*loaded, want) {
+	if reflect.DeepEqual(*loaded, want) == false {
 		t.Errorf("loaded %+v, want %+v", *loaded, want)
 	}
 	if len(offsets) != len(saved.BarOffsets) {

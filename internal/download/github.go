@@ -24,11 +24,11 @@ var rateLimitWarnings sync.Map
 
 func (r *GitHubRepo) FetchLatest(checksumAsset string, extraAssets ...string) (*Release, error) {
 	release, err := FetchRelease(r.APIURL + "/repos/" + r.Repo + "/releases/latest")
-	if err == nil || !IsRateLimited(err) {
+	if err == nil || IsRateLimited(err) == false {
 		return release, err
 	}
 
-	if _, isWarned := rateLimitWarnings.LoadOrStore(r.Repo, struct{}{}); !isWarned {
+	if _, isWarned := rateLimitWarnings.LoadOrStore(r.Repo, struct{}{}); isWarned == false {
 		logger.Debugf("GitHub API rate limit reached, reading %s from github.com instead", r.Repo)
 	}
 
@@ -84,7 +84,7 @@ func (r *GitHubRepo) latestTag() (string, error) {
 
 	location := resp.Header.Get("Location")
 	_, escapedTag, isTagPage := strings.Cut(location, "/releases/tag/")
-	if resp.StatusCode < 300 || resp.StatusCode >= 400 || !isTagPage || escapedTag == "" || strings.Contains(escapedTag, "/") {
+	if resp.StatusCode < 300 || resp.StatusCode >= 400 || isTagPage == false || escapedTag == "" || strings.Contains(escapedTag, "/") == true {
 		return "", fmt.Errorf("%s did not redirect to a release tag (status %d, location %q)", latestURL, resp.StatusCode, location)
 	}
 	return url.PathUnescape(escapedTag)
@@ -112,7 +112,7 @@ func (r *GitHubRepo) publishedAt(tag string) string {
 	}
 	for i := range feed.Entries {
 		entry := &feed.Entries[i]
-		if strings.HasSuffix(entry.ID, "/"+tag) {
+		if strings.HasSuffix(entry.ID, "/"+tag) == true {
 			return entry.Updated
 		}
 	}

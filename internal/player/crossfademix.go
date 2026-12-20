@@ -40,7 +40,7 @@ func (cs *crossfadeState) slideTransition(reason string) {
 }
 
 func (cs *crossfadeState) startNextStream(player *GuildPlayer) bool {
-	stream, err := player.startStream(cs.bArgs, cs.trimSilence || cs.autoMix, ffmpeg.BufSize)
+	stream, err := player.startStream(cs.bArgs, cs.trimSilence == true || cs.autoMix == true, ffmpeg.BufSize)
 	if err != nil {
 		cs.scope.Warnf("failed to start next stream for guild %s: %v", cs.guildID, err)
 		cs.cancel("next stream failed")
@@ -57,7 +57,7 @@ func (cs *crossfadeState) refetchNextStream(player *GuildPlayer) {
 	tempo := cs.bTempo
 	normalization := cs.normalization
 	bitrate := cs.bitrate
-	collectTail := cs.trimSilence || cs.autoMix
+	collectTail := cs.trimSilence == true || cs.autoMix == true
 
 	invalidatePreCache(guildID, songID)
 	cs.bRefetching.Store(true)
@@ -92,14 +92,14 @@ func (cs *crossfadeState) refetchNextStream(player *GuildPlayer) {
 			cs.scope.Warnf("refetched stream failed to start for guild %s: %v", guildID, err)
 			return
 		}
-		if cs.bAborted.Load() {
+		if cs.bAborted.Load() == true {
 			stream.Stop()
 			return
 		}
 		if previous := cs.bRefetch.Swap(&streamRef{stream: stream}); previous != nil {
 			previous.stream.Stop()
 		}
-		if cs.bAborted.Load() {
+		if cs.bAborted.Load() == true {
 			if pending := cs.bRefetch.Swap(nil); pending != nil {
 				pending.stream.Stop()
 			}
@@ -118,12 +118,12 @@ func (cs *crossfadeState) pullBFrame() []int16 {
 	for {
 		select {
 		case bf, ok := <-cs.bStream.PCM():
-			if !ok {
+			if ok == false {
 				return nil
 			}
 			cs.bFramesConsumed++
-			if cs.trimBLead && !cs.bLoudSeen {
-				if dsp.FrameSilent(bf) {
+			if cs.trimBLead == true && cs.bLoudSeen == false {
+				if dsp.FrameSilent(bf) == true {
 					cs.bLeadSkipFrames++
 					continue
 				}
@@ -188,25 +188,25 @@ func (cs *crossfadeState) handoff(player *GuildPlayer, enc *opus.Encoder) {
 }
 
 func (cs *crossfadeState) consume(player *GuildPlayer, conn voiceConnection, stopCh chan struct{}, pcmData []int16, volume float64, enc *opus.Encoder, sentFrames *int) (bool, error) {
-	if !cs.armed || cs.handedOff {
+	if cs.armed == false || cs.handedOff == true {
 		return false, nil
 	}
-	if !cs.active {
-		if cs.bStream == nil && (*sentFrames < cs.transitionFrame-nextStreamLeadFrames || !cs.startNextStream(player)) {
+	if cs.active == false {
+		if cs.bStream == nil && (*sentFrames < cs.transitionFrame-nextStreamLeadFrames || cs.startNextStream(player) == false) {
 			return false, nil
 		}
 		if *sentFrames < cs.transitionFrame {
 			return false, nil
 		}
-		if cs.bFailed() {
-			if !cs.bRetried {
+		if cs.bFailed() == true {
+			if cs.bRetried == false {
 				cs.bRetried = true
 				cs.refetchNextStream(player)
 			}
 			if refetched := cs.bRefetch.Swap(nil); refetched != nil {
 				cs.bStream = refetched.stream
 				cs.scope.Debugf("next stream reopened with a fresh URL for guild: %s", cs.guildID)
-			} else if cs.bRefetching.Load() {
+			} else if cs.bRefetching.Load() == true {
 				cs.slideTransition("next stream refetching")
 				return false, nil
 			} else {
@@ -214,7 +214,7 @@ func (cs *crossfadeState) consume(player *GuildPlayer, conn voiceConnection, sto
 				return false, nil
 			}
 		}
-		if !cs.bReady() {
+		if cs.bReady() == false {
 			cs.slideTransition("next stream not ready")
 			return false, nil
 		}
@@ -242,10 +242,10 @@ func (cs *crossfadeState) consume(player *GuildPlayer, conn voiceConnection, sto
 }
 
 func (cs *crossfadeState) finishOnDrain(player *GuildPlayer, conn voiceConnection, stopCh chan struct{}, enc *opus.Encoder, sentFrames *int) (bool, error) {
-	if !cs.armed || cs.handedOff {
+	if cs.armed == false || cs.handedOff == true {
 		return false, nil
 	}
-	if !cs.active {
+	if cs.active == false {
 		cs.cancel("source drained before transition")
 		return false, nil
 	}
@@ -256,7 +256,7 @@ func (cs *crossfadeState) finishOnDrain(player *GuildPlayer, conn voiceConnectio
 
 	for cs.mixedFrames < cs.crossfadeFrames {
 		var aFrame []int16
-		if cs.beatLoop != nil && cs.beatLoop.IsReady() {
+		if cs.beatLoop != nil && cs.beatLoop.IsReady() == true {
 			aFrame = cs.beatLoop.Next(nil)
 		}
 
@@ -275,7 +275,7 @@ func (cs *crossfadeState) finishOnDrain(player *GuildPlayer, conn voiceConnectio
 
 func (cs *crossfadeState) abort() {
 	cs.bAborted.Store(true)
-	if cs.bStream != nil && !cs.handedOff {
+	if cs.bStream != nil && cs.handedOff == false {
 		cs.bStream.Stop()
 	}
 	if pending := cs.bRefetch.Swap(nil); pending != nil {

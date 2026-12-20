@@ -40,7 +40,7 @@ type parsedYouTubeURL struct {
 
 func parseYouTubeURL(raw string) (*parsedYouTubeURL, bool) {
 	trimmed := strings.TrimSpace(raw)
-	if !schemePrefixRegex.MatchString(trimmed) {
+	if schemePrefixRegex.MatchString(trimmed) == false {
 		trimmed = "https://" + trimmed
 	}
 
@@ -50,7 +50,7 @@ func parseYouTubeURL(raw string) (*parsedYouTubeURL, bool) {
 	}
 
 	host := strings.ToLower(address.Hostname())
-	if !allowedHosts[host] {
+	if allowedHosts[host] == false {
 		return nil, false
 	}
 
@@ -63,7 +63,7 @@ func parseYouTubeURL(raw string) (*parsedYouTubeURL, bool) {
 		VideoID:  findVideoID(host, segments, query.Get("v")),
 	}
 
-	if list := query.Get("list"); playlistIDRegex.MatchString(list) {
+	if list := query.Get("list"); playlistIDRegex.MatchString(list) == true {
 		parsed.PlaylistID = list
 	}
 
@@ -81,15 +81,15 @@ func pathSegments(path string) []string {
 }
 
 func findVideoID(host string, segments []string, queryID string) string {
-	if videoIDRegex.MatchString(queryID) {
+	if videoIDRegex.MatchString(queryID) == true {
 		return queryID
 	}
 
-	if isShortLinkHost(host) && len(segments) > 0 && videoIDRegex.MatchString(segments[0]) {
+	if isShortLinkHost(host) == true && len(segments) > 0 && videoIDRegex.MatchString(segments[0]) == true {
 		return segments[0]
 	}
 
-	if len(segments) > 1 && videoPathPrefixes[strings.ToLower(segments[0])] && videoIDRegex.MatchString(segments[1]) {
+	if len(segments) > 1 && videoPathPrefixes[strings.ToLower(segments[0])] == true && videoIDRegex.MatchString(segments[1]) == true {
 		return segments[1]
 	}
 

@@ -75,7 +75,7 @@ echo https://example.invalid/stream`
 		step := &steps[i]
 		t.Run(step.name, func(t *testing.T) {
 			writeFakeBinary(t, step.script)
-			if step.isExported {
+			if step.isExported == true {
 				export++
 				contents := fmt.Sprintf("# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1900000000\tSAPISID\t%d\n", export)
 				if err := os.WriteFile(cookiesPath, []byte(contents), 0600); err != nil {
@@ -160,7 +160,7 @@ exit 1`)
 	_, err := youtube.GetVideoInfo("", restrictedVideoURL, "requester", "requesterID")
 
 	var videoErr *youtube.VideoError
-	if !errors.As(err, &videoErr) {
+	if errors.As(err, &videoErr) == false {
 		t.Fatalf("err = %v, want a VideoError", err)
 	}
 	if want := messages.T().YouTube.ErrorBotCheck; videoErr.Message != want {
@@ -198,7 +198,7 @@ func TestCheckVideoAvailabilityBotCheck(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CheckVideoAvailability returned %v, want nil", err)
 	}
-	if got == nil || !got.Available {
+	if got == nil || got.Available == false {
 		t.Errorf("got %+v, want an available result from the yt-dlp fallback", got)
 	}
 }

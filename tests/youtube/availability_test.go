@@ -124,7 +124,7 @@ func TestCheckVideoAvailabilityYtDlp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CheckVideoAvailability returned %v, want nil", err)
 	}
-	if got == nil || !got.Available {
+	if got == nil || got.Available == false {
 		t.Errorf("got %+v, want an available result from the yt-dlp fallback", got)
 	}
 }
@@ -152,7 +152,7 @@ func TestCheckVideoAvailabilityDenied(t *testing.T) {
 			t.Errorf("%q: returned error %v, want a definitive unavailable result", message, err)
 			continue
 		}
-		if got == nil || got.Available {
+		if got == nil || got.Available == true {
 			t.Errorf("%q: got %+v, want Available=false", message, got)
 		}
 	}
@@ -184,7 +184,7 @@ func TestCheckVideoAvailabilityEmpty(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CheckVideoAvailability returned %v, want nil", err)
 	}
-	if got == nil || got.Available {
+	if got == nil || got.Available == true {
 		t.Errorf("got %+v, want an unavailable result when yt-dlp returned no info", got)
 	}
 }

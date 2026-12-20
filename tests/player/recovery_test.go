@@ -94,10 +94,10 @@ func wantIdleState(t *testing.T, guildID string) {
 	t.Helper()
 
 	state := readStoredState(t, guildID)
-	if state.playing || state.loading || state.paused {
+	if state.playing == true || state.loading == true || state.paused == true {
 		t.Errorf("stored playing=%v loading=%v paused=%v after recovery, want all false", state.playing, state.loading, state.paused)
 	}
-	if player.IsPlaybackActive(guildID) {
+	if player.IsPlaybackActive(guildID) == true {
 		t.Error("the player still reports active playback after recovery")
 	}
 }
@@ -229,7 +229,7 @@ func TestRecoverSessionTeardown(t *testing.T) {
 
 			runPanickingSession(t, guildID, testCase.beforePanic)
 
-			if testCase.wantRetry {
+			if testCase.wantRetry == true {
 				waitUntil(t, func() bool { return probe.snapshot().resumes == 1 }, "the unexpected panic was not retried")
 			} else {
 				time.Sleep(20 * time.Millisecond)

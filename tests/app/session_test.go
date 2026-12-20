@@ -79,13 +79,13 @@ func TestRedactTokenHidesToken(t *testing.T) {
 	app.HookRedactToken("abc.def-ghi")(discordgo.LogDebug, 0, "Identify Packet: \n%#v, resumed with %s", identify, "abc.def-ghi")
 
 	logged := output.String()
-	if strings.Contains(logged, "abc.def-ghi") {
+	if strings.Contains(logged, "abc.def-ghi") == true {
 		t.Errorf("got %q, want the token hidden", logged)
 	}
 	if count := strings.Count(logged, "[token]"); count != 2 {
 		t.Errorf("got %q, want both copies of the token replaced", logged)
 	}
-	if !strings.HasPrefix(logged, "[DG3] session_test.go:") || !strings.Contains(logged, ":TestRedactTokenHidesToken() ") {
+	if strings.HasPrefix(logged, "[DG3] session_test.go:") == false || strings.Contains(logged, ":TestRedactTokenHidesToken() ") == false {
 		t.Errorf("got %q, want the level and the calling test in the prefix", logged)
 	}
 }
@@ -105,7 +105,7 @@ func requireResumes(t *testing.T, resumes *atomic.Int32, want int32) {
 	t.Helper()
 
 	deadline := time.Now().Add(time.Second)
-	for resumes.Load() < want && time.Now().Before(deadline) {
+	for resumes.Load() < want && time.Now().Before(deadline) == true {
 		time.Sleep(5 * time.Millisecond)
 	}
 	time.Sleep(50 * time.Millisecond)
@@ -147,7 +147,7 @@ func TestOnDisconnectLogLevel(t *testing.T) {
 
 	app.HookOnDisconnect(nil, &discordgo.Disconnect{})
 
-	if logged := read(); strings.Contains(logged, lostConnection) {
+	if logged := read(); strings.Contains(logged, lostConnection) == true {
 		t.Errorf("logged %q with debug mode off, want the loss hidden", logged)
 	}
 }
@@ -159,7 +159,7 @@ func TestOnDisconnectShutdownQuiet(t *testing.T) {
 	app.HookOnDisconnect(nil, &discordgo.Disconnect{})
 	app.HookOnConnect(nil, &discordgo.Connect{})
 
-	if logged := read(); strings.Contains(logged, lostConnection) {
+	if logged := read(); strings.Contains(logged, lostConnection) == true {
 		t.Errorf("got %q, want the shutdown disconnect kept quiet", logged)
 	}
 	requireResumes(t, resumes, 0)
@@ -197,7 +197,7 @@ func TestRedactTokenKeepsMessage(t *testing.T) {
 
 	app.HookRedactToken("abc.def-ghi")(discordgo.LogInformational, 0, "sending gateway websocket heartbeat seq %d", 11)
 
-	if logged := output.String(); !strings.HasPrefix(logged, "[DG2] ") || !strings.HasSuffix(logged, "() sending gateway websocket heartbeat seq 11\n") {
+	if logged := output.String(); strings.HasPrefix(logged, "[DG2] ") == false || strings.HasSuffix(logged, "() sending gateway websocket heartbeat seq 11\n") == false {
 		t.Errorf("got %q, want the message logged unchanged after the prefix", logged)
 	}
 }

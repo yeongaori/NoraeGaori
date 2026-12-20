@@ -144,11 +144,11 @@ func TestDownloadVerifiedTampered(t *testing.T) {
 	if err == nil {
 		t.Fatal("DownloadVerified returned nil, want a rejection for mismatched content")
 	}
-	if !strings.Contains(err.Error(), "checksum mismatch") {
+	if strings.Contains(err.Error(), "checksum mismatch") == false {
 		t.Errorf("error %q does not identify a checksum mismatch", err)
 	}
 
-	if _, statErr := os.Stat(destination); !os.IsNotExist(statErr) {
+	if _, statErr := os.Stat(destination); os.IsNotExist(statErr) == false {
 		t.Error("the rejected download was left on disk, so it remains reachable for chmod and exec")
 	}
 }
@@ -162,11 +162,11 @@ func TestDownloadVerifiedDigestClash(t *testing.T) {
 	if err == nil {
 		t.Fatal("DownloadVerified returned nil, want a rejection when the digest contradicts the signed sums")
 	}
-	if !strings.Contains(err.Error(), "digest disagrees with the published checksum") {
+	if strings.Contains(err.Error(), "digest disagrees with the published checksum") == false {
 		t.Errorf("error %q does not identify the digest disagreement", err)
 	}
 
-	if _, statErr := os.Stat(destination); !os.IsNotExist(statErr) {
+	if _, statErr := os.Stat(destination); os.IsNotExist(statErr) == false {
 		t.Error("the binary was downloaded despite a contradictory digest")
 	}
 }
@@ -181,11 +181,11 @@ func TestDownloadVerifiedUnsigned(t *testing.T) {
 	if err == nil {
 		t.Fatal("DownloadVerified returned nil, want a refusal when the checksum file carries no signature")
 	}
-	if !strings.Contains(err.Error(), ytdlp.HookChecksumSigAssetName) {
+	if strings.Contains(err.Error(), ytdlp.HookChecksumSigAssetName) == false {
 		t.Errorf("error %q does not name the missing signature asset", err)
 	}
 
-	if _, statErr := os.Stat(destination); !os.IsNotExist(statErr) {
+	if _, statErr := os.Stat(destination); os.IsNotExist(statErr) == false {
 		t.Error("the binary was downloaded despite an unsigned checksum file")
 	}
 }
@@ -200,11 +200,11 @@ func TestDownloadVerifiedForeignKey(t *testing.T) {
 	if err == nil {
 		t.Fatal("DownloadVerified returned nil, want a refusal when the sums are signed by an unknown key")
 	}
-	if !strings.Contains(err.Error(), "signature verification failed") {
+	if strings.Contains(err.Error(), "signature verification failed") == false {
 		t.Errorf("error %q does not identify a signature failure", err)
 	}
 
-	if _, statErr := os.Stat(destination); !os.IsNotExist(statErr) {
+	if _, statErr := os.Stat(destination); os.IsNotExist(statErr) == false {
 		t.Error("the binary was downloaded despite an untrusted signature")
 	}
 }
@@ -218,7 +218,7 @@ func TestDownloadVerifiedNoSource(t *testing.T) {
 		t.Fatal("DownloadVerified returned nil, want a refusal when no checksum is published")
 	}
 
-	if _, statErr := os.Stat(destination); !os.IsNotExist(statErr) {
+	if _, statErr := os.Stat(destination); os.IsNotExist(statErr) == false {
 		t.Error("the binary was downloaded despite having no checksum to verify it against")
 	}
 }

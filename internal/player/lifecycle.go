@@ -14,7 +14,7 @@ func GetCurrentPosition(guildID string) int {
 	player.mu.Lock()
 	defer player.mu.Unlock()
 
-	if !player.Playing {
+	if player.Playing == false {
 		return 0
 	}
 
@@ -78,7 +78,7 @@ func cleanupForShutdown(guildID string) error {
 		pending.Stream.Stop()
 	}
 
-	if wasPlaying {
+	if wasPlaying == true {
 		select {
 		case <-player.PlaybackDone:
 			logger.Debugf("Playback terminated for guild: %s", guildID)
@@ -91,7 +91,7 @@ func cleanupForShutdown(guildID string) error {
 		logger.Debugf("Failed to leave voice for guild %s: %v", guildID, err)
 	}
 
-	if wasPlaying || wasLoading {
+	if wasPlaying == true || wasLoading == true {
 		if err := queue.SetPlaying(guildID, false); err != nil {
 			logger.Debugf("Failed to clear playing state for guild %s: %v", guildID, err)
 		}

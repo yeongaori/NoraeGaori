@@ -29,7 +29,7 @@ func TestArgsPlainAudio(t *testing.T) {
 	if filter := filterArgument(ffmpeg.Args("input", 0, false, ffmpeg.Tempo{Speed: 1, HoldSec: 10})); filter != "" {
 		t.Errorf("unit speed filter = %q, want none", filter)
 	}
-	if filter := filterArgument(ffmpeg.Args("input", 0, true, ffmpeg.Tempo{})); !strings.HasPrefix(filter, "dynaudnorm=") {
+	if filter := filterArgument(ffmpeg.Args("input", 0, true, ffmpeg.Tempo{})); strings.HasPrefix(filter, "dynaudnorm=") == false {
 		t.Errorf("filter = %q, want only the normalizer", filter)
 	}
 }
@@ -38,7 +38,7 @@ func TestArgsTempoStepsBack(t *testing.T) {
 	filter := filterArgument(ffmpeg.Args("input", 12, true, ffmpeg.Tempo{Speed: 0.98, HoldSec: 10.5}))
 
 	want := "asendcmd=c='10.2900 atempo tempo 0.9850;11.2750 atempo tempo 0.9900;12.2650 atempo tempo 0.9950;13.2600 atempo tempo 1.0000',atempo=0.9800,dynaudnorm="
-	if !strings.HasPrefix(filter, want) {
+	if strings.HasPrefix(filter, want) == false {
 		t.Errorf("filter = %q\nwant prefix %q", filter, want)
 	}
 }

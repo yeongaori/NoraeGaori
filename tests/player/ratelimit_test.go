@@ -88,7 +88,7 @@ func TestWaitBeforeRetryStops(t *testing.T) {
 
 	select {
 	case isRetrying := <-finished:
-		if isRetrying {
+		if isRetrying == true {
 			t.Error("got true, want the stop signal to end the wait")
 		}
 	case <-time.After(5 * time.Second):
@@ -102,7 +102,7 @@ func TestWaitBeforeRetryCooldown(t *testing.T) {
 	guildPlayer := player.HookCreateGuildPlayer(&player.HookGuildPlayerFields{StopChan: make(chan struct{})})
 
 	started := time.Now()
-	if !player.HookWaitBeforeRetry(guildPlayer, errTooManyRequests, time.Millisecond) {
+	if player.HookWaitBeforeRetry(guildPlayer, errTooManyRequests, time.Millisecond) == false {
 		t.Fatal("got false, want the retry to go ahead")
 	}
 	if waited := time.Since(started); waited < cooldown {
@@ -110,7 +110,7 @@ func TestWaitBeforeRetryCooldown(t *testing.T) {
 	}
 
 	started = time.Now()
-	if !player.HookWaitBeforeRetry(guildPlayer, errors.New("stream url unavailable"), time.Millisecond) {
+	if player.HookWaitBeforeRetry(guildPlayer, errors.New("stream url unavailable"), time.Millisecond) == false {
 		t.Fatal("got false, want the retry to go ahead")
 	}
 	if waited := time.Since(started); waited >= cooldown {

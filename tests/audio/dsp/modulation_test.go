@@ -80,7 +80,7 @@ func TestPhaserNotchMoves(t *testing.T) {
 	for frame := 0; frame < 100; frame++ {
 		block := audiotest.SineFloatFrame(1000, 9000, &phase)
 		phaser.Process(block, 0.5, 0.5)
-		if !audiotest.IsBufferFinite(block) {
+		if audiotest.IsBufferFinite(block) == false {
 			t.Fatalf("frame %d is not finite", frame)
 		}
 		if frame < 10 {

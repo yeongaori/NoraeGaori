@@ -131,7 +131,7 @@ func TestBeatLoopSeamClampsLoudAudio(t *testing.T) {
 func TestBeatLoopNilWhileFilling(t *testing.T) {
 	loop := transition.CaptureBeatLoop(1000)
 
-	if loop.IsReady() {
+	if loop.IsReady() == true {
 		t.Fatal("a fresh loop reported ready")
 	}
 	if out := loop.Next(nil); out != nil {
@@ -142,12 +142,12 @@ func TestBeatLoopNilWhileFilling(t *testing.T) {
 func TestBeatLoopReadyOnSeam(t *testing.T) {
 	loop := transition.CaptureBeatLoop(1000)
 	runBeatLoop(loop, 1, countingFrame)
-	if loop.IsReady() {
+	if loop.IsReady() == true {
 		t.Fatal("ready after 960 samples, want the loop plus its 240-sample seam first")
 	}
 
 	runBeatLoop(loop, 1, countingFrame)
-	if !loop.IsReady() {
+	if loop.IsReady() == false {
 		t.Fatal("not ready after 1920 samples, want ready past 1240")
 	}
 	if out := loop.Next(nil); out == nil {

@@ -105,10 +105,10 @@ func TestDiscoverReportsFailures(t *testing.T) {
 			t.Errorf("result %d: got outcome %d, want %d", i, *result.HookOutcome(), want[i])
 		}
 	}
-	if !strings.Contains(results[0].HookDescribe(linuxAmd64), "deno mirrors are unreachable (deno-github is unreachable)") {
+	if strings.Contains(results[0].HookDescribe(linuxAmd64), "deno mirrors are unreachable (deno-github is unreachable)") == false {
 		t.Errorf("got %q, want the unreachable mirror described", results[0].HookDescribe(linuxAmd64))
 	}
-	if !strings.Contains(results[1].HookDescribe(linuxAmd64), "node failed to install (checksum mismatch)") {
+	if strings.Contains(results[1].HookDescribe(linuxAmd64), "node failed to install (checksum mismatch)") == false {
 		t.Errorf("got %q, want the failed install described", results[1].HookDescribe(linuxAmd64))
 	}
 }

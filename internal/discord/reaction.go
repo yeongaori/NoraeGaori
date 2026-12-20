@@ -6,7 +6,7 @@ import (
 )
 
 var RemoveUserReaction = func(s *discordgo.Session, channelID, messageID, emoji, userID string) {
-	if userID != "@me" && !canManageMessages(s, channelID) {
+	if userID != "@me" && canManageMessages(s, channelID) == false {
 		logger.Debugf("Missing Manage Messages in channel %s, keeping %s's reaction", channelID, userID)
 		return
 	}
@@ -22,7 +22,7 @@ var AddPromptReaction = func(s *discordgo.Session, channelID, messageID, emoji s
 }
 
 var ClearPromptReactions = func(s *discordgo.Session, channelID, messageID, emoji string) {
-	if canManageMessages(s, channelID) {
+	if canManageMessages(s, channelID) == true {
 		err := s.MessageReactionsRemoveAll(channelID, messageID)
 		if err == nil {
 			return

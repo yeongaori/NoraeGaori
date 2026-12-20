@@ -35,7 +35,7 @@ func createQueueEmbed(guildID string, songs []*queue.Song, page, totalPages int)
 		song := songs[index]
 
 		duration := song.Duration()
-		if song.IsLive() {
+		if song.IsLive() == true {
 			duration = t.Queue.LiveBadge
 		}
 
@@ -82,7 +82,7 @@ func emptyQueueEmbed(guildID string) *discordgo.MessageEmbed {
 
 func turnQueuePage(s *discordgo.Session, ic *discordgo.InteractionCreate, arguments []string) {
 	page, hasPage := discord.PageArgument(ic, arguments, 1)
-	if !hasPage {
+	if hasPage == false {
 		return
 	}
 

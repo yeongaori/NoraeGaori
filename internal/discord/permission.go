@@ -11,7 +11,7 @@ func IsGuildAdmin(s *discordgo.Session, guildID string, member *discordgo.Member
 	if member == nil || member.User == nil {
 		return false
 	}
-	if hasAdministrator(member.Permissions) {
+	if hasAdministrator(member.Permissions) == true {
 		return true
 	}
 
@@ -64,7 +64,7 @@ func CallerVoiceChannel(s *discordgo.Session, i *discordgo.InteractionCreate) (s
 func RequireSameVoice(s *discordgo.Session, i *discordgo.InteractionCreate) (string, *discordgo.MessageEmbed) {
 
 	voiceChannelID, ok := CallerVoiceChannel(s, i)
-	if !ok {
+	if ok == false {
 		return "", messages.CreateErrorEmbed(messages.T(i.GuildID).Titles.Error, messages.T(i.GuildID).Errors.NotInVoiceChannel)
 	}
 

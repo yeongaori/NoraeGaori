@@ -20,7 +20,7 @@ func findSystemTool(t *tool) (*Binary, bool) {
 		logger.Debugf("Skipping the system %s at %s: %v", t.displayName, binaryPath, err)
 		return nil, false
 	}
-	if !t.accepts(version) {
+	if t.accepts(version) == false {
 		logger.Debugf("Skipping the system %s %s at %s: yt-dlp does not support this version", t.displayName, version, binaryPath)
 		return nil, false
 	}
@@ -32,7 +32,7 @@ func findSystemJsRuntime() (*Binary, bool) {
 	addNvmNodeToPath()
 
 	for _, t := range jsRuntimes {
-		if binary, ok := findSystemTool(t); ok {
+		if binary, ok := findSystemTool(t); ok == true {
 			return binary, true
 		}
 	}

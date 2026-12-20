@@ -25,7 +25,7 @@ func createVersionManager(t *testing.T) *ytdlp.VersionManager {
 }
 
 func addVersion(versionmanager *ytdlp.VersionManager, version string, entry *ytdlp.VersionEntry) {
-	if entry.RegisteredAt.IsZero() {
+	if entry.RegisteredAt.IsZero() == true {
 		entry.RegisteredAt = time.Now()
 	}
 	versionmanager.HookState().Versions[version] = entry
@@ -78,12 +78,12 @@ func TestSetVersionStateBlacklistTime(t *testing.T) {
 	if entry.State != ytdlp.StateBlacklisted {
 		t.Errorf("got state %q, want %q", entry.State, ytdlp.StateBlacklisted)
 	}
-	if entry.BlacklistedAt.IsZero() {
+	if entry.BlacklistedAt.IsZero() == true {
 		t.Error("BlacklistedAt was not stamped")
 	}
 
 	versionmanager.SetVersionState("does-not-exist", ytdlp.StateBlacklisted)
-	if _, ok := versionmanager.HookState().Versions["does-not-exist"]; ok {
+	if _, ok := versionmanager.HookState().Versions["does-not-exist"]; ok == true {
 		t.Error("SetVersionState created an entry for an unknown version")
 	}
 }
@@ -92,10 +92,10 @@ func TestGetVersionStateUnknown(t *testing.T) {
 	versionmanager := createVersionManager(t)
 	versionmanager.RegisterVersion("2026.07.04", "lib/a/yt-dlp")
 
-	if state, ok := versionmanager.GetVersionState("2026.07.04"); !ok || state != ytdlp.StatePending {
+	if state, ok := versionmanager.GetVersionState("2026.07.04"); ok == false || state != ytdlp.StatePending {
 		t.Errorf("got (%q, %v), want (%q, true)", state, ok, ytdlp.StatePending)
 	}
-	if _, ok := versionmanager.GetVersionState("2026.01.01"); ok {
+	if _, ok := versionmanager.GetVersionState("2026.01.01"); ok == true {
 		t.Error("an unknown version was reported as known")
 	}
 }
@@ -133,7 +133,7 @@ func TestActivateProvisionalClears(t *testing.T) {
 	if entry.State != ytdlp.StateProvisional {
 		t.Errorf("got state %q, want %q", entry.State, ytdlp.StateProvisional)
 	}
-	if !entry.BlacklistedAt.IsZero() {
+	if entry.BlacklistedAt.IsZero() == false {
 		t.Error("BlacklistedAt was not cleared")
 	}
 	if versionmanager.GetActiveVersion() != "2026.07.04" {
@@ -179,7 +179,7 @@ func TestSaveErrorIgnoresRateLimits(t *testing.T) {
 	if got := len(versionmanager.HookState().Versions["2026.07.04"].Errors); got != 0 {
 		t.Errorf("got %d saved errors, want YouTube rate limits not blamed on yt-dlp", got)
 	}
-	if versionmanager.IsActiveFailing() {
+	if versionmanager.IsActiveFailing() == true {
 		t.Error("the active version is reported failing because of YouTube rate limits")
 	}
 }
@@ -270,7 +270,7 @@ func TestShouldRollbackUnknown(t *testing.T) {
 	versionmanager := createVersionManager(t)
 	versionmanager.HookState().ActiveVersion = "2026.07.04"
 
-	if versionmanager.HookShouldRollback() {
+	if versionmanager.HookShouldRollback() == true {
 		t.Error("got true, want false when the active version is not tracked")
 	}
 }
@@ -377,20 +377,20 @@ func TestCleanupOldVersionsKeeps(t *testing.T) {
 
 	versionmanager.HookCleanupOldVersions()
 
-	if _, ok := versionmanager.HookState().Versions["2026.07.04"]; !ok {
+	if _, ok := versionmanager.HookState().Versions["2026.07.04"]; ok == false {
 		t.Error("the active version was removed")
 	}
-	if _, ok := versionmanager.HookState().Versions["2026.07.01"]; !ok {
+	if _, ok := versionmanager.HookState().Versions["2026.07.01"]; ok == false {
 		t.Error("the fallback version was removed")
 	}
 	if got, _ := versionmanager.GetVersionState("2026.07.02"); got != ytdlp.StateBlacklisted {
 		t.Errorf("got %q for the blacklisted version, want %q", got, ytdlp.StateBlacklisted)
 	}
-	if _, ok := versionmanager.HookState().Versions["2026.07.03"]; ok {
+	if _, ok := versionmanager.HookState().Versions["2026.07.03"]; ok == true {
 		t.Error("the superseded verified version was kept")
 	}
 
-	if _, err := os.Stat(filepath.Dir(paths["2026.07.02"])); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Dir(paths["2026.07.02"])); os.IsNotExist(err) == false {
 		t.Error("the blacklisted version directory was left on disk")
 	}
 	if _, err := os.Stat(filepath.Dir(paths["2026.07.04"])); err != nil {
@@ -435,10 +435,10 @@ func TestCleanupOldVersionsStale(t *testing.T) {
 
 	versionmanager.HookCleanupOldVersions()
 
-	if _, ok := versionmanager.HookState().Versions["2026.01.01"]; ok {
+	if _, ok := versionmanager.HookState().Versions["2026.01.01"]; ok == true {
 		t.Error("the stale pending version was kept")
 	}
-	if _, ok := versionmanager.HookState().Versions["2026.07.03"]; !ok {
+	if _, ok := versionmanager.HookState().Versions["2026.07.03"]; ok == false {
 		t.Error("a freshly pending version was removed")
 	}
 }
@@ -459,10 +459,10 @@ func TestCleanupTakesLock(t *testing.T) {
 
 	versionmanager.Cleanup()
 
-	if _, ok := versionmanager.HookState().Versions["2026.01.01"]; ok {
+	if _, ok := versionmanager.HookState().Versions["2026.01.01"]; ok == true {
 		t.Error("the stale pending version survived a scheduled cleanup on a version far past its success trigger")
 	}
-	if _, err := os.Stat(filepath.Dir(stale)); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Dir(stale)); os.IsNotExist(err) == false {
 		t.Error("the stale pending version directory was left on disk")
 	}
 }
@@ -483,7 +483,7 @@ func TestSaveSuccessCleansUp(t *testing.T) {
 
 	versionmanager.SaveSuccess("2026.07.04", "")
 
-	if _, err := os.Stat(filepath.Dir(stale)); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Dir(stale)); os.IsNotExist(err) == false {
 		t.Error("the stale pending version directory was left on disk")
 	}
 }
@@ -571,12 +571,12 @@ func TestHasUsableBinaryOnDisk(t *testing.T) {
 	working := writeFakeBinary(t, filepath.Join("lib", "yt-dlp-2026.07.04"), "exit 0")
 
 	addVersion(versionmanager, "2026.07.01", &ytdlp.VersionEntry{Path: broken, State: ytdlp.StateVerified})
-	if versionmanager.HasUsableBinary() {
+	if versionmanager.HasUsableBinary() == true {
 		t.Error("a binary that fails --version was reported as usable")
 	}
 
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: working, State: ytdlp.StateActive})
-	if !versionmanager.HasUsableBinary() {
+	if versionmanager.HasUsableBinary() == false {
 		t.Error("a working binary was not found")
 	}
 }
@@ -588,7 +588,7 @@ func TestHasUsableBinaryIgnores(t *testing.T) {
 	addVersion(versionmanager, "2026.07.01", &ytdlp.VersionEntry{Path: blacklisted, State: ytdlp.StateBlacklisted})
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: "lib/absent/yt-dlp", State: ytdlp.StateActive})
 
-	if versionmanager.HasUsableBinary() {
+	if versionmanager.HasUsableBinary() == true {
 		t.Error("got true, want false when every candidate is blacklisted or missing")
 	}
 }

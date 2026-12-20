@@ -60,9 +60,9 @@ func TestSlideTransitionNeverGrows(t *testing.T) {
 	cs.HookSlideTransition("check")
 
 	previous := *cs.HookCrossfadeFrames()
-	for i := 0; i < 40 && !*cs.HookCancelled(); i++ {
+	for i := 0; i < 40 && *cs.HookCancelled() == false; i++ {
 		cs.HookSlideTransition("check")
-		if *cs.HookCancelled() {
+		if *cs.HookCancelled() == true {
 			break
 		}
 		if *cs.HookCrossfadeFrames() > previous {
@@ -78,14 +78,14 @@ func TestSlideTransitionCancels(t *testing.T) {
 	*cs.HookTransitionFrame() = 1250
 	cs.HookSlideTransition("check")
 
-	for i := 0; i < 40 && !*cs.HookCancelled(); i++ {
+	for i := 0; i < 40 && *cs.HookCancelled() == false; i++ {
 		cs.HookSlideTransition("check")
 	}
 
-	if !*cs.HookCancelled() {
+	if *cs.HookCancelled() == false {
 		t.Error("the crossfade never cancelled")
 	}
-	if *cs.HookArmed() {
+	if *cs.HookArmed() == true {
 		t.Error("the crossfade stayed armed after cancelling")
 	}
 }
@@ -96,10 +96,10 @@ func TestCrossfadeStateNoRefetch(t *testing.T) {
 	if got := fresh.HookBRefetch().Load(); got != nil {
 		t.Errorf("bRefetch = %v, want nil", got)
 	}
-	if fresh.HookBRefetching().Load() {
+	if fresh.HookBRefetching().Load() == true {
 		t.Error("bRefetching is already set")
 	}
-	if *fresh.HookBRetried() {
+	if *fresh.HookBRetried() == true {
 		t.Error("bRetried is already set")
 	}
 }
@@ -108,7 +108,7 @@ func TestCrossfadeStateAbortRefetch(t *testing.T) {
 	fresh := player.HookNewCrossfadeState()
 	fresh.HookAbort()
 
-	if !fresh.HookBAborted().Load() {
+	if fresh.HookBAborted().Load() == false {
 		t.Error("bAborted was not set by abort")
 	}
 }
@@ -153,7 +153,7 @@ func TestPlanOutroWindowAtEnd(t *testing.T) {
 	full, fade, expectedFrames := outroWindowFixture()
 
 	start, frames, ok := player.HookPlanOutroWindow(full, 100, fade)
-	if !ok {
+	if ok == false {
 		t.Fatal("no outro window was planned")
 	}
 	if frames != expectedFrames {
@@ -173,7 +173,7 @@ func TestPlanOutroWindowTrimmed(t *testing.T) {
 	trimmed := &ffmpeg.EndState{TotalFrames: 12000, SilentTailFrames: 500, Analysis: track}
 
 	start, _, ok := player.HookPlanOutroWindow(trimmed, 100, fade)
-	if !ok {
+	if ok == false {
 		t.Fatal("no outro window was planned")
 	}
 	if want := 12000 - 500 - expectedFrames; start != want {
@@ -184,7 +184,7 @@ func TestPlanOutroWindowTrimmed(t *testing.T) {
 func TestPlanOutroWindowPast(t *testing.T) {
 	full, fade, expectedFrames := outroWindowFixture()
 
-	if _, _, ok := player.HookPlanOutroWindow(full, full.TotalFrames-expectedFrames, fade); ok {
+	if _, _, ok := player.HookPlanOutroWindow(full, full.TotalFrames-expectedFrames, fade); ok == true {
 		t.Error("a window starting in the past was accepted")
 	}
 }
@@ -193,7 +193,7 @@ func TestPlanOutroWindowShortTrack(t *testing.T) {
 	_, fade, _ := outroWindowFixture()
 	track := &analysis.TrackAnalysis{BPM: 128, PeriodSec: 60.0 / 128, Duration: 240}
 
-	if _, _, ok := player.HookPlanOutroWindow(&ffmpeg.EndState{TotalFrames: 200, Analysis: track}, 100, fade); ok {
+	if _, _, ok := player.HookPlanOutroWindow(&ffmpeg.EndState{TotalFrames: 200, Analysis: track}, 100, fade); ok == true {
 		t.Error("a 200 frame track was accepted")
 	}
 }
@@ -201,12 +201,12 @@ func TestPlanOutroWindowShortTrack(t *testing.T) {
 func TestPlanOutroWindowNoAnalysis(t *testing.T) {
 	full, fade, _ := outroWindowFixture()
 
-	if _, _, ok := player.HookPlanOutroWindow(full, 100, player.HookCreateFadeSettings(&player.HookFadeSettingsFields{AutoMix: false, AutoMixBeats: 16, CrossfadeSec: 8})); !ok {
+	if _, _, ok := player.HookPlanOutroWindow(full, 100, player.HookCreateFadeSettings(&player.HookFadeSettingsFields{AutoMix: false, AutoMixBeats: 16, CrossfadeSec: 8})); ok == false {
 		t.Error("no window was planned with automix off")
 	}
 
 	start, frames, ok := player.HookPlanOutroWindow(&ffmpeg.EndState{TotalFrames: 12000}, 100, fade)
-	if !ok {
+	if ok == false {
 		t.Fatal("no window was planned without analysis")
 	}
 	if want := int(transition.FallbackCrossfadeSec * dsp.FramesPerSecond); frames != want {
@@ -348,7 +348,7 @@ func TestSummarizeNil(t *testing.T) {
 	if code != "" {
 		t.Errorf("code = %q, want empty", code)
 	}
-	if hasKey {
+	if hasKey == true {
 		t.Error("hasKey is true for a nil analysis")
 	}
 }
@@ -360,7 +360,7 @@ func TestSummarizeHidesWeakKeys(t *testing.T) {
 	if bpm != 120 {
 		t.Errorf("bpm = %.1f, want 120", bpm)
 	}
-	if hasKey {
+	if hasKey == true {
 		t.Errorf("hasKey is true at confidence %.4f, want it hidden below the floor %.4f", track.KeyConfidence, analysis.KeyConfidenceFloor)
 	}
 }
@@ -368,7 +368,7 @@ func TestSummarizeHidesWeakKeys(t *testing.T) {
 func TestSummarizeConfidentKeys(t *testing.T) {
 	_, key, code, hasKey := analysis.Summarize(&analysis.TrackAnalysis{BPM: 174, Tonic: 0, Minor: false, KeyConfidence: 0.5})
 
-	if !hasKey {
+	if hasKey == false {
 		t.Fatal("hasKey is false for a confident key")
 	}
 	if key != "C major" {
@@ -383,7 +383,7 @@ func TestCompareRejectsNil(t *testing.T) {
 	confident := &analysis.TrackAnalysis{BPM: 174, Tonic: 0, Minor: false, KeyConfidence: 0.5}
 
 	_, distance, ok := analysis.Compare(nil, confident)
-	if ok {
+	if ok == true {
 		t.Error("a nil analysis was accepted")
 	}
 	if distance != -1 {
@@ -394,7 +394,7 @@ func TestCompareRejectsNil(t *testing.T) {
 func TestCompareRejectsZeroBPM(t *testing.T) {
 	confident := &analysis.TrackAnalysis{BPM: 174, Tonic: 0, Minor: false, KeyConfidence: 0.5}
 
-	if _, _, ok := analysis.Compare(&analysis.TrackAnalysis{BPM: 0, KeyConfidence: 0.5}, confident); ok {
+	if _, _, ok := analysis.Compare(&analysis.TrackAnalysis{BPM: 0, KeyConfidence: 0.5}, confident); ok == true {
 		t.Error("a zero BPM analysis was accepted")
 	}
 }
@@ -404,7 +404,7 @@ func TestCompareSignedBPMDelta(t *testing.T) {
 	faster := &analysis.TrackAnalysis{BPM: 132, Tonic: 0, Minor: false, KeyConfidence: 0.5}
 
 	delta, distance, ok := analysis.Compare(slower, faster)
-	if !ok {
+	if ok == false {
 		t.Fatal("two valid analyses were rejected")
 	}
 	if math.Abs(delta-0.1) >= 1e-9 {

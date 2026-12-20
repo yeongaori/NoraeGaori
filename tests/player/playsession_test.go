@@ -16,7 +16,7 @@ func waitForPlayLock(t *testing.T, guildID string) {
 
 	deadline := time.Now().Add(2 * time.Second)
 	for player.HookPlayLocks.CountKeys() != 0 {
-		if time.Now().After(deadline) {
+		if time.Now().After(deadline) == true {
 			t.Fatalf("play lock for guild %s was never released", guildID)
 		}
 		time.Sleep(time.Millisecond)
@@ -49,7 +49,7 @@ func TestPlayLockTimeoutReleases(t *testing.T) {
 		t.Fatal("first session never started")
 	}
 
-	if err := player.HookStartPlaybackSession(nil, guildID); !errors.Is(err, player.ErrPlaybackAlreadyActive) {
+	if err := player.HookStartPlaybackSession(nil, guildID); errors.Is(err, player.ErrPlaybackAlreadyActive) == false {
 		t.Fatalf("second session error = %v, want ErrPlaybackAlreadyActive", err)
 	}
 
@@ -121,7 +121,7 @@ func TestPlaybackSessionRecovers(t *testing.T) {
 	isLoading := guildPlayer.Loading
 	guildPlayer.HookMu().Unlock()
 
-	if isPlaying || isLoading {
+	if isPlaying == true || isLoading == true {
 		t.Errorf("after a panic Playing=%v Loading=%v, want both false", isPlaying, isLoading)
 	}
 }
@@ -171,7 +171,7 @@ func TestIsPlaybackActiveNoCreate(t *testing.T) {
 	before := len(*player.HookPlayers)
 	player.HookPlayersMu.RUnlock()
 
-	if player.IsPlaybackActive(guildID) {
+	if player.IsPlaybackActive(guildID) == true {
 		t.Error("IsPlaybackActive reported an unknown guild as active")
 	}
 
@@ -180,7 +180,7 @@ func TestIsPlaybackActiveNoCreate(t *testing.T) {
 	_, exists := (*player.HookPlayers)[guildID]
 	player.HookPlayersMu.RUnlock()
 
-	if exists || after != before {
+	if exists == true || after != before {
 		t.Errorf("IsPlaybackActive created a player: len went %d -> %d", before, after)
 	}
 }

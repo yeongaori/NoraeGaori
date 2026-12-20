@@ -92,13 +92,13 @@ func JSONAt(t *testing.T, value any, path ...any) any {
 		switch key := step.(type) {
 		case string:
 			object, ok := value.(map[string]any)
-			if !ok {
+			if ok == false {
 				t.Fatalf("expected an object before %q, got %T", key, value)
 			}
 			value = object[key]
 		case int:
 			list, ok := value.([]any)
-			if !ok || key >= len(list) {
+			if ok == false || key >= len(list) {
 				t.Fatalf("expected a list with index %d, got %v", key, value)
 			}
 			value = list[key]

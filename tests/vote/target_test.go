@@ -53,13 +53,13 @@ func TestAffectedSongsIgnoresUnknown(t *testing.T) {
 func TestEveryAdderVotedEmptySet(t *testing.T) {
 	votes := map[string]struct{}{"a": {}}
 
-	if vote.HookEveryAdderVoted(votes, nil) {
+	if vote.HookEveryAdderVoted(votes, nil) == true {
 		t.Error("an empty adder set counted as unanimous consent")
 	}
-	if !vote.HookEveryAdderVoted(votes, []string{"a"}) {
+	if vote.HookEveryAdderVoted(votes, []string{"a"}) == false {
 		t.Error("the only requester having voted was not treated as consent")
 	}
-	if vote.HookEveryAdderVoted(votes, []string{"a", "b"}) {
+	if vote.HookEveryAdderVoted(votes, []string{"a", "b"}) == true {
 		t.Error("a missing requester still counted as consent")
 	}
 }
@@ -67,13 +67,13 @@ func TestEveryAdderVotedEmptySet(t *testing.T) {
 func TestIsAdder(t *testing.T) {
 	adders := []string{"a", "b"}
 
-	if !vote.HookIsAdder(adders, "b") {
+	if vote.HookIsAdder(adders, "b") == false {
 		t.Error("a requester was not recognised")
 	}
-	if vote.HookIsAdder(adders, "c") {
+	if vote.HookIsAdder(adders, "c") == true {
 		t.Error("a non-requester was recognised as one")
 	}
-	if vote.HookIsAdder(nil, "a") {
+	if vote.HookIsAdder(nil, "a") == true {
 		t.Error("an empty set recognised a requester")
 	}
 }

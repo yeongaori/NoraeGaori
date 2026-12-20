@@ -14,7 +14,7 @@ func TruncateToLimit(s string, limit int) string {
 	if cut < 0 {
 		cut = 0
 	}
-	for cut > 0 && !utf8.RuneStart(s[cut]) {
+	for cut > 0 && utf8.RuneStart(s[cut]) == false {
 		cut--
 	}
 	return s[:cut] + "..."

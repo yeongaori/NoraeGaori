@@ -64,7 +64,7 @@ func probeTool(t *tool, target *mirror.Platform, accept acceptFunc) (*Binary, pr
 
 	for _, m := range t.mirrors {
 		found, err := m.Find(target, t.accepts)
-		if errors.Is(err, mirror.ErrNoBuild) {
+		if errors.Is(err, mirror.ErrNoBuild) == true {
 			logger.Debugf("%s: %s publishes no build for %s", t.name, m.Name(), target)
 			continue
 		}

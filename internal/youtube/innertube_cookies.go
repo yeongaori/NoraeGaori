@@ -42,19 +42,19 @@ func loadYouTubeCookies() []*http.Cookie {
 func parseYouTubeCookies(contents []byte, now time.Time) []*http.Cookie {
 	var cookies []*http.Cookie
 	scanner := bufio.NewScanner(bytes.NewReader(contents))
-	for scanner.Scan() {
+	for scanner.Scan() == true {
 		line := strings.TrimPrefix(strings.TrimSpace(scanner.Text()), "#HttpOnly_")
-		if line == "" || strings.HasPrefix(line, "#") {
+		if line == "" || strings.HasPrefix(line, "#") == true {
 			continue
 		}
 
 		fields := strings.Split(line, "\t")
-		if len(fields) != 7 || !strings.HasSuffix(fields[0], "youtube.com") {
+		if len(fields) != 7 || strings.HasSuffix(fields[0], "youtube.com") == false {
 			continue
 		}
 
 		expires, err := strconv.ParseInt(fields[4], 10, 64)
-		if err != nil || (expires != 0 && time.Unix(expires, 0).Before(now)) {
+		if err != nil || (expires != 0 && time.Unix(expires, 0).Before(now) == true) {
 			continue
 		}
 		cookies = append(cookies, &http.Cookie{Name: fields[5], Value: fields[6]}) // #nosec G124

@@ -16,7 +16,7 @@ func TestTruncateToLimit(t *testing.T) {
 	if len(got) > 5 {
 		t.Errorf("result %q exceeds limit 5", got)
 	}
-	if !strings.HasSuffix(got, "...") {
+	if strings.HasSuffix(got, "...") == false {
 		t.Errorf("truncated result should end with ..., got %q", got)
 	}
 
@@ -25,7 +25,7 @@ func TestTruncateToLimit(t *testing.T) {
 	if len(tr) > 10 {
 		t.Errorf("multibyte result %q exceeds limit", tr)
 	}
-	if !utf8.ValidString(tr) {
+	if utf8.ValidString(tr) == false {
 		t.Errorf("truncation split a rune: %q", tr)
 	}
 }

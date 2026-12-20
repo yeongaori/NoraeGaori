@@ -88,14 +88,14 @@ func beatPeriod(periodSec float64) float64 {
 
 func prepareEffect(style FXStyle, isOutgoing bool, window *Window) *deckEffect {
 	spec, ok := effectSpecs[style]
-	if !ok {
+	if ok == false {
 		return nil
 	}
 	period := beatPeriod(window.PeriodSec)
 	effect := &deckEffect{spec: spec}
 	switch spec.kind {
 	case effectNoise:
-		if !isOutgoing {
+		if isOutgoing == false {
 			return nil
 		}
 		effect.amount = noiseCurve(spec.windowStart(), window.Bars)
@@ -126,23 +126,23 @@ func prepareEffect(style FXStyle, isOutgoing bool, window *Window) *deckEffect {
 }
 
 func (s *effectSpec) windowStart() float64 {
-	if s.atEnd {
+	if s.atEnd == true {
 		return atEndStart
 	}
 	return 0.5
 }
 
 func (s *effectSpec) amountCurve(isOutgoing bool, peak float64) dsp.Curve {
-	if !isOutgoing {
-		if s.atEnd {
+	if isOutgoing == false {
+		if s.atEnd == true {
 			return cutAtEnd(0.5, peak)
 		}
 		return change(0, 0.5, peak, 0, ramp)
 	}
-	if s.buildsEarly {
+	if s.buildsEarly == true {
 		return change(0, 0.5, 0, peak, ramp)
 	}
-	if s.ringsOut {
+	if s.ringsOut == true {
 		return change(s.windowStart(), 1, 0, peak, ramp)
 	}
 	return cutAtEnd(s.windowStart(), peak)
@@ -157,7 +157,7 @@ func (e *deckEffect) apply(block, scratch []float64, start, middle, end, volume 
 	case e.riser != nil:
 		e.addNoise(block, scratch, middle, volume)
 	case e.insert != nil:
-		if !e.primed {
+		if e.primed == false {
 			e.level = e.amount.At(start)
 			e.primed = true
 		}
@@ -170,7 +170,7 @@ func (e *deckEffect) apply(block, scratch []float64, start, middle, end, volume 
 }
 
 func (e *deckEffect) applySend(block, wetOut []float64, start, end float64) {
-	if !e.primed {
+	if e.primed == false {
 		e.dryGain, e.wetGain = dsp.DryWet(e.amount.At(start))
 		e.primed = true
 	}
@@ -196,7 +196,7 @@ func (e *deckEffect) addNoise(block, noise []float64, middle, volume float64) {
 }
 
 func (e *deckEffect) ringsOut() bool {
-	return e != nil && e.send != nil && e.spec.ringsOut
+	return e != nil && e.send != nil && e.spec.ringsOut == true
 }
 
 type jogSpec struct {
@@ -217,10 +217,10 @@ var jogSpecs = map[LoopStyle]jogSpec{
 
 func prepareJogwheel(loop LoopStyle, window *Window) *Jogwheel {
 	spec, ok := jogSpecs[loop]
-	if !ok {
+	if ok == false {
 		return nil
 	}
-	if spec.isSpinback {
+	if spec.isSpinback == true {
 		return startSpinback(spec.beats, spec.end, window)
 	}
 	return startVinylStop(spec.beats, spec.end, window)

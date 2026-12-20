@@ -64,7 +64,7 @@ func humansInChannel(s *discordgo.Session, guildID, voiceChannelID string, mode 
 			continue
 		}
 
-		if !member.User.Bot {
+		if member.User.Bot == false {
 			humans[vs.UserID] = struct{}{}
 		}
 	}
@@ -89,14 +89,14 @@ func classifyVoter(s *discordgo.Session, guildID, voiceChannelID, userID string,
 
 	voiceState, err := s.State.VoiceState(guildID, userID)
 	if err != nil || voiceState.ChannelID != voiceChannelID {
-		if !votesAsAdder || isKnownBot(s, guildID, userID) {
+		if votesAsAdder == false || isKnownBot(s, guildID, userID) == true {
 			return voter{}, false
 		}
 		return voter{userID: userID, isAdder: true}, true
 	}
 
 	member := resolveVoiceMember(s, guildID, userID, voiceState.Member, resolveFromCache)
-	if member == nil || member.User.Bot {
+	if member == nil || member.User.Bot == true {
 		return voter{}, false
 	}
 
@@ -109,5 +109,5 @@ func isKnownBot(s *discordgo.Session, guildID, userID string) bool {
 	}
 
 	member := resolveVoiceMember(s, guildID, userID, nil, resolveFromCache)
-	return member != nil && member.User.Bot
+	return member != nil && member.User.Bot == true
 }

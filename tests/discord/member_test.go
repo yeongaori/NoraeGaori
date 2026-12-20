@@ -65,7 +65,7 @@ func TestIsAdminMemberAdminRole(t *testing.T) {
 		Roles:   []string{"admins"},
 	}
 
-	if !discord.IsAdminMember(session, "guild", member) {
+	if discord.IsAdminMember(session, "guild", member) == false {
 		t.Error("a member with an administrator role was not treated as an admin")
 	}
 }
@@ -77,7 +77,7 @@ func TestIsAdminMemberPlain(t *testing.T) {
 		User:    &discordgo.User{ID: "user"},
 	}
 
-	if discord.IsAdminMember(session, "guild", member) {
+	if discord.IsAdminMember(session, "guild", member) == true {
 		t.Error("a member without an administrator role was treated as an admin")
 	}
 }
@@ -85,10 +85,10 @@ func TestIsAdminMemberPlain(t *testing.T) {
 func TestIsAdminMemberMissing(t *testing.T) {
 	session := guildAdminSession(t, "guild", "admins")
 
-	if discord.IsAdminMember(session, "guild", nil) {
+	if discord.IsAdminMember(session, "guild", nil) == true {
 		t.Error("a nil member was treated as an admin")
 	}
-	if discord.IsAdminMember(session, "guild", &discordgo.Member{}) {
+	if discord.IsAdminMember(session, "guild", &discordgo.Member{}) == true {
 		t.Error("a member without a user was treated as an admin")
 	}
 }

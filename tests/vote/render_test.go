@@ -21,7 +21,7 @@ func TestProgressEmbedCount(t *testing.T) {
 	if embed.Fields[0].Value != "2/3" {
 		t.Errorf("counter = %q, want 2/3", embed.Fields[0].Value)
 	}
-	if !strings.Contains(embed.Footer.Text, "⏭") {
+	if strings.Contains(embed.Footer.Text, "⏭") == false {
 		t.Errorf("footer = %q, want the vote emoji in it", embed.Footer.Text)
 	}
 }
@@ -29,7 +29,7 @@ func TestProgressEmbedCount(t *testing.T) {
 func TestProgressEmbedClamps(t *testing.T) {
 	embed := vote.HookProgressEmbed("g1", "Skip", "", "⏭", time.Now().Add(-2**vote.HookExpirationTime), *vote.HookCreateProgress(vote.HookProgressFields{Current: 1, Required: 2}))
 
-	if !strings.HasSuffix(embed.Footer.Text, "expires in 0s") {
+	if strings.HasSuffix(embed.Footer.Text, "expires in 0s") == false {
 		t.Errorf("footer = %q, want the remaining seconds clamped at zero", embed.Footer.Text)
 	}
 }

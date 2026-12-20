@@ -120,7 +120,7 @@ func TestEchoGlidingDelaySmooth(t *testing.T) {
 		input := audiotest.SineFloatFrame(440, 8000, &phase)
 		echo.SetDelay(0.1 * math.Pow(1.0/16, float64(frame)/60))
 		echo.Render(input, wet)
-		if !audiotest.IsBufferFinite(wet) {
+		if audiotest.IsBufferFinite(wet) == false {
 			t.Fatalf("frame %d is not finite", frame)
 		}
 		for i := 0; i < len(wet); i += dsp.Channels {

@@ -9,7 +9,7 @@ import (
 func registerSettingMenus() {
 	for index := range settingSpecs {
 		spec := &settingSpecs[index]
-		if !hasSettingMenu(spec) {
+		if hasSettingMenu(spec) == false {
 			continue
 		}
 		discord.RegisterDropdownMenu(spec.key, func(guildID string) discord.DropdownMenu {
@@ -19,7 +19,7 @@ func registerSettingMenus() {
 }
 
 func hasSettingMenu(spec *settingSpec) bool {
-	return !spec.adminOnly && (spec.kind == settingToggle || spec.kind == settingChoice)
+	return spec.adminOnly == false && (spec.kind == settingToggle || spec.kind == settingChoice)
 }
 
 func settingMenuValues(spec *settingSpec) []string {
@@ -38,12 +38,12 @@ func createSettingMenu(guildID string, spec *settingSpec) discord.DropdownMenu {
 		options = append(options, discordgo.SelectMenuOption{
 			Label:   formatSettingValue(guildID, spec, value),
 			Value:   value,
-			Default: isRead && value == current,
+			Default: isRead == true && value == current,
 		})
 	}
 
 	display := panelStrings(guildID).ReadFailed
-	if isRead {
+	if isRead == true {
 		display = formatSettingValue(guildID, spec, current)
 	}
 

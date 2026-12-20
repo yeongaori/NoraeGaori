@@ -45,12 +45,12 @@ func TestEnglishLocaleParses(t *testing.T) {
 	}
 
 	rpc, ok := locale["rpc"].(map[string]any)
-	if !ok {
+	if ok == false {
 		t.Fatal("the embedded locale has no rpc section")
 	}
 
 	activity, ok := rpc["activity_default_1"].(string)
-	if !ok || activity == "" {
+	if ok == false || activity == "" {
 		t.Errorf("rpc.activity_default_1 is %v, want a non-empty string", rpc["activity_default_1"])
 	}
 }

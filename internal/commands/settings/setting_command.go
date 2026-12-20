@@ -28,17 +28,17 @@ func HandleSettingEmbed(key string, buildEmbed func(guildID string) *discordgo.M
 func createSettingHandler(key string, buildEmbed func(guildID string) *discordgo.MessageEmbed) func(*discordgo.Session, *discordgo.InteractionCreate) error {
 	return func(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		spec, found := findSetting(key)
-		if !found {
+		if found == false {
 			return fmt.Errorf("setting %q is not defined", key)
 		}
 
 		arguments := parseArguments(spec, i.ApplicationCommandData().Options)
-		if !arguments.hasValue && arguments.number == nil {
+		if arguments.hasValue == false && arguments.number == nil {
 			return discord.RespondDropdownMenu(s, i, key)
 		}
 
 		if failed, err := applyArguments(i.GuildID, spec, &arguments); err != nil {
-			if !isValidationError(err) {
+			if isValidationError(err) == false {
 				logger.Errorf("Failed to save setting %s for guild %s: %v", failed.key, i.GuildID, err)
 			}
 			discord.RespondErrorEmbed(s, i, validationMessage(i.GuildID, failed, err))
@@ -67,7 +67,7 @@ func parseArguments(spec *settingSpec, options []*discordgo.ApplicationCommandIn
 			arguments.value, arguments.hasValue = value, true
 			continue
 		}
-		if number := findNumberSetting(spec.key, ""); number != nil && isNumber(text) {
+		if number := findNumberSetting(spec.key, ""); number != nil && isNumber(text) == true {
 			arguments.number, arguments.numberValue = number, text
 			arguments.value, arguments.hasValue = valueOn, true
 		}
@@ -85,7 +85,7 @@ func applyArguments(guildID string, spec *settingSpec, arguments *settingArgumen
 		arguments.numberValue = normalized
 	}
 
-	if arguments.hasValue {
+	if arguments.hasValue == true {
 		if err := spec.write(guildID, arguments.value); err != nil {
 			return spec, err
 		}
@@ -102,7 +102,7 @@ func findNumberSetting(key, optionName string) *settingSpec {
 	for index := range settingSpecs {
 		spec := &settingSpecs[index]
 		suffix, hasPrefix := strings.CutPrefix(spec.key, key)
-		if spec.kind != settingNumber || !hasPrefix || !strings.HasPrefix(suffix, "_") {
+		if spec.kind != settingNumber || hasPrefix == false || strings.HasPrefix(suffix, "_") == false {
 			continue
 		}
 		if optionName == "" || suffix[1:] == optionName {
@@ -113,7 +113,7 @@ func findNumberSetting(key, optionName string) *settingSpec {
 }
 
 func optionText(option *discordgo.ApplicationCommandInteractionDataOption) string {
-	if number, ok := option.Value.(float64); ok {
+	if number, ok := option.Value.(float64); ok == true {
 		return formatFloat(number)
 	}
 	text, _ := option.Value.(string)
@@ -126,5 +126,5 @@ func isNumber(text string) bool {
 }
 
 func isValidationError(err error) bool {
-	return errors.Is(err, errNotNumber) || errors.Is(err, errNotInteger) || errors.Is(err, errOutOfRange) || errors.Is(err, errUnknownValue)
+	return errors.Is(err, errNotNumber) == true || errors.Is(err, errNotInteger) == true || errors.Is(err, errOutOfRange) == true || errors.Is(err, errUnknownValue) == true
 }

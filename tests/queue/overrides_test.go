@@ -125,7 +125,7 @@ func TestConvertLegacyStylesOnce(t *testing.T) {
 
 	for _, table := range []string{"guild_settings", "songs"} {
 		exists, err := database.ColumnExists(table, "automix_style_volume")
-		if err != nil || exists {
+		if err != nil || exists == true {
 			t.Errorf("%s still has automix_style_volume (%v), want the legacy columns dropped", table, err)
 		}
 	}
@@ -134,7 +134,7 @@ func TestConvertLegacyStylesOnce(t *testing.T) {
 func TestConvertLegacyStylesFresh(t *testing.T) {
 	setupTestDB(t)
 	for _, table := range []string{"guild_settings", "songs"} {
-		if exists, err := database.ColumnExists(table, "automix_overrides"); err != nil || !exists {
+		if exists, err := database.ColumnExists(table, "automix_overrides"); err != nil || exists == false {
 			t.Errorf("%s has no automix_overrides column (%v)", table, err)
 		}
 	}

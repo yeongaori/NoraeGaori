@@ -123,7 +123,7 @@ func TestReloadKeepsStartupAliases(t *testing.T) {
 			}
 		}
 		for alias, got := range startup {
-			if _, ok := reloaded[alias]; !ok {
+			if _, ok := reloaded[alias]; ok == false {
 				t.Errorf("locale %s, alias %q: got %q at startup, want %q after reload", lang, alias, got, "")
 			}
 		}
@@ -141,7 +141,7 @@ func TestAliasesTargetCommands(t *testing.T) {
 
 	for _, pair := range pairs {
 		_, target, _ := strings.Cut(pair, "=")
-		if !registered[target] {
+		if registered[target] == false {
 			t.Errorf("alias %q points at %q, which is not registered", pair, target)
 		}
 	}

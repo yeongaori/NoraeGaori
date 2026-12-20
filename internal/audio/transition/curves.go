@@ -82,7 +82,7 @@ func createDeckCurves(side *Side, isOutgoing bool, bars int) deckCurves {
 func volumeCurve(style VolumeStyle, isOutgoing bool, bars int) dsp.Curve {
 	quarter := quarterBeat(bars)
 	tick := tickBeat(bars)
-	if isOutgoing {
+	if isOutgoing == true {
 		switch style {
 		case VolumeCrossfade:
 			return dsp.Curve{ramp(0, 1, 1, 0)}
@@ -202,7 +202,7 @@ func eqCurves(style EQStyle, isOutgoing bool, bars int) [bandCount]dsp.Curve {
 			level = eqKill
 		}
 		start, end, shape := move.timing(bars)
-		if isOutgoing {
+		if isOutgoing == true {
 			curves[move.band] = change(start, end, eqUnity, level, shape)
 		} else {
 			curves[move.band] = change(start, end, level, eqUnity, shape)
@@ -219,7 +219,7 @@ func filterCurve(style FilterStyle, isOutgoing bool) dsp.Curve {
 	switch {
 	case style == FilterNone:
 		return nil
-	case isOutgoing:
+	case isOutgoing == true:
 		return change(0.5, 1, dsp.KnobCenter, edge, ramp)
 	}
 	return change(0, 0.5, edge, dsp.KnobCenter, ramp)

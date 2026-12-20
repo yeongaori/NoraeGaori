@@ -59,7 +59,7 @@ func Start(token string) error {
 		discordgo.IntentsMessageContent |
 		discordgo.IntentsGuildMessageReactions
 
-	if presence, ok := rpc.LoadIdentifyPresence(); ok {
+	if presence, ok := rpc.LoadIdentifyPresence(); ok == true {
 		session.Identify.Presence = presence
 	}
 
@@ -84,7 +84,7 @@ func Start(token string) error {
 
 func IsTokenInvalid(err error) bool {
 	var closeErr *websocket.CloseError
-	return errors.As(err, &closeErr) && closeErr.Code == closeAuthenticationFailed
+	return errors.As(err, &closeErr) == true && closeErr.Code == closeAuthenticationFailed
 }
 
 func redactToken(token string) func(msgL, caller int, format string, a ...interface{}) {
@@ -123,14 +123,14 @@ func onReady(s *discordgo.Session, r *discordgo.Ready) {
 }
 
 func onDisconnect(_ *discordgo.Session, _ *discordgo.Disconnect) {
-	if isShuttingDown() || isDisconnected.Swap(true) {
+	if isShuttingDown() == true || isDisconnected.Swap(true) == true {
 		return
 	}
 	logger.Debug("Lost the connection to Discord, reconnecting")
 }
 
 func onConnect(s *discordgo.Session, _ *discordgo.Connect) {
-	if isDisconnected.Swap(false) {
+	if isDisconnected.Swap(false) == true {
 		logger.Debug("Reconnected to Discord")
 		go resumeAfterReconnect(s)
 	}
@@ -138,7 +138,7 @@ func onConnect(s *discordgo.Session, _ *discordgo.Connect) {
 
 func resumePlayers(s *discordgo.Session) {
 	time.Sleep(reconnectResumeDelay)
-	if isShuttingDown() {
+	if isShuttingDown() == true {
 		return
 	}
 	resumeWaitingPlayers(s)

@@ -101,13 +101,13 @@ func TestLoadConfigReadsExistingFile(t *testing.T) {
 		t.Fatalf("LoadConfig returned %v, want nil", err)
 	}
 
-	if cfg.Enabled {
+	if cfg.Enabled == true {
 		t.Error("got Enabled true, want the value from the file")
 	}
 	if cfg.IntervalSeconds != 90 {
 		t.Errorf("got interval %d, want 90", cfg.IntervalSeconds)
 	}
-	if !cfg.LogRPCChanges {
+	if cfg.LogRPCChanges == false {
 		t.Error("got LogRPCChanges false, want true")
 	}
 	if len(cfg.Activities) != 1 || cfg.Activities[0].Name != "Testing" {
@@ -127,7 +127,7 @@ func TestLoadConfigMalformedJSON(t *testing.T) {
 func TestDefaultConfigIsUsable(t *testing.T) {
 	cfg := rpc.DefaultConfig()
 
-	if !cfg.Enabled {
+	if cfg.Enabled == false {
 		t.Error("the default config disables RPC")
 	}
 	if cfg.IntervalSeconds <= 0 {
@@ -139,7 +139,7 @@ func TestDefaultConfigIsUsable(t *testing.T) {
 
 	for i := range cfg.Activities {
 		activity := &cfg.Activities[i]
-		if _, ok := rpc.ActivityTypeMap[activity.Type]; !ok {
+		if _, ok := rpc.ActivityTypeMap[activity.Type]; ok == false {
 			t.Errorf("default activity %q has type %q, which is not in ActivityTypeMap", activity.Name, activity.Type)
 		}
 	}
@@ -159,7 +159,7 @@ func TestActivityTypeMapComplete(t *testing.T) {
 		t.Errorf("got %d activity types, want %d", len(rpc.ActivityTypeMap), len(want))
 	}
 	for name, activityType := range want {
-		if got, ok := rpc.ActivityTypeMap[name]; !ok || got != activityType {
+		if got, ok := rpc.ActivityTypeMap[name]; ok == false || got != activityType {
 			t.Errorf("ActivityTypeMap[%q] = (%v, %v), want (%v, true)", name, got, ok, activityType)
 		}
 	}
@@ -197,7 +197,7 @@ func TestResolveActivityNameLocale(t *testing.T) {
 		if want == "" {
 			t.Fatalf("the locale has no value for %s, so this test cannot detect a mapping swap", key)
 		}
-		if seen[want] {
+		if seen[want] == true {
 			t.Fatalf("locale value %q is used twice, so this test cannot detect a mapping swap", want)
 		}
 		seen[want] = true
@@ -255,7 +255,7 @@ func TestUpdateRPCDisabled(t *testing.T) {
 
 	rpc.HookRunningMu.Lock()
 	defer rpc.HookRunningMu.Unlock()
-	if *rpc.HookRunning {
+	if *rpc.HookRunning == true {
 		t.Error("running was left true after an early return")
 	}
 }
@@ -269,7 +269,7 @@ func TestUpdateRPCNoActivities(t *testing.T) {
 
 	rpc.HookRunningMu.Lock()
 	defer rpc.HookRunningMu.Unlock()
-	if *rpc.HookRunning {
+	if *rpc.HookRunning == true {
 		t.Error("running was left true after an early return")
 	}
 }
@@ -283,7 +283,7 @@ func TestUpdateRPCReturnsOnBadConfig(t *testing.T) {
 
 	rpc.HookRunningMu.Lock()
 	defer rpc.HookRunningMu.Unlock()
-	if *rpc.HookRunning {
+	if *rpc.HookRunning == true {
 		t.Error("running was left true after a config failure")
 	}
 }

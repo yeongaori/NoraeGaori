@@ -39,19 +39,19 @@ func Serve(t *testing.T) *Server {
 		if r.URL.RawQuery != "" {
 			key += "?" + r.URL.RawQuery
 		}
-		if target, ok := fake.redirects[key]; ok {
+		if target, ok := fake.redirects[key]; ok == true {
 			http.Redirect(w, r, fake.URL(target), http.StatusFound)
 			return
 		}
 		for name, values := range fake.headers[key] {
 			w.Header()[name] = values
 		}
-		if code, ok := fake.Status[key]; ok {
+		if code, ok := fake.Status[key]; ok == true {
 			w.WriteHeader(code)
 			return
 		}
 		body, ok := fake.Files[key]
-		if !ok {
+		if ok == false {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
@@ -112,7 +112,7 @@ func RejectAll(string) bool { return false }
 func RequireErrorIs(t *testing.T, err, target error) {
 	t.Helper()
 
-	if !errors.Is(err, target) {
+	if errors.Is(err, target) == false {
 		t.Errorf("got %v, want %v", err, target)
 	}
 }
@@ -120,7 +120,7 @@ func RequireErrorIs(t *testing.T, err, target error) {
 func RequireOtherError(t *testing.T, err, target error) {
 	t.Helper()
 
-	if err == nil || errors.Is(err, target) {
+	if err == nil || errors.Is(err, target) == true {
 		t.Errorf("got %v, want an error other than %v", err, target)
 	}
 }

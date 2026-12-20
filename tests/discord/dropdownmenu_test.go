@@ -53,11 +53,11 @@ func TestRenderDropdownMenuKey(t *testing.T) {
 		t.Fatalf("built %d rows, want 1", len(components))
 	}
 	row, ok := components[0].(discordgo.ActionsRow)
-	if !ok || len(row.Components) != 1 {
+	if ok == false || len(row.Components) != 1 {
 		t.Fatalf("row is %T, want one ActionsRow holding one select", components[0])
 	}
 	menu, ok := row.Components[0].(discordgo.SelectMenu)
-	if !ok {
+	if ok == false {
 		t.Fatalf("row holds %T, want discordgo.SelectMenu", row.Components[0])
 	}
 
@@ -67,7 +67,7 @@ func TestRenderDropdownMenuKey(t *testing.T) {
 	if menu.Placeholder == "" {
 		t.Error("the dropdown has no placeholder")
 	}
-	if len(menu.Options) != 2 || !menu.Options[0].Default || menu.Options[1].Default {
+	if len(menu.Options) != 2 || menu.Options[0].Default == false || menu.Options[1].Default == true {
 		t.Errorf("options %+v did not keep their values and default flags", menu.Options)
 	}
 }
@@ -78,7 +78,7 @@ func TestRenderDropdownMenuValue(t *testing.T) {
 	if embed.Title != "Repeat" {
 		t.Errorf("title = %q, want the setting label", embed.Title)
 	}
-	if !strings.Contains(embed.Description, "Off") {
+	if strings.Contains(embed.Description, "Off") == false {
 		t.Errorf("description %q does not show the current value", embed.Description)
 	}
 }
@@ -99,7 +99,7 @@ func TestApplyDropdownPickIgnores(t *testing.T) {
 		"unoffered value":  pickInteraction(menuGuildID, customID, "single"),
 		"not a component":  notComponent,
 	} {
-		if _, _, isApplied := discord.HookApplyDropdownPick(ic); isApplied {
+		if _, _, isApplied := discord.HookApplyDropdownPick(ic); isApplied == true {
 			t.Errorf("a pick from %s was applied", name)
 		}
 	}
@@ -116,7 +116,7 @@ func TestApplyDropdownPickStateless(t *testing.T) {
 
 	for _, value := range []string{"all", "off", "all"} {
 		key, failure, isApplied := discord.HookApplyDropdownPick(pickInteraction(menuGuildID, customID, value))
-		if !isApplied || failure != nil {
+		if isApplied == false || failure != nil {
 			t.Fatalf("pick %q = (applied %v, failure %v), want applied without failure", value, isApplied, failure)
 		}
 		if key != "test_reuse" {
@@ -135,7 +135,7 @@ func TestApplyDropdownPickFailure(t *testing.T) {
 	})
 
 	_, failure, isApplied := discord.HookApplyDropdownPick(pickInteraction(menuGuildID, discord.HookDropdownMenuPrefix+"test_failure", "all"))
-	if !isApplied || failure == nil || failure.Title != "failed" {
+	if isApplied == false || failure == nil || failure.Title != "failed" {
 		t.Errorf("pick = (failure %v, applied %v), want the failure embed", failure, isApplied)
 	}
 }
@@ -258,7 +258,7 @@ func TestHandleDropdownPickRedraws(t *testing.T) {
 	if got := discordtest.JSONAt(t, sent[0].Body, "type"); got != float64(discordgo.InteractionResponseUpdateMessage) {
 		t.Errorf("reply type = %v, want an in-place message update", got)
 	}
-	if got, _ := discordtest.JSONAt(t, sent[0].Body, "data", "embeds", 0, "description").(string); !strings.Contains(got, "all") {
+	if got, _ := discordtest.JSONAt(t, sent[0].Body, "data", "embeds", 0, "description").(string); strings.Contains(got, "all") == false {
 		t.Errorf("redrawn description %q does not show the new value", got)
 	}
 	if got := discordtest.JSONAt(t, sent[0].Body, "data", "components", 0, "components", 0, "options", 1, "default"); got != true {
@@ -327,7 +327,7 @@ func TestDropdownMenuLocalized(t *testing.T) {
 			t.Fatalf("failed to load %s: %v", lang, err)
 		}
 		strs := &messages.T().DropdownMenu
-		if !strings.Contains(strs.Current, "%s") {
+		if strings.Contains(strs.Current, "%s") == false {
 			t.Errorf("%s dropdown_menu.current %q has no %%s for the value", lang, strs.Current)
 		}
 		if strs.Placeholder == "" {

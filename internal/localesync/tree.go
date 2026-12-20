@@ -21,14 +21,14 @@ func (n *node) isObject() bool {
 }
 
 func (n *node) child(key string) *node {
-	if !n.isObject() {
+	if n.isObject() == false {
 		return nil
 	}
 	return n.children[key]
 }
 
 func (n *node) add(key string, child *node, isSpaced bool) {
-	if _, exists := n.children[key]; !exists {
+	if _, exists := n.children[key]; exists == false {
 		n.keys = append(n.keys, key)
 	}
 	n.children[key] = child
@@ -41,7 +41,7 @@ func emptyObject() *node {
 
 func parseTree(data []byte) (*node, error) {
 	trimmed := bytes.TrimSpace(data)
-	if !json.Valid(trimmed) {
+	if json.Valid(trimmed) == false {
 		return nil, errors.New("invalid JSON")
 	}
 	return parseValidTree(trimmed), nil
@@ -55,9 +55,9 @@ func parseValidTree(value []byte) *node {
 	decoder := json.NewDecoder(bytes.NewReader(value))
 	_, _ = decoder.Token()
 	object := emptyObject()
-	object.isInline = !bytes.Contains(value, []byte("\n"))
+	object.isInline = bytes.Contains(value, []byte("\n")) == false
 	offset := decoder.InputOffset()
-	for decoder.More() {
+	for decoder.More() == true {
 		token, _ := decoder.Token()
 		key, _ := token.(string)
 		gap := value[offset:decoder.InputOffset()]
@@ -79,11 +79,11 @@ func encodeTree(root *node) []byte {
 
 func writeNode(buffer *bytes.Buffer, n *node, depth int) {
 	switch {
-	case !n.isObject():
+	case n.isObject() == false:
 		buffer.Write(n.raw)
 	case len(n.keys) == 0:
 		buffer.WriteString("{}")
-	case n.isInline:
+	case n.isInline == true:
 		writeInlineObject(buffer, n, depth)
 	default:
 		writeBlockObject(buffer, n, depth)
@@ -93,7 +93,7 @@ func writeNode(buffer *bytes.Buffer, n *node, depth int) {
 func writeBlockObject(buffer *bytes.Buffer, n *node, depth int) {
 	buffer.WriteString("{\n")
 	for i, key := range n.keys {
-		if n.spaced[key] {
+		if n.spaced[key] == true {
 			buffer.WriteByte('\n')
 		}
 		buffer.WriteString(strings.Repeat("  ", depth+1))
@@ -136,14 +136,14 @@ func equalNodes(a, b *node) bool {
 	if a.isObject() != b.isObject() {
 		return false
 	}
-	if !a.isObject() {
+	if a.isObject() == false {
 		return equalLeaves(a.raw, b.raw)
 	}
 	if len(a.children) != len(b.children) {
 		return false
 	}
 	for key, child := range a.children {
-		if !equalNodes(child, b.children[key]) {
+		if equalNodes(child, b.children[key]) == false {
 			return false
 		}
 	}
@@ -151,7 +151,7 @@ func equalNodes(a, b *node) bool {
 }
 
 func equalLeaves(a, b json.RawMessage) bool {
-	if bytes.Equal(a, b) {
+	if bytes.Equal(a, b) == true {
 		return true
 	}
 	var left, right any

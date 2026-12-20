@@ -9,7 +9,7 @@ import (
 
 func HandlePlayNext(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	query, voiceChannelID, ok := readPlayRequest(s, i)
-	if !ok {
+	if ok == false {
 		return nil
 	}
 

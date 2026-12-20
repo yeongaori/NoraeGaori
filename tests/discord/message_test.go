@@ -325,7 +325,7 @@ func TestCreatePseudoInteraction(t *testing.T) {
 	}
 
 	data, ok := interaction.Data.(discordgo.ApplicationCommandInteractionData)
-	if !ok {
+	if ok == false {
 		t.Fatal("Interaction data should be ApplicationCommandInteractionData")
 	}
 

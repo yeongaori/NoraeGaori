@@ -15,20 +15,20 @@ func HandleSwitchVC(s *discordgo.Session, i *discordgo.InteractionCreate) error 
 	var targetChannelID string
 	if len(options) > 0 {
 		targetChannelID = options[0].ChannelValue(s).ID
-		if !canConnect(s, i.Member.User.ID, targetChannelID) {
+		if canConnect(s, i.Member.User.ID, targetChannelID) == false {
 			discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Voice.ConnectDenied)
 			return nil
 		}
 	} else {
 		voiceChannelID, ok := discord.CallerVoiceChannel(s, i)
-		if !ok {
+		if ok == false {
 			discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Voice.EnterVoiceOrSpecify)
 			return nil
 		}
 		targetChannelID = voiceChannelID
 	}
 
-	if !guardVoiceAccess(s, i, moveAction, targetChannelID, botVoiceChannelID(s, i.GuildID)) {
+	if guardVoiceAccess(s, i, moveAction, targetChannelID, botVoiceChannelID(s, i.GuildID)) == false {
 		return nil
 	}
 
@@ -40,7 +40,7 @@ func HandleSwitchVC(s *discordgo.Session, i *discordgo.InteractionCreate) error 
 func switchChannel(s *discordgo.Session, i *discordgo.InteractionCreate, targetChannelID string) {
 	if err := moveToChannel(s, i.GuildID, targetChannelID); err != nil {
 		reason := messages.T(i.GuildID).Voice.SwitchFailedChannel
-		if errors.Is(err, errQueueUpdate) {
+		if errors.Is(err, errQueueUpdate) == true {
 			reason = messages.T(i.GuildID).Voice.SwitchFailedQueue
 		}
 		logger.Errorf("Failed to switch voice channel for guild %s: %v", i.GuildID, err)

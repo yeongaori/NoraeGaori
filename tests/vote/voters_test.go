@@ -192,7 +192,7 @@ func TestRequiredInChannelNoGuild(t *testing.T) {
 func TestClassifyVoterSorts(t *testing.T) {
 	session := discordtest.Session(t, "self")
 
-	if _, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "stranger", nil); ok {
+	if _, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "stranger", nil); ok == true {
 		t.Error("a user with no voice state was accepted")
 	}
 
@@ -226,20 +226,20 @@ func TestClassifyVoterSorts(t *testing.T) {
 		}
 	}
 
-	if _, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "botuser", nil); ok {
+	if _, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "botuser", nil); ok == true {
 		t.Error("a bot in the channel was accepted as a voter")
 	}
-	if _, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "elsewhere", nil); ok {
+	if _, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "elsewhere", nil); ok == true {
 		t.Error("a member in a different voice channel was accepted")
 	}
 
 	voter, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "human", nil)
-	if !ok || !*voter.HookCountsFor() || *voter.HookIsAdder() {
+	if ok == false || *voter.HookCountsFor() == false || *voter.HookIsAdder() == true {
 		t.Errorf("present non-adder = %+v ok=%v, want a vote that counts toward the votes", voter, ok)
 	}
 
 	voter, ok = vote.HookClassifyVoter(session, "guild1", "voice1", "attached", []string{"attached"})
-	if !ok || !*voter.HookCountsFor() || !*voter.HookIsAdder() {
+	if ok == false || *voter.HookCountsFor() == false || *voter.HookIsAdder() == false {
 		t.Errorf("present adder = %+v ok=%v, want both flags set", voter, ok)
 	}
 }
@@ -255,23 +255,23 @@ func TestClassifyVoterAbsentAdders(t *testing.T) {
 	}
 
 	voter, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "absentOwner", []string{"absentOwner"})
-	if !ok {
+	if ok == false {
 		t.Fatal("an absent requester was refused a consent vote")
 	}
-	if *voter.HookCountsFor() {
+	if *voter.HookCountsFor() == true {
 		t.Error("an absent requester's vote counts toward the votes")
 	}
-	if !*voter.HookIsAdder() {
+	if *voter.HookIsAdder() == false {
 		t.Error("an absent requester's vote was not marked as consent")
 	}
 
-	if _, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "absentOther", []string{"absentOwner"}); ok {
+	if _, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "absentOther", []string{"absentOwner"}); ok == true {
 		t.Error("an absent non-requester was accepted")
 	}
-	if _, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "absentBot", []string{"absentBot"}); ok {
+	if _, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "absentBot", []string{"absentBot"}); ok == true {
 		t.Error("an absent bot in the adder set was accepted")
 	}
-	if _, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "self", []string{"self"}); ok {
+	if _, ok := vote.HookClassifyVoter(session, "guild1", "voice1", "self", []string{"self"}); ok == true {
 		t.Error("the bot itself was accepted as an absent adder")
 	}
 }

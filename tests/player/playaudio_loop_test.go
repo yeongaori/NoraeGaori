@@ -152,11 +152,11 @@ func TestPlayAudioPublishesFadeIn(t *testing.T) {
 	observed := make(chan bool, 1)
 	go func() {
 		deadline := time.Now().Add(3 * time.Second)
-		for time.Now().Before(deadline) {
+		for time.Now().Before(deadline) == true {
 			guildPlayer.HookMu().Lock()
 			fadingIn := guildPlayer.FadingIn
 			guildPlayer.HookMu().Unlock()
-			if fadingIn {
+			if fadingIn == true {
 				observed <- true
 				return
 			}
@@ -169,7 +169,7 @@ func TestPlayAudioPublishesFadeIn(t *testing.T) {
 		t.Fatalf("playAudio returned %v, want nil", err)
 	}
 
-	if !<-observed {
+	if <-observed == false {
 		t.Error("FadingIn was never published while a fade-in was configured")
 	}
 
@@ -178,7 +178,7 @@ func TestPlayAudioPublishesFadeIn(t *testing.T) {
 	fadingOut := guildPlayer.FadingOut
 	guildPlayer.HookMu().Unlock()
 
-	if fadingIn || fadingOut {
+	if fadingIn == true || fadingOut == true {
 		t.Errorf("got FadingIn=%v FadingOut=%v after playback, want both cleared by the deferred reset", fadingIn, fadingOut)
 	}
 }
@@ -193,7 +193,7 @@ func TestPlayAudioClearsArmed(t *testing.T) {
 		t.Fatalf("playAudio returned %v, want nil", err)
 	}
 
-	if guildPlayer.HookTransitionArmed().Load() {
+	if guildPlayer.HookTransitionArmed().Load() == true {
 		t.Error("transitionArmed stayed set after playAudio returned")
 	}
 }
@@ -214,7 +214,7 @@ func TestPlayAudioConsumesFadeIn(t *testing.T) {
 	fadeInNext := guildPlayer.FadeInNext
 	guildPlayer.HookMu().Unlock()
 
-	if fadeInNext {
+	if fadeInNext == true {
 		t.Error("FadeInNext was not consumed by playAudio")
 	}
 }
@@ -234,7 +234,7 @@ func countPreCacheCalls(t *testing.T) *atomic.Int32 {
 
 func awaitPreCacheCalls(calls *atomic.Int32, want int32) int32 {
 	deadline := time.Now().Add(2 * time.Second)
-	for calls.Load() < want && time.Now().Before(deadline) {
+	for calls.Load() < want && time.Now().Before(deadline) == true {
 		time.Sleep(time.Millisecond)
 	}
 	time.Sleep(50 * time.Millisecond)
@@ -405,7 +405,7 @@ func TestPlayAudioMidSongQueue(t *testing.T) {
 
 	pushed := 0
 	push := func(until int, isDone func() bool) {
-		for pushed < until && !isDone() {
+		for pushed < until && isDone() == false {
 			for range 10 {
 				select {
 				case current.pcm <- loudFrame():
@@ -425,7 +425,7 @@ func TestPlayAudioMidSongQueue(t *testing.T) {
 		return player.GetCachedStreamURL(guildID, next.ID()) != "" && player.GetCachedAnalysis(guildID, next.ID()) != nil
 	}
 	push(7000, isReady)
-	if !isReady() {
+	if isReady() == false {
 		t.Errorf("got %s not pre-cached when the end of %s was known, want URL and head analysis ready", next.Title(), song.Title())
 	}
 
@@ -438,7 +438,7 @@ func TestPlayAudioMidSongQueue(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("playAudio did not return")
 	}
-	if !strings.Contains(readLog(), "bpmA=128.0 bpmB=125.0") {
+	if strings.Contains(readLog(), "bpmA=128.0 bpmB=125.0") == false {
 		t.Error("got no AutoMix plan line, want one with both BPMs")
 	}
 }

@@ -34,7 +34,7 @@ func TestSteadyClicksAreBeatmatchable(t *testing.T) {
 		t.Fatalf("measured %d bars, want the 40s track covered", len(track.BarOffsets))
 	}
 	for bar := 0; bar+8 < len(track.BarOffsets); bar++ {
-		if variance, ok := eightBarVariance(track, bar); !ok || variance >= 0.0005 {
+		if variance, ok := eightBarVariance(track, bar); ok == false || variance >= 0.0005 {
 			t.Errorf("8 bars from bar %d have variance %.6f s^2 (ok %t), want under the 0.0005 s^2 limit", bar, variance, ok)
 		}
 	}
@@ -52,7 +52,7 @@ func TestLooseTimingFailsSteadiness(t *testing.T) {
 	windows := 0
 	for bar := 0; bar+8 < len(track.BarOffsets); bar++ {
 		windows++
-		if variance, ok := eightBarVariance(track, bar); !ok || variance >= 0.0005 {
+		if variance, ok := eightBarVariance(track, bar); ok == false || variance >= 0.0005 {
 			failing++
 		}
 	}
@@ -81,11 +81,11 @@ func TestAnalyzeTrackSamplesDrift(t *testing.T) {
 func TestBarLengthVarianceNeedsBars(t *testing.T) {
 	track := analyzeClicks(t, 0)
 
-	if _, ok := track.BarLengthVariance(track.FirstDownbeat()-track.BarLength(), track.FirstDownbeat()+4*track.BarLength()); ok {
+	if _, ok := track.BarLengthVariance(track.FirstDownbeat()-track.BarLength(), track.FirstDownbeat()+4*track.BarLength()); ok == true {
 		t.Error("a window starting before the first measured bar was accepted")
 	}
 	end := track.FirstDownbeat() + float64(len(track.BarOffsets))*track.BarLength()
-	if _, ok := track.BarLengthVariance(end-2*track.BarLength(), end+2*track.BarLength()); ok {
+	if _, ok := track.BarLengthVariance(end-2*track.BarLength(), end+2*track.BarLength()); ok == true {
 		t.Error("a window running past the last measured bar was accepted")
 	}
 }

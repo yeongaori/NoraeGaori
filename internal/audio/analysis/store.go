@@ -50,7 +50,7 @@ func SaveTrackAnalysis(url, segment string, analysis *TrackAnalysis) error {
 	}
 
 	minor := 0
-	if analysis.Minor {
+	if analysis.Minor == true {
 		minor = 1
 	}
 

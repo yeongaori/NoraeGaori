@@ -156,14 +156,14 @@ func TestPlayAudioStopsOnSignal(t *testing.T) {
 
 	select {
 	case err := <-done:
-		if err == nil || !strings.Contains(err.Error(), "stopped") {
+		if err == nil || strings.Contains(err.Error(), "stopped") == false {
 			t.Errorf("expected playback-stopped error, got %v", err)
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("playAudio did not return after stop signal")
 	}
 
-	if !mock.speakingTrueSeen() {
+	if mock.speakingTrueSeen() == false {
 		t.Error("playAudio should have signaled Speaking(true) on the voice connection")
 	}
 	if n := mock.disconnectCount(); n != 0 {

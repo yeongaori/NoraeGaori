@@ -25,7 +25,7 @@ func announceGuild(t *testing.T, guildID string) string {
 func TestMarkAnnouncedFirst(t *testing.T) {
 	guildID := announceGuild(t, "check-announce-first")
 
-	if !player.HookMarkAnnounced(guildID, 101) {
+	if player.HookMarkAnnounced(guildID, 101) == false {
 		t.Error("the first announcement was suppressed")
 	}
 }
@@ -34,7 +34,7 @@ func TestMarkAnnouncedRepeat(t *testing.T) {
 	guildID := announceGuild(t, "check-announce-repeat")
 
 	player.HookMarkAnnounced(guildID, 101)
-	if player.HookMarkAnnounced(guildID, 101) {
+	if player.HookMarkAnnounced(guildID, 101) == true {
 		t.Error("the same song announced twice")
 	}
 }
@@ -43,7 +43,7 @@ func TestMarkAnnouncedNewSong(t *testing.T) {
 	guildID := announceGuild(t, "check-announce-different")
 
 	player.HookMarkAnnounced(guildID, 101)
-	if !player.HookMarkAnnounced(guildID, 102) {
+	if player.HookMarkAnnounced(guildID, 102) == false {
 		t.Error("a different song was suppressed")
 	}
 }
@@ -53,7 +53,7 @@ func TestMarkAnnouncedEarlierSong(t *testing.T) {
 
 	player.HookMarkAnnounced(guildID, 101)
 	player.HookMarkAnnounced(guildID, 102)
-	if !player.HookMarkAnnounced(guildID, 101) {
+	if player.HookMarkAnnounced(guildID, 101) == false {
 		t.Error("returning to song 101 was suppressed")
 	}
 }
@@ -63,7 +63,7 @@ func TestClearAnnouncedReArms(t *testing.T) {
 
 	player.HookMarkAnnounced(guildID, 101)
 	player.HookClearAnnounced(guildID)
-	if !player.HookMarkAnnounced(guildID, 101) {
+	if player.HookMarkAnnounced(guildID, 101) == false {
 		t.Error("the song stayed suppressed after clearing")
 	}
 }
@@ -73,7 +73,7 @@ func TestMarkAnnouncedPerGuild(t *testing.T) {
 	other := announceGuild(t, "check-announce-guild-other")
 
 	player.HookMarkAnnounced(guildID, 101)
-	if !player.HookMarkAnnounced(other, 101) {
+	if player.HookMarkAnnounced(other, 101) == false {
 		t.Error("an independent guild was suppressed")
 	}
 }
@@ -87,7 +87,7 @@ func TestMarkAnnouncedOncePerSong(t *testing.T) {
 		player.HookMarkAnnounced(guildID, 200),
 		player.HookMarkAnnounced(guildID, 200),
 	} {
-		if announced {
+		if announced == true {
 			total++
 		}
 	}
@@ -100,12 +100,12 @@ func TestMarkAnnouncedOncePerSong(t *testing.T) {
 func TestClearAnnouncedRemovedSong(t *testing.T) {
 	guildID := announceGuild(t, "check-announce-removed")
 
-	if !player.HookMarkAnnounced(guildID, 300) {
+	if player.HookMarkAnnounced(guildID, 300) == false {
 		t.Fatal("the song was never announced")
 	}
 	player.HookClearAnnounced(guildID)
 
-	if containsAnnouncement(guildID) {
+	if containsAnnouncement(guildID) == true {
 		t.Error("announcement state survived the removal")
 	}
 }

@@ -25,7 +25,7 @@ func TestSetLoadingMessageClears(t *testing.T) {
 		t.Fatal("loading message was not stored")
 	}
 
-	if !player.HookMarkAnnounced(guildID, 7) {
+	if player.HookMarkAnnounced(guildID, 7) == false {
 		t.Error("stale announcement would leave the loading message unresolved")
 	}
 }
@@ -47,7 +47,7 @@ func TestDeliverNowPlayingEdits(t *testing.T) {
 	if edit.channelID != "loadingchannel" || edit.messageID != "loading" {
 		t.Errorf("edited the wrong message: channel=%s id=%s", edit.channelID, edit.messageID)
 	}
-	if !strings.Contains(edit.embed.Description, song.Title()) {
+	if strings.Contains(edit.embed.Description, song.Title()) == false {
 		t.Errorf("embed does not name the song: %s", edit.embed.Description)
 	}
 	if edit.embed.Color != messages.ColorSuccess {
@@ -128,7 +128,7 @@ func TestDeliverNowPlayingPosts(t *testing.T) {
 	if sent.channelID != q.TextChannelID() {
 		t.Errorf("posted to %s, want %s", sent.channelID, q.TextChannelID())
 	}
-	if !strings.Contains(sent.embed.Description, song.Title()) {
+	if strings.Contains(sent.embed.Description, song.Title()) == false {
 		t.Errorf("embed does not name the song: %s", sent.embed.Description)
 	}
 	if len(sender.edits) != 0 {

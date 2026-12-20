@@ -113,7 +113,7 @@ func TestAnalyzeKeyMajor(t *testing.T) {
 	if confidence <= 0 {
 		t.Fatalf("confidence = %.4f, want > 0", confidence)
 	}
-	if !((tonic == 0 && !minor) || (tonic == 9 && minor)) {
+	if (tonic != 0 && tonic != 9) || minor != (tonic == 9) {
 		t.Errorf("got %s (%s), want C major or A minor", analysis.KeyName(tonic, minor), analysis.FifthsCode(tonic, minor))
 	}
 }
@@ -125,7 +125,7 @@ func TestAnalyzeKeyMinor(t *testing.T) {
 	if confidence <= 0 {
 		t.Fatalf("confidence = %.4f, want > 0", confidence)
 	}
-	if !((tonic == 9 && minor) || (tonic == 0 && !minor)) {
+	if (tonic != 0 && tonic != 9) || minor != (tonic == 9) {
 		t.Errorf("got %s (%s), want A minor or C major", analysis.KeyName(tonic, minor), analysis.FifthsCode(tonic, minor))
 	}
 }
@@ -134,7 +134,7 @@ func TestAnalyzeKeyTransposed(t *testing.T) {
 	samples := synthesizeChords([][]int{{3, 7, 10}, {8, 12, 15}, {10, 14, 17}, {3, 7, 10}}, 20, analysis.SampleRate)
 	tonic, minor, _ := analysis.AnalyzeKey(samples, analysis.SampleRate)
 
-	if !((tonic == 3 && !minor) || (tonic == 0 && minor)) {
+	if ((tonic == 3 && minor == false) || (tonic == 0 && minor == true)) == false {
 		t.Errorf("got %s, want D# major or C minor", analysis.KeyName(tonic, minor))
 	}
 }
@@ -434,7 +434,7 @@ func measureFrameCost(recipe *transition.Recipe, bothSides bool) time.Duration {
 		aTone.Fill(aFrame)
 		progress := float64(i) / float64(frames)
 
-		if !bothSides {
+		if bothSides == false {
 			processor.Fade(aFrame, progress, 1.0)
 			continue
 		}

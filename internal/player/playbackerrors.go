@@ -34,7 +34,7 @@ func isDefinitiveError(errMsg string) bool {
 		"account associated with this video has been terminated",
 	}
 	for _, pattern := range definitivePatterns {
-		if strings.Contains(errorLower, pattern) {
+		if strings.Contains(errorLower, pattern) == true {
 			return true
 		}
 	}
@@ -60,12 +60,12 @@ func cleanErrorMessage(guildID, errMsg string) string {
 		"account associated with this video has been terminated": t.Player.ErrorAccountTerminated,
 	}
 	for pattern, message := range errorMappings {
-		if strings.Contains(errorLower, pattern) {
+		if strings.Contains(errorLower, pattern) == true {
 			return message
 		}
 	}
 
-	if strings.Contains(errorLower, "video unavailable") || strings.Contains(errorLower, "not available") {
+	if strings.Contains(errorLower, "video unavailable") == true || strings.Contains(errorLower, "not available") == true {
 		return t.Player.ErrorUnavailable
 	}
 	return t.Player.ErrorUnavailable
@@ -79,7 +79,7 @@ func TransitionPending(guildID string) bool {
 	playersMu.Lock()
 	player, exists := players[guildID]
 	playersMu.Unlock()
-	if !exists {
+	if exists == false {
 		return false
 	}
 	return player.transitionArmed.Load()
@@ -88,7 +88,7 @@ func TransitionPending(guildID string) bool {
 func markAnnounced(guildID string, songID int) bool {
 	announcedSongsMu.Lock()
 	defer announcedSongsMu.Unlock()
-	if current, exists := announcedSongs[guildID]; exists && current == songID {
+	if current, exists := announcedSongs[guildID]; exists == true && current == songID {
 		return false
 	}
 	announcedSongs[guildID] = songID
@@ -102,7 +102,7 @@ func clearAnnounced(guildID string) {
 }
 
 func resolveRestartURL(guildID string, song *queue.Song, sponsorBlock bool, bitrate int, current string) (string, error) {
-	if current != "" || song.IsLive() {
+	if current != "" || song.IsLive() == true {
 		return current, nil
 	}
 	invalidatePreCache(guildID, song.ID())
@@ -121,7 +121,7 @@ func clearRetryCounts(guildID string) {
 	prefix := guildID + ":"
 	playbackRetriesMu.Lock()
 	for key := range playbackRetries {
-		if strings.HasPrefix(key, prefix) {
+		if strings.HasPrefix(key, prefix) == true {
 			delete(playbackRetries, key)
 		}
 	}
@@ -134,11 +134,11 @@ func isVoiceError(errMsg string) bool {
 
 func isStreamFetchFailure(errMsg string) bool {
 	errorLower := strings.ToLower(errMsg)
-	return strings.Contains(errorLower, "produced no audio") || strings.Contains(errorLower, "403")
+	return strings.Contains(errorLower, "produced no audio") == true || strings.Contains(errorLower, "403") == true
 }
 
 func reportFailure(song *queue.Song, errMsg string) {
-	if !isStreamFetchFailure(errMsg) {
+	if isStreamFetchFailure(errMsg) == false {
 		return
 	}
 
@@ -148,7 +148,7 @@ func reportFailure(song *queue.Song, errMsg string) {
 var reportStreamFailure = youtube.SaveStreamFailure
 
 func waitBeforeRetry(player *GuildPlayer, err error, delay time.Duration) bool {
-	if youtube.IsRateLimitError(err) {
+	if youtube.IsRateLimitError(err) == true {
 		delay = max(delay, rateLimitCooldown())
 	}
 
@@ -185,7 +185,7 @@ func handlePlaybackError(session *discordgo.Session, guildID string, song *queue
 
 	reportFailure(song, errMsg)
 
-	if isDefinitiveError(errMsg) {
+	if isDefinitiveError(errMsg) == true {
 		reason := cleanErrorMessage(guildID, errMsg)
 		logger.Warnf("Definitive error for song %s in guild %s: %s", song.Title(), guildID, reason)
 		announceSongError(session, guildID, song, reason)
@@ -193,8 +193,8 @@ func handlePlaybackError(session *discordgo.Session, guildID string, song *queue
 		return false
 	}
 
-	if song.IsLive() {
-		if active, _ := youtube.IsLiveStreamActive(song.URL()); active {
+	if song.IsLive() == true {
+		if active, _ := youtube.IsLiveStreamActive(song.URL()); active == true {
 			logger.Warnf("Live stream still active, reconnecting in guild: %s - %s", guildID, song.Title())
 			return true
 		}
@@ -203,13 +203,13 @@ func handlePlaybackError(session *discordgo.Session, guildID string, song *queue
 		return false
 	}
 
-	if youtube.IsRateLimitError(err) {
+	if youtube.IsRateLimitError(err) == true {
 		logger.Warnf("YouTube is rate limiting, keeping %s queued in guild: %s", song.Title(), guildID)
 		announceRateLimit(session, guildID, song)
 		return true
 	}
 
-	if isVoiceError(errMsg) {
+	if isVoiceError(errMsg) == true {
 		logger.Warnf("Voice connection dropped, keeping %s queued in guild: %s", song.Title(), guildID)
 		return true
 	}

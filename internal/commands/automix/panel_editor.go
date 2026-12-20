@@ -22,7 +22,7 @@ func describeCategories(guildID string, categories []transition.Category, descri
 
 func compatibilityLabel(panel *messages.AutoMixPanelMessages, row *transitionRow) string {
 	compatibility := panel.Unknown
-	if delta, distance, ok := analysis.Compare(row.fromAnalysis, row.toAnalysis); ok {
+	if delta, distance, ok := analysis.Compare(row.fromAnalysis, row.toAnalysis); ok == true {
 		compatibility = fmt.Sprintf(panel.BPMDelta, delta*100)
 		if distance >= 0 {
 			verdict := panel.Clashing
@@ -37,7 +37,7 @@ func compatibilityLabel(panel *messages.AutoMixPanelMessages, row *transitionRow
 
 func trackFields(guildID string, panel *messages.AutoMixPanelMessages, row *transitionRow) (*discordgo.MessageEmbedField, *discordgo.MessageEmbedField) {
 	incoming := &discordgo.MessageEmbedField{Name: panel.IncomingField, Value: panel.OutroField}
-	if !row.isOutro() {
+	if row.isOutro() == false {
 		incoming = &discordgo.MessageEmbedField{
 			Name: fmt.Sprintf("%s (#%d)", panel.IncomingField, row.toIndex+1),
 			Value: fmt.Sprintf("%s\n%s",
@@ -150,7 +150,7 @@ func editorTabRow(guildID string, row *transitionRow, tab *editorTab, songArgume
 			Label:    tabLabel(guildID, candidate.key),
 			Style:    style,
 			CustomID: discord.ComponentID(transitionTabRoute, candidate.key, songArgument, location.messageID, pageArgument),
-			Disabled: candidate == tab || (row.isOutro() && candidate.key == tabIncoming),
+			Disabled: candidate == tab || (row.isOutro() == true && candidate.key == tabIncoming),
 		})
 	}
 	return discordgo.ActionsRow{Components: buttons}

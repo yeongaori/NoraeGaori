@@ -63,7 +63,7 @@ func BufferPeak(buf []float64) float64 {
 
 func IsBufferFinite(buf []float64) bool {
 	for _, value := range buf {
-		if math.IsNaN(value) || math.IsInf(value, 0) {
+		if math.IsNaN(value) == true || math.IsInf(value, 0) == true {
 			return false
 		}
 	}

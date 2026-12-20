@@ -41,18 +41,18 @@ func TestReleasesURLChannel(t *testing.T) {
 	if repo := ytdlp.HookLatestReleaseRepo(config.YtDlpChannelNightly); repo.Repo != ytdlp.HookNightlyRepo || repo.APIURL != ytdlp.HookGithubAPI || repo.WebURL != ytdlp.HookGithubWeb {
 		t.Errorf("got %+v, want the nightly repo on api.github.com and github.com", repo)
 	}
-	if !strings.Contains(ytdlp.HookReleasesURL(config.YtDlpChannelNightly), "yt-dlp-nightly-builds") {
+	if strings.Contains(ytdlp.HookReleasesURL(config.YtDlpChannelNightly), "yt-dlp-nightly-builds") == false {
 		t.Errorf("got %q, want the nightly repo", ytdlp.HookReleasesURL(config.YtDlpChannelNightly))
 	}
 
 	if repo := ytdlp.HookLatestReleaseRepo(config.YtDlpChannelStable); repo.Repo != ytdlp.HookStableRepo {
 		t.Errorf("got %+v, want the stable repo", repo)
 	}
-	if !strings.HasSuffix(ytdlp.HookReleasesURL(config.YtDlpChannelStable), "/repos/yt-dlp/yt-dlp/releases") {
+	if strings.HasSuffix(ytdlp.HookReleasesURL(config.YtDlpChannelStable), "/repos/yt-dlp/yt-dlp/releases") == false {
 		t.Errorf("got %q, want the stable releases endpoint", ytdlp.HookReleasesURL(config.YtDlpChannelStable))
 	}
 
-	if !strings.HasSuffix(ytdlp.HookReleasesURL(config.YtDlpChannelAuto), "/repos/yt-dlp/yt-dlp/releases") {
+	if strings.HasSuffix(ytdlp.HookReleasesURL(config.YtDlpChannelAuto), "/repos/yt-dlp/yt-dlp/releases") == false {
 		t.Errorf("got %q, want auto to start from stable", ytdlp.HookReleasesURL(config.YtDlpChannelAuto))
 	}
 }
@@ -243,7 +243,7 @@ func TestProbeStreamReachable403(t *testing.T) {
 	if err == nil {
 		t.Fatal("got nil, want a rejection: a 403 stream URL is exactly the failure playback hits")
 	}
-	if !strings.Contains(err.Error(), "403") {
+	if strings.Contains(err.Error(), "403") == false {
 		t.Errorf("error %q does not name the status code", err)
 	}
 }
@@ -285,7 +285,7 @@ func TestGetCanaryIDsPlayedFirst(t *testing.T) {
 		found[id] = true
 	}
 	for _, fixed := range *ytdlp.HookFixedCanaryIDs {
-		if !found[fixed] {
+		if found[fixed] == false {
 			t.Errorf("fixed video %q was dropped; it is the fallback when nothing has played yet", fixed)
 		}
 	}
@@ -305,7 +305,7 @@ func TestIsActiveHealthyFailures(t *testing.T) {
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: "lib/s/yt-dlp", State: ytdlp.StateActive, Successes: 400})
 	versionmanager.HookState().ActiveVersion = "2026.07.04"
 
-	if !ytdlp.HookIsActiveHealthy() {
+	if ytdlp.HookIsActiveHealthy() == false {
 		t.Fatal("a canary-verified active version should start healthy")
 	}
 
@@ -313,7 +313,7 @@ func TestIsActiveHealthyFailures(t *testing.T) {
 		versionmanager.SaveError("2026.07.04", video, "ffmpeg produced no audio: exit status 8: 403 Forbidden")
 	}
 
-	if ytdlp.HookIsActiveHealthy() {
+	if ytdlp.HookIsActiveHealthy() == true {
 		t.Error("still healthy after repeated playback failures: the auto policy would never leave the broken version")
 	}
 }
@@ -369,10 +369,10 @@ func TestUpdateYtDlpBothFail(t *testing.T) {
 	})
 
 	_, err := ytdlp.UpdateYtDlp(false)
-	if !errors.Is(err, stableErr) {
+	if errors.Is(err, stableErr) == false {
 		t.Errorf("got %v, want the stable channel error kept", err)
 	}
-	if !errors.Is(err, nightlyErr) {
+	if errors.Is(err, nightlyErr) == false {
 		t.Errorf("got %v, want the nightly channel error kept", err)
 	}
 }
@@ -391,7 +391,7 @@ func TestUpdateYtDlpDropsStableError(t *testing.T) {
 	if err != nil {
 		t.Errorf("got %v, want nil once nightly succeeded", err)
 	}
-	if !updated {
+	if updated == false {
 		t.Error("got updated=false, want the nightly update reported")
 	}
 }
@@ -460,7 +460,7 @@ func TestUpdateFromChannelHealthy(t *testing.T) {
 	if err != nil {
 		t.Fatalf("updateFromChannel returned %v, want nil", err)
 	}
-	if *outcome.HookUpdated() || *outcome.HookCanaryFailed() {
+	if *outcome.HookUpdated() == true || *outcome.HookCanaryFailed() == true {
 		t.Errorf("got %+v, want a zero outcome: nothing should happen while the active version is healthy", outcome)
 	}
 	if got := versionmanager.GetActiveVersion(); got != "2026.08.18.122307" {
@@ -485,7 +485,7 @@ func TestUpdateFromChannelFailing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("updateFromChannel returned %v, want nil", err)
 	}
-	if !*outcome.HookUpdated() {
+	if *outcome.HookUpdated() == false {
 		t.Error("got updated=false, want the verified stable re-adopted once the active version is failing playback")
 	}
 	if got := versionmanager.GetActiveVersion(); got != "2026.07.04" {
@@ -506,7 +506,7 @@ func TestUpdateFromChannelOnDisk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("updateFromChannel returned %v, want nil", err)
 	}
-	if !*outcome.HookUpdated() {
+	if *outcome.HookUpdated() == false {
 		t.Error("got updated=false, want a pending release whose binary is on disk to be canaried and activated")
 	}
 	if got := versionmanager.GetActiveVersion(); got != "2026.08.19" {
@@ -531,10 +531,10 @@ func TestUpdateFromChannelBlacklisted(t *testing.T) {
 	if err != nil {
 		t.Fatalf("updateFromChannel returned %v, want nil", err)
 	}
-	if !*outcome.HookCanaryFailed() {
+	if *outcome.HookCanaryFailed() == false {
 		t.Error("got canaryFailed=false, want a blacklisted latest reported so the other channel is tried")
 	}
-	if *outcome.HookUpdated() {
+	if *outcome.HookUpdated() == true {
 		t.Error("got updated=true, want false")
 	}
 }
@@ -553,7 +553,7 @@ func TestUpdateFromChannelCleanedBlacklist(t *testing.T) {
 	if err != nil {
 		t.Fatalf("updateFromChannel returned %v, want nil", err)
 	}
-	if !*outcome.HookCanaryFailed() {
+	if *outcome.HookCanaryFailed() == false {
 		t.Error("got canaryFailed=false, want a blacklisted latest reported so the other channel is tried")
 	}
 }
@@ -570,7 +570,7 @@ func TestUpdateFromChannelInstalls(t *testing.T) {
 	if err != nil {
 		t.Fatalf("updateFromChannel returned %v, want nil", err)
 	}
-	if !*outcome.HookUpdated() {
+	if *outcome.HookUpdated() == false {
 		t.Error("got updated=false, want a brand new release downloaded and activated")
 	}
 
@@ -594,7 +594,7 @@ func TestUpdateFromChannelBadDownload(t *testing.T) {
 		t.Fatal("updateFromChannel returned nil, want an error when the download fails")
 	}
 
-	if _, ok := versionmanager.GetVersionState("2026.09.01"); ok {
+	if _, ok := versionmanager.GetVersionState("2026.09.01"); ok == true {
 		t.Error("a release that never downloaded was registered anyway")
 	}
 	if got := versionmanager.GetActiveVersion(); got != "2026.08.19" {

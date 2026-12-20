@@ -214,7 +214,7 @@ func specsInCategory(category string, isAdmin bool) []*settingSpec {
 	visible := make([]*settingSpec, 0, len(settingSpecs))
 	for index := range settingSpecs {
 		spec := &settingSpecs[index]
-		if spec.isVisibleIn(category, isAdmin) {
+		if spec.isVisibleIn(category, isAdmin) == true {
 			visible = append(visible, spec)
 		}
 	}
@@ -231,12 +231,12 @@ func isKnownCategory(category string) bool {
 }
 
 func (spec *settingSpec) isVisibleIn(category string, isAdmin bool) bool {
-	return spec.category == category && (isAdmin || !spec.adminOnly)
+	return spec.category == category && (isAdmin == true || spec.adminOnly == false)
 }
 
 func hasVisibleSetting(category string, isAdmin bool) bool {
 	for index := range settingSpecs {
-		if settingSpecs[index].isVisibleIn(category, isAdmin) {
+		if settingSpecs[index].isVisibleIn(category, isAdmin) == true {
 			return true
 		}
 	}
@@ -244,5 +244,5 @@ func hasVisibleSetting(category string, isAdmin bool) bool {
 }
 
 func isVisibleCategory(category string, isAdmin bool) bool {
-	return isKnownCategory(category) && hasVisibleSetting(category, isAdmin)
+	return isKnownCategory(category) == true && hasVisibleSetting(category, isAdmin) == true
 }

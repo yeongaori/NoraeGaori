@@ -54,7 +54,7 @@ func RenderFailure(s *discordgo.Session, session *Session, title, description st
 
 func RenderResult(s *discordgo.Session, session *Session, embed *discordgo.MessageEmbed, progress *Progress) {
 	messages.AddField(embed, messages.T(session.guildID).Fields.VoteResult, fmt.Sprintf("%d/%d", progress.current, progress.required), true)
-	if progress.byAdderConsent {
+	if progress.byAdderConsent == true {
 		messages.SetFooter(embed, messages.T(session.guildID).Votes.AllAddersAgreed)
 	}
 	editVoteMessage(s, session.channelID, session.messageID, embed)

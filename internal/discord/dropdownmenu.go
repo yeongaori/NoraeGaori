@@ -33,7 +33,7 @@ func AttachDropdown(key string, build func(guildID string) []discordgo.MessageCo
 
 func lookupDropdownMenu(key string) (func(string) DropdownMenu, bool) {
 	build, ok := dropdownMenus.Load(key)
-	if !ok {
+	if ok == false {
 		return nil, false
 	}
 	return build.(func(string) DropdownMenu), true
@@ -41,7 +41,7 @@ func lookupDropdownMenu(key string) (func(string) DropdownMenu, bool) {
 
 func RespondDropdownMenu(s *discordgo.Session, i *discordgo.InteractionCreate, key string) error {
 	build, ok := lookupDropdownMenu(key)
-	if !ok {
+	if ok == false {
 		return fmt.Errorf("dropdown menu %q is not registered", key)
 	}
 
@@ -53,7 +53,7 @@ func RespondDropdownMenu(s *discordgo.Session, i *discordgo.InteractionCreate, k
 
 func HandleDropdownPick(s *discordgo.Session, ic *discordgo.InteractionCreate) {
 	key, failure, isApplied := applyDropdownPick(ic)
-	if !isApplied {
+	if isApplied == false {
 		return
 	}
 	if failure != nil {
@@ -78,16 +78,16 @@ func applyDropdownPick(ic *discordgo.InteractionCreate) (string, *discordgo.Mess
 
 	data := ic.MessageComponentData()
 	key, hasPrefix := strings.CutPrefix(data.CustomID, dropdownMenuPrefix)
-	if !hasPrefix || len(data.Values) == 0 {
+	if hasPrefix == false || len(data.Values) == 0 {
 		return "", nil, false
 	}
 
 	build, ok := lookupDropdownMenu(key)
-	if !ok {
+	if ok == false {
 		return "", nil, false
 	}
 	menu := build(ic.GuildID)
-	if !isOptionOffered(menu.Options, data.Values[0]) {
+	if isOptionOffered(menu.Options, data.Values[0]) == false {
 		return "", nil, false
 	}
 
@@ -118,7 +118,7 @@ func renderDropdownMenu(guildID, key string, menu *DropdownMenu) (*discordgo.Mes
 			},
 		},
 	}
-	if build, ok := dropdownButtons.Load(key); ok {
+	if build, ok := dropdownButtons.Load(key); ok == true {
 		if buttons := build.(func(string) []discordgo.MessageComponent)(guildID); len(buttons) > 0 {
 			components = append(components, discordgo.ActionsRow{Components: buttons})
 		}

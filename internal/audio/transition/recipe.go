@@ -120,7 +120,7 @@ func (c Category) Override(style string) map[string]string {
 
 func (c Category) IsStyle() bool {
 	info, ok := categories[c]
-	return ok && info.readStyle != nil
+	return ok == true && info.readStyle != nil
 }
 
 func styleCategory[T comparable](names catalogue[T], field func(*Recipe) *T) categoryInfo {
@@ -130,7 +130,7 @@ func styleCategory[T comparable](names catalogue[T], field func(*Recipe) *T) cat
 			return names.nameOf(*field(recipe))
 		},
 		writeStyle: func(recipe *Recipe, name string) {
-			if value, ok := names.lookup(name); ok {
+			if value, ok := names.lookup(name); ok == true {
 				*field(recipe) = value
 			}
 		},
@@ -141,7 +141,7 @@ func settingCategory[T comparable](names catalogue[T], field func(*Settings) *T)
 	return categoryInfo{
 		names: names.names(),
 		writeSetting: func(settings *Settings, name string) {
-			if value, ok := names.lookup(name); ok {
+			if value, ok := names.lookup(name); ok == true {
 				*field(settings) = value
 			}
 		},
@@ -190,7 +190,7 @@ func ValidStyle(category Category, value string) bool {
 }
 
 func StyleOf(recipe *Recipe, category Category) string {
-	if info, ok := categories[category]; ok && info.readStyle != nil {
+	if info, ok := categories[category]; ok == true && info.readStyle != nil {
 		return info.readStyle(recipe)
 	}
 	return StyleAuto
@@ -214,7 +214,7 @@ func (overrides OverrideMap) All() iter.Seq2[string, string] {
 
 func (r *Recipe) Apply(overrides Overrides) {
 	for _, category := range styleCategories {
-		if value, ok := overrides.Lookup(string(category)); ok {
+		if value, ok := overrides.Lookup(string(category)); ok == true {
 			categories[category].writeStyle(r, value)
 		}
 	}
@@ -236,7 +236,7 @@ func ResolveStyles(auto *Recipe, guild, song Overrides) *Resolved {
 	for index, overrides := range [...]Overrides{guild, song} {
 		reportUnknownOverrides(overrides, overrideLayers[index])
 		for _, category := range styleCategories {
-			if value, _ := overrides.Lookup(string(category)); value != StyleAuto && ValidStyle(category, value) {
+			if value, _ := overrides.Lookup(string(category)); value != StyleAuto && ValidStyle(category, value) == true {
 				resolved.Sources[category] = overrideLayers[index]
 			}
 		}
@@ -247,7 +247,7 @@ func ResolveStyles(auto *Recipe, guild, song Overrides) *Resolved {
 
 func reportUnknownOverrides(overrides Overrides, layer string) {
 	for key, value := range overrides.All() {
-		if category := Category(key); categories[category].names == nil || !ValidStyle(category, value) {
+		if category := Category(key); categories[category].names == nil || ValidStyle(category, value) == false {
 			logger.Errorf("Ignoring the unknown AutoMix %s override %s=%s", layer, key, value)
 		}
 	}
@@ -256,7 +256,7 @@ func reportUnknownOverrides(overrides Overrides, layer string) {
 func ResolveSettings(overrides Overrides) Settings {
 	var settings Settings
 	for _, category := range settingCategories {
-		if value, ok := overrides.Lookup(string(category)); ok {
+		if value, ok := overrides.Lookup(string(category)); ok == true {
 			categories[category].writeSetting(&settings, value)
 		}
 	}
@@ -268,7 +268,7 @@ func CrossfadeFrames(autoMix bool, autoMixBeats int, crossfadeSec float64, a *an
 	if crossfadeSec > 0 {
 		effectiveSec = crossfadeSec
 	}
-	if autoMix && a != nil {
+	if autoMix == true && a != nil {
 		effectiveSec = float64(autoMixBeats) * a.PeriodSec
 		if effectiveSec < CrossfadeMinSec {
 			effectiveSec = CrossfadeMinSec
@@ -281,10 +281,10 @@ func CrossfadeFrames(autoMix bool, autoMixBeats int, crossfadeSec float64, a *an
 }
 
 func (r *Resolved) ClampRolls(periodSec float64, frames int) {
-	if schedule, ok := loopSchedules[r.Recipe.Loop]; ok && !schedule.fits(periodSec, frames) {
+	if schedule, ok := loopSchedules[r.Recipe.Loop]; ok == true && schedule.fits(periodSec, frames) == false {
 		r.Recipe.Loop = LoopNone
 	}
-	if schedule, ok := incomingSchedules[r.Recipe.In.FX]; ok && !schedule.fits(periodSec, frames) {
+	if schedule, ok := incomingSchedules[r.Recipe.In.FX]; ok == true && schedule.fits(periodSec, frames) == false {
 		r.Recipe.In.FX = FXNone
 	}
 }

@@ -27,7 +27,7 @@ func TestPlaybackSkipsYtDlpQueue(t *testing.T) {
 			*cs.HookNextSongID() = song.ID()
 			*cs.HookBitrate() = 128000
 			cs.HookRefetchNextStream(player.GetPlayer(guildID))
-			for cs.HookBRefetching().Load() {
+			for cs.HookBRefetching().Load() == true {
 				time.Sleep(time.Millisecond)
 			}
 		}},

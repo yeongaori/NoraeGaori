@@ -70,7 +70,7 @@ func TestRenderPanelCategory(t *testing.T) {
 
 	embed, components := settings.HookRenderPanel(checkGuildID, settings.HookCreatePanelTarget(settings.HookPanelTargetFields{IsAdmin: true, Category: settings.HookCategoryMixing}))
 
-	if !strings.Contains(embed.Title, settings.HookCategoryLabel(checkGuildID, settings.HookCategoryMixing)) {
+	if strings.Contains(embed.Title, settings.HookCategoryLabel(checkGuildID, settings.HookCategoryMixing)) == false {
 		t.Errorf("embed title %q does not name the mixing category", embed.Title)
 	}
 	if len(embed.Fields) != len(settings.HookSpecsInCategory(settings.HookCategoryMixing, true)) {
@@ -124,10 +124,10 @@ func TestSettingsPanelShowsBotAdmins(t *testing.T) {
 }
 
 func TestCanEditAdminSettingsNoMember(t *testing.T) {
-	if discord.IsAdminMember(nil, checkGuildID, nil) {
+	if discord.IsAdminMember(nil, checkGuildID, nil) == true {
 		t.Error("a nil member was treated as an admin")
 	}
-	if discord.IsAdminMember(nil, checkGuildID, &discordgo.Member{}) {
+	if discord.IsAdminMember(nil, checkGuildID, &discordgo.Member{}) == true {
 		t.Error("a member with no user was treated as an admin")
 	}
 }
@@ -203,7 +203,7 @@ func TestNormalizeValueOnOffer(t *testing.T) {
 	for i := range checks {
 		check := &checks[i]
 		got, err := settings.HookNormalizeValue(check.spec, check.input)
-		if got != check.want || !errors.Is(err, check.err) {
+		if got != check.want || errors.Is(err, check.err) == false {
 			t.Errorf("%s %q normalized to (%q, %v), want (%q, %v)", *check.spec.HookKey(), check.input, got, err, check.want, check.err)
 		}
 	}
@@ -221,7 +221,7 @@ func TestApplySettingWholeBeats(t *testing.T) {
 		t.Errorf("stored %d beats, want 32", beats)
 	}
 
-	if err := settings.HookApplySetting(checkGuildID, spec, "16.9"); !errors.Is(err, *settings.HookErrNotInteger) {
+	if err := settings.HookApplySetting(checkGuildID, spec, "16.9"); errors.Is(err, *settings.HookErrNotInteger) == false {
 		t.Fatalf("fractional beats returned %v, want errNotInteger", err)
 	}
 	if beats, _ := queue.GetAutoMixBeats(checkGuildID); beats != 32 {

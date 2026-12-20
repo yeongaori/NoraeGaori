@@ -35,7 +35,7 @@ func TestConvertStoredStyles(t *testing.T) {
 func TestConvertStoredStylesFailure(t *testing.T) {
 	dbtest.Setup(t)
 	dbtest.WhileClosed(t, func() {
-		if err := app.HookConvertStoredStyles(); err == nil || !strings.Contains(err.Error(), "AutoMix styles") {
+		if err := app.HookConvertStoredStyles(); err == nil || strings.Contains(err.Error(), "AutoMix styles") == false {
 			t.Errorf("conversion on a closed database = %v, want a wrapped error", err)
 		}
 	})

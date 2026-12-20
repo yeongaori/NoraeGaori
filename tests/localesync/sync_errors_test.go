@@ -27,7 +27,7 @@ func TestSyncContinuesPastFailure(t *testing.T) {
 			})
 
 			err := localesync.Sync(dir, shipped, storeWith(map[string]string{}))
-			if err == nil || !strings.Contains(err.Error(), test.broken) {
+			if err == nil || strings.Contains(err.Error(), test.broken) == false {
 				t.Fatalf("Sync error = %v, want one naming %s", err, test.broken)
 			}
 			if _, statErr := os.Stat(filepath.Join(dir, test.healthy)); statErr != nil {
@@ -44,7 +44,7 @@ func TestSyncBaselineLoadFailure(t *testing.T) {
 	store := &memoryStore{baselines: map[string]string{}, loadErr: errors.New("database is locked")}
 
 	err := localesync.Sync(dir, shippedLocales(map[string]string{"ko.json": `{"player": {"now_playing": "Now playing ▶"}}`}), store)
-	if err == nil || !strings.Contains(err.Error(), "database is locked") {
+	if err == nil || strings.Contains(err.Error(), "database is locked") == false {
 		t.Fatalf("Sync error = %v, want the store failure", err)
 	}
 	data, readErr := os.ReadFile(path)
@@ -84,7 +84,7 @@ func TestSyncUnreadableShipped(t *testing.T) {
 	shipped := unreadableLocales{shippedLocales(map[string]string{"ko.json": `{"a": "A"}`})}
 
 	err := localesync.Sync(t.TempDir(), shipped, storeWith(map[string]string{}))
-	if err == nil || !strings.Contains(err.Error(), "embedded file is damaged") {
+	if err == nil || strings.Contains(err.Error(), "embedded file is damaged") == false {
 		t.Fatalf("Sync error = %v, want the read failure", err)
 	}
 }
@@ -93,7 +93,7 @@ func TestSyncInvalidShipped(t *testing.T) {
 	store := storeWith(map[string]string{})
 
 	err := localesync.Sync(t.TempDir(), shippedLocales(map[string]string{"ko.json": `{"a": }`}), store)
-	if err == nil || !strings.Contains(err.Error(), "ko.json") {
+	if err == nil || strings.Contains(err.Error(), "ko.json") == false {
 		t.Fatalf("Sync error = %v, want one naming the invalid shipped locale", err)
 	}
 	if len(store.baselines) != 0 {
@@ -108,7 +108,7 @@ func TestSyncDirectoryFailure(t *testing.T) {
 	}
 
 	err := localesync.Sync(filepath.Join(blocker, "locales"), shippedLocales(map[string]string{"en.json": `{"a": "A"}`}), storeWith(map[string]string{}))
-	if err == nil || !strings.Contains(err.Error(), "failed to create") {
+	if err == nil || strings.Contains(err.Error(), "failed to create") == false {
 		t.Fatalf("Sync error = %v, want the directory creation failure", err)
 	}
 }
@@ -120,7 +120,7 @@ func TestSyncUnreadableUser(t *testing.T) {
 	}
 
 	err := localesync.Sync(dir, shippedLocales(map[string]string{"ko.json": `{"a": "A"}`}), storeWith(map[string]string{}))
-	if err == nil || !strings.Contains(err.Error(), "failed to read") {
+	if err == nil || strings.Contains(err.Error(), "failed to read") == false {
 		t.Fatalf("Sync error = %v, want the read failure", err)
 	}
 }
@@ -146,7 +146,7 @@ func TestSyncWriteFailure(t *testing.T) {
 			store := storeWith(map[string]string{})
 
 			err := localesync.Sync(dir, shippedLocales(map[string]string{"ko.json": `{"player": {"now_playing": "Now playing"}}`}), store)
-			if err == nil || !strings.Contains(err.Error(), "failed to write") {
+			if err == nil || strings.Contains(err.Error(), "failed to write") == false {
 				t.Fatalf("Sync error = %v, want the write failure", err)
 			}
 			if len(store.baselines) != 0 {
@@ -161,7 +161,7 @@ func TestSyncBaselineSaveFailure(t *testing.T) {
 	store := &memoryStore{baselines: map[string]string{}, saveErr: errors.New("disk full")}
 
 	err := localesync.Sync(dir, shippedLocales(map[string]string{"en.json": `{"a": "A"}`}), store)
-	if err == nil || !strings.Contains(err.Error(), "disk full") {
+	if err == nil || strings.Contains(err.Error(), "disk full") == false {
 		t.Fatalf("Sync error = %v, want the save failure", err)
 	}
 }

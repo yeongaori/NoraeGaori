@@ -44,18 +44,18 @@ func HandleComponentRoute(s *discordgo.Session, ic *discordgo.InteractionCreate)
 		return false
 	}
 	customID, isRoutable := interactionCustomID(ic)
-	if !isRoutable {
+	if isRoutable == false {
 		return false
 	}
 
 	prefix, rest, hasArguments := strings.Cut(customID, componentIDSeparator)
 	route, found := componentRoutes.Load(prefix)
-	if !found {
+	if found == false {
 		return false
 	}
 
 	var arguments []string
-	if hasArguments {
+	if hasArguments == true {
 		arguments = strings.Split(rest, componentIDSeparator)
 	}
 	route.(ComponentRoute)(s, ic, arguments)
@@ -63,7 +63,7 @@ func HandleComponentRoute(s *discordgo.Session, ic *discordgo.InteractionCreate)
 }
 
 func ViewArgument(isAdmin bool) string {
-	if isAdmin {
+	if isAdmin == true {
 		return adminViewArgument
 	}
 	return memberViewArgument
@@ -81,14 +81,14 @@ func ParseViewArgument(argument string) (bool, bool) {
 
 func SelectedValue(ic *discordgo.InteractionCreate) (string, bool) {
 	data, isComponent := componentData(ic)
-	if !isComponent || len(data.Values) == 0 {
+	if isComponent == false || len(data.Values) == 0 {
 		return "", false
 	}
 	return data.Values[0], true
 }
 
 func PageArgument(ic *discordgo.InteractionCreate, arguments []string, argumentCount int) (int, bool) {
-	if _, isComponent := componentData(ic); !isComponent || argumentCount == 0 || len(arguments) != argumentCount {
+	if _, isComponent := componentData(ic); isComponent == false || argumentCount == 0 || len(arguments) != argumentCount {
 		return 0, false
 	}
 	page, err := strconv.Atoi(arguments[argumentCount-1])
@@ -97,17 +97,17 @@ func PageArgument(ic *discordgo.InteractionCreate, arguments []string, argumentC
 
 func ModalComponents(ic *discordgo.InteractionCreate) ([]discordgo.MessageComponent, bool) {
 	data, isModal := modalData(ic)
-	if !isModal {
+	if isModal == false {
 		return nil, false
 	}
 	return data.Components, true
 }
 
 func interactionCustomID(ic *discordgo.InteractionCreate) (string, bool) {
-	if data, isComponent := componentData(ic); isComponent {
+	if data, isComponent := componentData(ic); isComponent == true {
 		return data.CustomID, true
 	}
-	if data, isModal := modalData(ic); isModal {
+	if data, isModal := modalData(ic); isModal == true {
 		return data.CustomID, true
 	}
 	return "", false

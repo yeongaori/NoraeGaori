@@ -13,7 +13,7 @@ func ParseChecksums(r io.Reader) (map[string]string, error) {
 	checksums := make(map[string]string)
 
 	scanner := bufio.NewScanner(r)
-	for scanner.Scan() {
+	for scanner.Scan() == true {
 		line := strings.TrimSpace(scanner.Text())
 		if line == "" {
 			continue

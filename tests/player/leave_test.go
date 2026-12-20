@@ -50,8 +50,8 @@ func waitUntil(t *testing.T, condition func() bool, failure string) {
 	t.Helper()
 
 	deadline := time.Now().Add(3 * time.Second)
-	for !condition() {
-		if time.Now().After(deadline) {
+	for condition() == false {
+		if time.Now().After(deadline) == true {
 			t.Fatal(failure)
 		}
 		time.Sleep(time.Millisecond)
@@ -84,13 +84,13 @@ func TestLeaveDuringLoading(t *testing.T) {
 	}
 
 	state := readStoredState(t, guildID)
-	if state.playing || state.loading || !state.paused {
+	if state.playing == true || state.loading == true || state.paused == false {
 		t.Errorf("stored playing=%v loading=%v paused=%v, want false false true", state.playing, state.loading, state.paused)
 	}
 	if state.songs != 1 {
 		t.Errorf("the queue holds %d songs, want the song kept", state.songs)
 	}
-	if player.IsPlaybackActive(guildID) {
+	if player.IsPlaybackActive(guildID) == true {
 		t.Error("the player still reports loading after leaving")
 	}
 	if got := storedSeekTime(t, guildID); got != resumeFrom {
@@ -157,7 +157,7 @@ func TestLeaveWhilePlaying(t *testing.T) {
 	}
 
 	state := readStoredState(t, guildID)
-	if state.playing || state.loading || !state.paused {
+	if state.playing == true || state.loading == true || state.paused == false {
 		t.Errorf("stored playing=%v loading=%v paused=%v, want false false true", state.playing, state.loading, state.paused)
 	}
 	if got := storedSeekTime(t, guildID); got <= 0 {
@@ -389,10 +389,10 @@ func TestLeaveWhileCheckingVoice(t *testing.T) {
 	if got := player.HookPlaySingleSong(nil, guildID); got != player.HookPlayStop {
 		t.Errorf("got %v, want playStop after leaving", got)
 	}
-	if player.IsPlaybackActive(guildID) {
+	if player.IsPlaybackActive(guildID) == true {
 		t.Error("the session marked itself loading after it was halted")
 	}
-	if state := readStoredState(t, guildID); state.loading {
+	if state := readStoredState(t, guildID); state.loading == true {
 		t.Error("the stored queue was marked loading after the session was halted")
 	}
 }
@@ -443,7 +443,7 @@ func TestLeaveWhileIdle(t *testing.T) {
 	if guildPlayer.HookCurrentVoice() != nil {
 		t.Error("the voice connection is still stored after leaving")
 	}
-	if state := readStoredState(t, guildID); state.paused {
+	if state := readStoredState(t, guildID); state.paused == true {
 		t.Error("leaving with nothing playing marked the queue paused")
 	}
 }
@@ -463,7 +463,7 @@ func TestPauseDuringLoadingSucceeds(t *testing.T) {
 	}
 
 	state := readStoredState(t, guildID)
-	if state.loading || !state.paused {
+	if state.loading == true || state.paused == false {
 		t.Errorf("stored loading=%v paused=%v, want false true", state.loading, state.paused)
 	}
 }
@@ -472,7 +472,7 @@ func TestPauseWhileIdle(t *testing.T) {
 	guildID := "pause-idle"
 	preparedPlayer(t, guildID, 1)
 
-	if err := player.Pause(guildID); !errors.Is(err, player.ErrNotPlaying) {
+	if err := player.Pause(guildID); errors.Is(err, player.ErrNotPlaying) == false {
 		t.Errorf("Pause returned %v while idle, want ErrNotPlaying", err)
 	}
 }
@@ -481,7 +481,7 @@ func TestSeekWhileIdle(t *testing.T) {
 	guildID := "seek-idle"
 	preparedPlayer(t, guildID, 1)
 
-	if err := player.Seek(guildID, 1000); !errors.Is(err, player.ErrNotPlaying) {
+	if err := player.Seek(guildID, 1000); errors.Is(err, player.ErrNotPlaying) == false {
 		t.Errorf("Seek returned %v while idle, want ErrNotPlaying", err)
 	}
 }

@@ -14,7 +14,7 @@ func waitForReads(t *testing.T, fake *backfillFake, count int) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for len(fake.snapshot()) < count {
-		if time.Now().After(deadline) {
+		if time.Now().After(deadline) == true {
 			t.Fatalf("waited for %d reads, saw %d", count, len(fake.snapshot()))
 		}
 		time.Sleep(time.Millisecond)
@@ -25,7 +25,7 @@ func waitForNoPending(t *testing.T, guildID string) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for len(player.PendingAnalyses(guildID)) > 0 {
-		if time.Now().After(deadline) {
+		if time.Now().After(deadline) == true {
 			t.Fatalf("the backfill pass never finished: %v still pending", player.PendingAnalyses(guildID))
 		}
 		time.Sleep(time.Millisecond)
@@ -63,12 +63,12 @@ func TestPendingAnalysesFollowPass(t *testing.T) {
 	}()
 
 	waitForReads(t, fake, 1)
-	if got := pendingSongIDs(guildID); len(got) != 3 || !got[songs[0].ID()] || !got[songs[1].ID()] || !got[songs[2].ID()] {
+	if got := pendingSongIDs(guildID); len(got) != 3 || got[songs[0].ID()] == false || got[songs[1].ID()] == false || got[songs[2].ID()] == false {
 		t.Errorf("pending while the first read runs = %v, want the playing song and the two unfailed heads", got)
 	}
 	release <- struct{}{}
 	waitForReads(t, fake, 2)
-	if got := pendingSongIDs(guildID); got[songs[0].ID()] || !got[songs[1].ID()] {
+	if got := pendingSongIDs(guildID); got[songs[0].ID()] == true || got[songs[1].ID()] == false {
 		t.Errorf("pending during the second read = %v, want the first song cleared and the second still marked", got)
 	}
 	release <- struct{}{}
@@ -101,7 +101,7 @@ func TestRunBackfillPassCancelled(t *testing.T) {
 		t.Errorf("pending before the cancel = %v, want all three songs", got)
 	}
 	cancel()
-	if err := <-done; !errors.Is(err, context.Canceled) {
+	if err := <-done; errors.Is(err, context.Canceled) == false {
 		t.Errorf("the cancelled pass returned %v, want context.Canceled", err)
 	}
 	if got := player.PendingAnalyses(guildID); len(got) != 0 {

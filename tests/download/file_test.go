@@ -62,7 +62,7 @@ func TestSaveFileFailedResponse(t *testing.T) {
 	if _, err := download.SaveFile(servePayload(t, http.StatusInternalServerError, nil), destination); err == nil {
 		t.Error("SaveFile returned nil, want an error for a 500 response")
 	}
-	if _, err := os.Stat(destination); !os.IsNotExist(err) {
+	if _, err := os.Stat(destination); os.IsNotExist(err) == false {
 		t.Error("a failed download left a file behind")
 	}
 }
@@ -85,7 +85,7 @@ func serveInChunks(t *testing.T, chunks int, gap time.Duration, hangAfter bool) 
 			flusher.Flush()
 			time.Sleep(gap)
 		}
-		if hangAfter {
+		if hangAfter == true {
 			select {
 			case <-r.Context().Done():
 			case <-time.After(10 * time.Second):
@@ -102,7 +102,7 @@ func stubDownloadProgress(t *testing.T) (*[]int, *int) {
 	percentages := []int{}
 	ended := 0
 	testutil.Swap(t, download.HookShowProgress, func(percent int, message string) {
-		if !strings.HasSuffix(message, fmt.Sprintf(": %d%%", percent)) {
+		if strings.HasSuffix(message, fmt.Sprintf(": %d%%", percent)) == false {
 			t.Errorf("got message %q for %d%%, want the percentage at the end", message, percent)
 		}
 		percentages = append(percentages, percent)
@@ -167,7 +167,7 @@ func TestSaveFileStalled(t *testing.T) {
 
 	started := time.Now()
 	_, err := download.SaveFile(serveInChunks(t, 1, 0, true), destination)
-	if err == nil || !strings.Contains(err.Error(), "the mirror sent nothing for 150ms, so the download was abandoned") {
+	if err == nil || strings.Contains(err.Error(), "the mirror sent nothing for 150ms, so the download was abandoned") == false {
 		t.Fatalf("got %v, want the stalled download reported", err)
 	}
 	if elapsed := time.Since(started); elapsed > 3*time.Second {

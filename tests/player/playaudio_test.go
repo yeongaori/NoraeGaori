@@ -77,7 +77,7 @@ func TestPlayAudioEmptyStream(t *testing.T) {
 	if err == nil {
 		t.Fatal("got nil, want an error when the stream produced no frames")
 	}
-	if !strings.Contains(err.Error(), "no audio frames") {
+	if strings.Contains(err.Error(), "no audio frames") == false {
 		t.Errorf("got %v, want an error naming the absent frames", err)
 	}
 }
@@ -90,7 +90,7 @@ func TestPlayAudioNeedsVoice(t *testing.T) {
 	guildPlayer.HookMu().Unlock()
 
 	err := runPlayAudio(t, guildPlayer, song, make(chan struct{}, 1))
-	if err == nil || !strings.Contains(err.Error(), "voice connection is nil") {
+	if err == nil || strings.Contains(err.Error(), "voice connection is nil") == false {
 		t.Errorf("got %v, want a nil-voice-connection error", err)
 	}
 }
@@ -125,7 +125,7 @@ func TestPlayAudioBufSize(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			opened = 0
 			err := player.HookPlayAudio(guildPlayer, song, "fake://url", 0, false, 128000, make(chan struct{}, 1), player.HookCreateFadeSettings(&tc.fade), func(*queue.Song) {})
-			if err == nil || !strings.Contains(err.Error(), "voice connection is nil") {
+			if err == nil || strings.Contains(err.Error(), "voice connection is nil") == false {
 				t.Fatalf("got %v, want a nil-voice-connection error", err)
 			}
 			if opened != tc.want {
@@ -149,10 +149,10 @@ func TestPlayAudioSpeaking(t *testing.T) {
 	if len(speaking) < 2 {
 		t.Fatalf("got %d Speaking calls, want at least an on and an off", len(speaking))
 	}
-	if !speaking[0] {
+	if speaking[0] == false {
 		t.Error("the first Speaking call was false, want playback to open with Speaking(true)")
 	}
-	if speaking[len(speaking)-1] {
+	if speaking[len(speaking)-1] == true {
 		t.Error("the last Speaking call was true, want playback to close with Speaking(false)")
 	}
 	if mock.disconnectCount() != 0 {
@@ -191,13 +191,13 @@ func TestPlayAudioClearsState(t *testing.T) {
 	fadingIn, fadingOut := guildPlayer.FadingIn, guildPlayer.FadingOut
 	guildPlayer.HookMu().Unlock()
 
-	if fadingIn {
+	if fadingIn == true {
 		t.Error("FadingIn was left set after playAudio returned")
 	}
-	if fadingOut {
+	if fadingOut == true {
 		t.Error("FadingOut was left set after playAudio returned")
 	}
-	if guildPlayer.HookTransitionArmed().Load() {
+	if guildPlayer.HookTransitionArmed().Load() == true {
 		t.Error("transitionArmed was left set after playAudio returned")
 	}
 }
@@ -221,11 +221,11 @@ func TestPlayAudioMarksPlaying(t *testing.T) {
 	observed := make(chan bool, 1)
 	go func() {
 		deadline := time.Now().Add(3 * time.Second)
-		for time.Now().Before(deadline) {
+		for time.Now().Before(deadline) == true {
 			guildPlayer.HookMu().Lock()
 			playing, loading := guildPlayer.Playing, guildPlayer.Loading
 			guildPlayer.HookMu().Unlock()
-			if playing && !loading {
+			if playing == true && loading == false {
 				observed <- true
 				return
 			}
@@ -238,7 +238,7 @@ func TestPlayAudioMarksPlaying(t *testing.T) {
 		t.Fatalf("playAudio returned %v, want nil", err)
 	}
 
-	if !<-observed {
+	if <-observed == false {
 		t.Error("playAudio never reported the player as playing and not loading")
 	}
 }
@@ -258,7 +258,7 @@ func TestClassifyDrainStreamError(t *testing.T) {
 	stream := drainedStream(t, want)
 
 	got := player.HookClassifyDrain(stream, queue.CreateSong(&queue.SongFields{}), 100, 0, false)
-	if !errors.Is(got, want) {
+	if errors.Is(got, want) == false {
 		t.Errorf("got %v, want the stream error", got)
 	}
 }
@@ -278,7 +278,7 @@ func TestClassifyDrainSilentStream(t *testing.T) {
 	if err == nil {
 		t.Fatal("got nil, want an error when no frames were sent")
 	}
-	if !strings.Contains(err.Error(), "no audio frames") {
+	if strings.Contains(err.Error(), "no audio frames") == false {
 		t.Errorf("got %v, want an error naming the absent frames", err)
 	}
 }
@@ -305,7 +305,7 @@ func TestClassifyDrainPrefersError(t *testing.T) {
 	stream := drainedStream(t, want)
 
 	got := player.HookClassifyDrain(stream, queue.CreateSong(&queue.SongFields{}), 0, 0, false)
-	if !errors.Is(got, want) {
+	if errors.Is(got, want) == false {
 		t.Errorf("got %v, want the stream error to win over the frame-count check", got)
 	}
 }
@@ -345,7 +345,7 @@ func TestOffsetEndStateShifts(t *testing.T) {
 func TestFadeInGainAtNoWindow(t *testing.T) {
 	for _, frames := range []int{0, -1} {
 		gain, active := player.HookFadeInGainAt(10, 0, frames)
-		if active {
+		if active == true {
 			t.Errorf("frames=%d reported an active fade-in", frames)
 		}
 		if gain != 1.0 {
@@ -357,19 +357,19 @@ func TestFadeInGainAtNoWindow(t *testing.T) {
 func TestFadeInGainAtRange(t *testing.T) {
 	const start, frames = 100, 50
 
-	if gain, active := player.HookFadeInGainAt(start, start, frames); !active || gain != 0 {
+	if gain, active := player.HookFadeInGainAt(start, start, frames); active == false || gain != 0 {
 		t.Errorf("at the first frame got (%g, %v), want (0, true)", gain, active)
 	}
 
 	mid, active := player.HookFadeInGainAt(start+frames/2, start, frames)
-	if !active {
+	if active == false {
 		t.Fatal("the midpoint reported an inactive fade-in")
 	}
 	if mid <= 0 || mid >= 1 {
 		t.Errorf("midpoint gain %g, want strictly between 0 and 1", mid)
 	}
 
-	if _, active := player.HookFadeInGainAt(start+frames, start, frames); active {
+	if _, active := player.HookFadeInGainAt(start+frames, start, frames); active == true {
 		t.Error("the frame past the window still reported an active fade-in")
 	}
 }
@@ -380,7 +380,7 @@ func TestFadeInGainAtMonotonic(t *testing.T) {
 	previous := -1.0
 	for frame := start; frame < start+frames; frame++ {
 		gain, active := player.HookFadeInGainAt(frame, start, frames)
-		if !active {
+		if active == false {
 			t.Fatalf("frame %d reported an inactive fade-in inside the window", frame)
 		}
 		if gain < previous {
@@ -395,14 +395,14 @@ func TestFadeInGainAtMonotonic(t *testing.T) {
 
 func TestFadeOutGainAtEarly(t *testing.T) {
 	gain, active := player.HookFadeOutGainAt(10, 100, 50)
-	if active {
+	if active == true {
 		t.Error("a frame before the window reported an active fade-out")
 	}
 	if gain != 1.0 {
 		t.Errorf("got gain %g before the window, want unity", gain)
 	}
 
-	if _, active := player.HookFadeOutGainAt(200, 100, 0); active {
+	if _, active := player.HookFadeOutGainAt(200, 100, 0); active == true {
 		t.Error("a zero-length window reported an active fade-out")
 	}
 }
@@ -410,12 +410,12 @@ func TestFadeOutGainAtEarly(t *testing.T) {
 func TestFadeOutGainAtRange(t *testing.T) {
 	const start, frames = 100, 50
 
-	if gain, active := player.HookFadeOutGainAt(start, start, frames); !active || gain != 1 {
+	if gain, active := player.HookFadeOutGainAt(start, start, frames); active == false || gain != 1 {
 		t.Errorf("at the first frame got (%g, %v), want (1, true)", gain, active)
 	}
 
 	end, active := player.HookFadeOutGainAt(start+frames, start, frames)
-	if !active {
+	if active == false {
 		t.Fatal("the final frame reported an inactive fade-out")
 	}
 	if end != 0 {
@@ -429,7 +429,7 @@ func TestFadeOutGainAtMonotonic(t *testing.T) {
 	previous := math.Inf(1)
 	for frame := start; frame <= start+frames; frame++ {
 		gain, active := player.HookFadeOutGainAt(frame, start, frames)
-		if !active {
+		if active == false {
 			t.Fatalf("frame %d reported an inactive fade-out inside the window", frame)
 		}
 		if gain > previous {
@@ -443,11 +443,11 @@ func TestFadeOutGainAtMonotonic(t *testing.T) {
 }
 
 func TestFadeGainsClamp(t *testing.T) {
-	if gain, active := player.HookFadeInGainAt(-10, 0, 50); !active || gain != 0 {
+	if gain, active := player.HookFadeInGainAt(-10, 0, 50); active == false || gain != 0 {
 		t.Errorf("a frame before the fade-in start gave (%g, %v), want (0, true)", gain, active)
 	}
 
-	if gain, active := player.HookFadeOutGainAt(1000, 100, 50); !active || gain != 0 {
+	if gain, active := player.HookFadeOutGainAt(1000, 100, 50); active == false || gain != 0 {
 		t.Errorf("a frame far past the fade-out end gave (%g, %v), want (0, true)", gain, active)
 	}
 }

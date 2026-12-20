@@ -16,7 +16,7 @@ func TestLoadEnvSkipsTemplate(t *testing.T) {
 	if err := app.LoadEnv(); err != nil {
 		t.Errorf("got %v, want nil because the token already came from the environment", err)
 	}
-	if _, err := os.Stat(".env"); !os.IsNotExist(err) {
+	if _, err := os.Stat(".env"); os.IsNotExist(err) == false {
 		t.Error("a template .env was written although the token is set")
 	}
 }
@@ -32,7 +32,7 @@ func TestLoadEnvWritesTemplate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("got %v, want the template .env written", err)
 	}
-	if !slices.Contains(strings.Split(string(content), "\n"), "DISCORD_BOT_TOKEN=your_bot_token_here") {
+	if slices.Contains(strings.Split(string(content), "\n"), "DISCORD_BOT_TOKEN=your_bot_token_here") == false {
 		t.Errorf("got %q, want the token placeholder in the template", content)
 	}
 	info, err := os.Stat(".env")

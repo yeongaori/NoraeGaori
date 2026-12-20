@@ -38,7 +38,7 @@ func recoverSession(session *discordgo.Session, player *GuildPlayer) {
 
 	resetPlaybackState(player)
 
-	if wasInterrupted(player, command, age) {
+	if wasInterrupted(player, command, age) == true {
 		logger.Infof("Playback panic in guild %s followed %q, leaving the outcome to that command", guildID, command)
 		return
 	}
@@ -46,7 +46,7 @@ func recoverSession(session *discordgo.Session, player *GuildPlayer) {
 }
 
 func wasInterrupted(player *GuildPlayer, command string, age time.Duration) bool {
-	return player.isHalted() || (teardownCommands[command] && age < recentCommandWindow)
+	return player.isHalted() == true || (teardownCommands[command] == true && age < recentCommandWindow)
 }
 
 func resetPlaybackState(player *GuildPlayer) {
@@ -73,7 +73,7 @@ func retryAfterPanic(session *discordgo.Session, guildID string, reason any) {
 	}
 
 	song := q.SongAt(0)
-	if handlePlaybackError(session, guildID, song, fmt.Errorf("playback panic: %v", reason)) {
+	if handlePlaybackError(session, guildID, song, fmt.Errorf("playback panic: %v", reason)) == true {
 		startNextSongAsync(session, guildID)
 		announcePlaybackCrash(session, guildID, song)
 		return

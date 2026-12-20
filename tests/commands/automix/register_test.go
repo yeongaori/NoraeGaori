@@ -28,7 +28,7 @@ func TestRegisterAutoMixCommands(t *testing.T) {
 	})
 
 	for _, route := range []string{automix.HookTransitionPageRoute, automix.HookTransitionPickRoute, automix.HookTransitionStyleRoute} {
-		if !discord.HandleComponentRoute(nil, discordtest.ComponentInteraction(commandtest.GuildID, route+":not-a-page", nil)) {
+		if discord.HandleComponentRoute(nil, discordtest.ComponentInteraction(commandtest.GuildID, route+":not-a-page", nil)) == false {
 			t.Errorf("route %q was not registered", route)
 		}
 	}

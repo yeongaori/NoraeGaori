@@ -109,12 +109,12 @@ func GetQueue(guildID string, forceRefresh bool) (*Queue, error) {
 	release := guild.AcquireLock(guildID)
 	defer release()
 
-	if !forceRefresh {
+	if forceRefresh == false {
 		cacheMux.RLock()
 		cached, exists := cache[guildID]
 		cacheMux.RUnlock()
 
-		if exists && cached.db == database.DB && time.Since(cached.timestamp) < cacheTTL {
+		if exists == true && cached.db == database.DB && time.Since(cached.timestamp) < cacheTTL {
 			logger.Debugf("Using cached queue for guild: %s", guildID)
 			return cached.queue, nil
 		}
@@ -285,7 +285,7 @@ func loadQueueSongs(guildID string) ([]*Song, error) {
 	defer rows.Close()
 
 	songs := []*Song{}
-	for rows.Next() {
+	for rows.Next() == true {
 		var song Song
 		var isLive int
 		var overrides string

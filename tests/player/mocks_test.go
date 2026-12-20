@@ -56,7 +56,7 @@ func (m *mockVoiceConn) speakingTrueSeen() bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for _, b := range m.speaking {
-		if b {
+		if b == true {
 			return true
 		}
 	}
@@ -135,7 +135,7 @@ func (f *fakeEmbedSender) ChannelMessageSendEmbed(channelID string, embed *disco
 func (f *fakeEmbedSender) ChannelMessageEditEmbed(channelID, messageID string, embed *discordgo.MessageEmbed, options ...discordgo.RequestOption) (*discordgo.Message, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.editFail {
+	if f.editFail == true {
 		return nil, fmt.Errorf("edit rejected")
 	}
 	f.edits = append(f.edits, sentEmbed{channelID: channelID, messageID: messageID, embed: embed})

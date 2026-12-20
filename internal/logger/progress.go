@@ -19,7 +19,7 @@ func Progress(percent int, message string) {
 	outMu.Lock()
 	defer outMu.Unlock()
 
-	if consoleIsTerminal {
+	if consoleIsTerminal == true {
 		_, _ = fmt.Fprint(console, clearLine+line)
 	} else if decade := percent / 10; decade > progressDecade {
 		progressDecade = decade
@@ -57,7 +57,7 @@ func hideProgress() {
 	if progressLine == "" {
 		return
 	}
-	if consoleIsTerminal {
+	if consoleIsTerminal == true {
 		_, _ = fmt.Fprint(console, clearLine)
 	}
 	if logFile != nil {
@@ -70,7 +70,7 @@ func redrawProgress() {
 	if progressLine == "" {
 		return
 	}
-	if consoleIsTerminal {
+	if consoleIsTerminal == true {
 		_, _ = fmt.Fprint(console, clearLine+progressLine)
 	}
 	if logFile != nil {

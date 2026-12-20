@@ -87,10 +87,10 @@ func TestPauseForEmptyChannelPauses(t *testing.T) {
 	playing, paused := guildPlayer.Playing, guildPlayer.Paused
 	guildPlayer.HookMu().Unlock()
 
-	if playing {
+	if playing == true {
 		t.Error("the player is still marked as playing")
 	}
-	if !paused {
+	if paused == false {
 		t.Error("the player is not marked as paused")
 	}
 
@@ -98,10 +98,10 @@ func TestPauseForEmptyChannelPauses(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to reload the queue: %v", err)
 	}
-	if !q.IsPaused() {
+	if q.IsPaused() == false {
 		t.Error("the stored queue is not marked as paused")
 	}
-	if q.IsPlaying() {
+	if q.IsPlaying() == true {
 		t.Error("the stored queue is still marked as playing")
 	}
 }

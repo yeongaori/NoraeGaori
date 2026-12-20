@@ -79,7 +79,7 @@ func choiceInput(value string) discordgo.MessageComponent {
 func firePanel(t *testing.T, session *discordgo.Session, ic *discordgo.InteractionCreate) {
 	t.Helper()
 
-	if !discord.HandleComponentRoute(session, ic) {
+	if discord.HandleComponentRoute(session, ic) == false {
 		t.Fatalf("interaction type %v was not routed to the settings panel", ic.Type)
 	}
 }
@@ -105,7 +105,7 @@ func assertReplies(t *testing.T, sent []discordtest.Request, types ...discordgo.
 func wantReplyText(t *testing.T, request *discordtest.Request, want string) {
 	t.Helper()
 
-	if text := discordtest.EmbedText(discordtest.ReplyEmbed(t, request)); !strings.Contains(text, want) {
+	if text := discordtest.EmbedText(discordtest.ReplyEmbed(t, request)); strings.Contains(text, want) == false {
 		t.Errorf("the reply %q does not contain %q", text, want)
 	}
 }
@@ -114,7 +114,7 @@ func storedValue(t *testing.T, key string) string {
 	t.Helper()
 
 	value, ok := settings.HookCurrentValue(checkGuildID, specFor(t, key))
-	if !ok {
+	if ok == false {
 		t.Fatalf("failed to read %s", key)
 	}
 	return value
@@ -128,7 +128,7 @@ func TestSwitchCategoryRedraws(t *testing.T) {
 
 	sent := requests()
 	assertReplies(t, sent, discordgo.InteractionResponseUpdateMessage)
-	if title, _ := discordtest.JSONAt(t, sent[0].Body, "data", "embeds", 0, "title").(string); !strings.Contains(title, settings.HookCategoryLabel(checkGuildID, settings.HookCategoryMixing)) {
+	if title, _ := discordtest.JSONAt(t, sent[0].Body, "data", "embeds", 0, "title").(string); strings.Contains(title, settings.HookCategoryLabel(checkGuildID, settings.HookCategoryMixing)) == false {
 		t.Errorf("the redrawn title %q does not name the mixing category", title)
 	}
 	if got := discordtest.JSONAt(t, sent[0].Body, "data", "components", 1, "components", 0, "custom_id"); got != pickID(settings.HookCategoryMixing) {
@@ -235,7 +235,7 @@ func TestPanelFormRejectedReply(t *testing.T) {
 	if len(sent) != 2 {
 		t.Fatalf("sent %d requests, want the form and the fallback error reply", len(sent))
 	}
-	if !discordtest.IsEphemeral(&sent[1]) {
+	if discordtest.IsEphemeral(&sent[1]) == false {
 		t.Error("the fallback error reply was not private")
 	}
 	wantReplyText(t, &sent[1], fmt.Sprintf(settings.HookPanelStrings(checkGuildID).ModalFailed, settings.HookSettingLabel(checkGuildID, "volume")))

@@ -30,7 +30,7 @@ func assertSongDetails(t *testing.T, embed *discordgo.MessageEmbed) {
 		messages.T("guild1").Fields.Requester: "requester",
 	}
 	for _, field := range embed.Fields {
-		if want, isChecked := wants[field.Name]; isChecked && field.Value != want {
+		if want, isChecked := wants[field.Name]; isChecked == true && field.Value != want {
 			t.Errorf("got %s field %q, want %q", field.Name, field.Value, want)
 		}
 	}
@@ -59,10 +59,10 @@ func TestPlaylistTimeoutEmbedAdded(t *testing.T) {
 	if embed.Color != messages.ColorSuccess {
 		t.Errorf("got color %d, want %d", embed.Color, messages.ColorSuccess)
 	}
-	if !strings.Contains(embed.Description, "Timeout Song") {
+	if strings.Contains(embed.Description, "Timeout Song") == false {
 		t.Errorf("got description %q, want it to name the song", embed.Description)
 	}
-	if strings.Contains(embed.Description, messages.T("guild1").Errors.DuplicateSong) {
+	if strings.Contains(embed.Description, messages.T("guild1").Errors.DuplicateSong) == true {
 		t.Errorf("got description %q, want no duplicate notice", embed.Description)
 	}
 	assertSongDetails(t, embed)
@@ -78,7 +78,7 @@ func TestPlaylistTimeoutEmbedQueued(t *testing.T) {
 	if embed.Color != messages.ColorWarning {
 		t.Errorf("got color %d, want %d", embed.Color, messages.ColorWarning)
 	}
-	if !strings.Contains(embed.Description, "Timeout Song") || !strings.Contains(embed.Description, messages.T("guild1").Errors.DuplicateSong) {
+	if strings.Contains(embed.Description, "Timeout Song") == false || strings.Contains(embed.Description, messages.T("guild1").Errors.DuplicateSong) == false {
 		t.Errorf("got description %q, want the song and the duplicate notice", embed.Description)
 	}
 	assertSongDetails(t, embed)

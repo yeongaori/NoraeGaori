@@ -74,15 +74,15 @@ func createSession(guildID string, kind Kind, title, emoji, voiceChannelID strin
 func (vs *Session) castVote(voter voter) bool {
 	changed := false
 
-	if voter.countsFor {
-		if _, voted := vs.votes[voter.userID]; !voted {
+	if voter.countsFor == true {
+		if _, voted := vs.votes[voter.userID]; voted == false {
 			vs.votes[voter.userID] = struct{}{}
 			changed = true
 		}
 	}
 
-	if voter.isAdder {
-		if _, voted := vs.adderVotes[voter.userID]; !voted {
+	if voter.isAdder == true {
+		if _, voted := vs.adderVotes[voter.userID]; voted == false {
 			vs.adderVotes[voter.userID] = struct{}{}
 			changed = true
 		}
@@ -94,12 +94,12 @@ func (vs *Session) castVote(voter voter) bool {
 func (vs *Session) withdrawVote(voter voter) bool {
 	changed := false
 
-	if _, voted := vs.votes[voter.userID]; voted {
+	if _, voted := vs.votes[voter.userID]; voted == true {
 		delete(vs.votes, voter.userID)
 		changed = true
 	}
 
-	if _, voted := vs.adderVotes[voter.userID]; voted {
+	if _, voted := vs.adderVotes[voter.userID]; voted == true {
 		delete(vs.adderVotes, voter.userID)
 		changed = true
 	}
@@ -113,7 +113,7 @@ func (vs *Session) progress(threshold requirement) Progress {
 	if threshold.listeners != nil {
 		adders = make([]string, 0, len(threshold.adders))
 		for _, adder := range threshold.adders {
-			if _, isListening := threshold.listeners[adder]; isListening {
+			if _, isListening := threshold.listeners[adder]; isListening == true {
 				adders = append(adders, adder)
 			}
 		}
@@ -122,7 +122,7 @@ func (vs *Session) progress(threshold requirement) Progress {
 		for userID := range threshold.listeners {
 			_, hasVoted := vs.votes[userID]
 			_, hasAgreed := vs.adderVotes[userID]
-			if hasVoted || hasAgreed {
+			if hasVoted == true || hasAgreed == true {
 				current++
 			}
 		}
@@ -134,15 +134,15 @@ func (vs *Session) progress(threshold requirement) Progress {
 		required:       threshold.required,
 		adderVotes:     vs.countAdderVotes(adders),
 		adderTotal:     len(adders),
-		passed:         current >= threshold.required || consented,
-		byAdderConsent: consented && current < threshold.required,
+		passed:         current >= threshold.required || consented == true,
+		byAdderConsent: consented == true && current < threshold.required,
 	}
 }
 
 func (vs *Session) countAdderVotes(adders []string) int {
 	counted := 0
 	for _, adder := range adders {
-		if _, voted := vs.adderVotes[adder]; voted {
+		if _, voted := vs.adderVotes[adder]; voted == true {
 			counted++
 		}
 	}

@@ -27,11 +27,11 @@ func (m *BunGitHub) Name() string {
 
 func (m *BunGitHub) Find(target *Platform, accepts func(string) bool) (*Candidate, error) {
 	architecture, ok := bunArchitectures[target.GOARCH]
-	if !ok {
+	if ok == false {
 		return nil, ErrNoBuild
 	}
 	system, ok := bunSystems[target.GOOS]
-	if !ok {
+	if ok == false {
 		return nil, ErrNoBuild
 	}
 	folder := fmt.Sprintf("bun-%s-%s", system, architecture)
@@ -49,7 +49,7 @@ func (m *BunGitHub) Find(target *Platform, accepts func(string) bool) (*Candidat
 		for _, release := range releases {
 			version := strings.TrimPrefix(release.TagName, "bun-v")
 			asset, ok := release.FindAsset(assetName)
-			if !ok || !accepts(version) {
+			if ok == false || accepts(version) == false {
 				continue
 			}
 

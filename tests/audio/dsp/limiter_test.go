@@ -160,12 +160,12 @@ func TestLimiterSoftClipsOvershoot(t *testing.T) {
 
 func TestLimiterIdlesOnRelease(t *testing.T) {
 	var limiter dsp.Limiter
-	if !limiter.IsIdle() {
+	if limiter.IsIdle() == false {
 		t.Fatal("a fresh limiter is not idle")
 	}
 
 	limiter.ProcessStereo(constantFrame(2*dsp.FullScale), dsp.FullScale)
-	if limiter.IsIdle() {
+	if limiter.IsIdle() == true {
 		t.Fatal("idle right after a 2x full-scale frame, want it still reducing")
 	}
 
@@ -174,7 +174,7 @@ func TestLimiterIdlesOnRelease(t *testing.T) {
 		frame = constantFrame(10000)
 		limiter.ProcessStereo(frame, dsp.FullScale)
 	}
-	if !limiter.IsIdle() {
+	if limiter.IsIdle() == false {
 		t.Fatal("still reducing 0.8s after the loud part, want idle")
 	}
 	for i, sample := range frame {
@@ -226,7 +226,7 @@ func TestLimiterHandlesSilence(t *testing.T) {
 	limiter.ProcessStereo(frame, dsp.FullScale)
 
 	for i, sample := range frame {
-		if math.IsNaN(sample) || sample != 0 {
+		if math.IsNaN(sample) == true || sample != 0 {
 			t.Fatalf("sample %d = %v, want 0", i, sample)
 		}
 	}

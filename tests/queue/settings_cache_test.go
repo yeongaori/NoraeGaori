@@ -17,7 +17,7 @@ func TestGettersServeFromCache(t *testing.T) {
 	if err := queue.SetSponsorBlock("guild1", true); err != nil {
 		t.Fatalf("failed to enable sponsorblock: %v", err)
 	}
-	if enabled, err := queue.GetSponsorBlock("guild1"); err != nil || !enabled {
+	if enabled, err := queue.GetSponsorBlock("guild1"); err != nil || enabled == false {
 		t.Fatalf("GetSponsorBlock = (%v, %v), want (true, nil)", enabled, err)
 	}
 
@@ -25,7 +25,7 @@ func TestGettersServeFromCache(t *testing.T) {
 		t.Fatalf("failed to change the row behind the cache: %v", err)
 	}
 
-	if enabled, _ := queue.GetSponsorBlock("guild1"); !enabled {
+	if enabled, _ := queue.GetSponsorBlock("guild1"); enabled == false {
 		t.Error("a repeated read went to the database instead of the cache")
 	}
 }
@@ -33,13 +33,13 @@ func TestGettersServeFromCache(t *testing.T) {
 func TestSettersRefreshCache(t *testing.T) {
 	setupTestDB(t)
 
-	if enabled, err := queue.GetFadeIn("guild1"); err != nil || enabled {
+	if enabled, err := queue.GetFadeIn("guild1"); err != nil || enabled == true {
 		t.Fatalf("GetFadeIn = (%v, %v), want (false, nil) before any write", enabled, err)
 	}
 	if err := queue.SetFadeIn("guild1", true); err != nil {
 		t.Fatalf("failed to enable fade-in: %v", err)
 	}
-	if enabled, err := queue.GetFadeIn("guild1"); err != nil || !enabled {
+	if enabled, err := queue.GetFadeIn("guild1"); err != nil || enabled == false {
 		t.Errorf("GetFadeIn = (%v, %v) after enabling, want (true, nil)", enabled, err)
 	}
 }
@@ -55,7 +55,7 @@ func TestInvalidateCacheDropsStale(t *testing.T) {
 	queue.HookCacheMux.RLock()
 	_, isCached := (*queue.HookSettingsCache)["guild1"]
 	queue.HookCacheMux.RUnlock()
-	if isCached {
+	if isCached == true {
 		t.Error("a load that started before an invalidation was cached")
 	}
 }
@@ -191,7 +191,7 @@ func TestSettersReportFailures(t *testing.T) {
 	if err := database.Close(); err != nil {
 		t.Fatalf("failed to close the test database: %v", err)
 	}
-	if err := queue.SetSponsorBlock("guild1", true); err == nil || !strings.Contains(err.Error(), "failed to set sponsorblock") {
+	if err := queue.SetSponsorBlock("guild1", true); err == nil || strings.Contains(err.Error(), "failed to set sponsorblock") == false {
 		t.Errorf("SetSponsorBlock on a closed database = %v, want a wrapped error", err)
 	}
 	if err := queue.SetAutoMixOverrides("guild1", map[string]string{"eq_out": "hi_fast"}); err == nil {
@@ -231,7 +231,7 @@ func TestSetSongOverrides(t *testing.T) {
 	if got := maps.Collect(q.SongAt(0).AutoMixOverrides().All()); len(got) != 2 || got["eq_out"] != "hi_fast" || got["length"] != "four_bars" {
 		t.Errorf("song overrides = %v, want eq_out kept, fx_in reset to auto and length added", got)
 	}
-	if err := queue.SetSongOverrides("guild1", songID+1000, map[string]string{"eq_out": "hi_fast"}); !errors.Is(err, queue.ErrSongNotInQueue) {
+	if err := queue.SetSongOverrides("guild1", songID+1000, map[string]string{"eq_out": "hi_fast"}); errors.Is(err, queue.ErrSongNotInQueue) == false {
 		t.Errorf("a missing song = %v, want ErrSongNotInQueue", err)
 	}
 
@@ -298,7 +298,7 @@ func TestGettersFallbackOnFailure(t *testing.T) {
 		t.Fatalf("failed to close the test database: %v", err)
 	}
 
-	if volume, err := queue.GetVolume("guild1"); err == nil || volume != 0 || !strings.Contains(err.Error(), "failed to get volume") {
+	if volume, err := queue.GetVolume("guild1"); err == nil || volume != 0 || strings.Contains(err.Error(), "failed to get volume") == false {
 		t.Errorf("GetVolume = (%g, %v), want 0 and a wrapped error", volume, err)
 	}
 	if beats, err := queue.GetAutoMixBeats("guild1"); err == nil || beats != 64 {

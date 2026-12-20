@@ -51,7 +51,7 @@ func loadChoices(key string) ([]*discordgo.ApplicationCommandOptionChoice, bool)
 	defer autocompleteCacheMutex.Unlock()
 
 	entry, exists := autocompleteCacheEntries[key]
-	if !exists {
+	if exists == false {
 		return nil, false
 	}
 
@@ -72,7 +72,7 @@ func saveChoices(key string, choices []*discordgo.ApplicationCommandOptionChoice
 	autocompleteCacheMutex.Lock()
 	defer autocompleteCacheMutex.Unlock()
 
-	if entry, exists := autocompleteCacheEntries[key]; exists {
+	if entry, exists := autocompleteCacheEntries[key]; exists == true {
 		entry.choices = choices
 		entry.timestamp = time.Now()
 		autocompleteCacheOrder.MoveToFront(entry.element)
@@ -93,7 +93,7 @@ func saveChoices(key string, choices []*discordgo.ApplicationCommandOptionChoice
 			break
 		}
 		autocompleteCacheOrder.Remove(oldest)
-		if evicted, ok := oldest.Value.(*autocompleteCacheEntry); ok {
+		if evicted, ok := oldest.Value.(*autocompleteCacheEntry); ok == true {
 			delete(autocompleteCacheEntries, evicted.key)
 		}
 	}
@@ -103,7 +103,7 @@ func loadNearestChoices(kind, language, query string) []*discordgo.ApplicationCo
 	runes := []rune(query)
 	for length := len(runes); length >= minAutocompleteQueryRunes; length-- {
 		key := autocompleteCacheKey(kind, language, string(runes[:length]))
-		if choices, found := loadChoices(key); found {
+		if choices, found := loadChoices(key); found == true {
 			return choices
 		}
 	}
@@ -122,7 +122,7 @@ func beginAutocomplete(userID, guildID, commandName string) uint64 {
 
 	now := time.Now()
 	state, exists := autocompleteGates[key]
-	if !exists {
+	if exists == false {
 		if len(autocompleteGates) >= autocompleteGateCapacity {
 			for gateKey, gateState := range autocompleteGates {
 				if now.Sub(gateState.lastSeen) > autocompleteGateIdlePeriod {
@@ -146,7 +146,7 @@ func isLatestAutocomplete(userID, guildID, commandName string, generation uint64
 	defer autocompleteGatesMutex.Unlock()
 
 	state, exists := autocompleteGates[key]
-	if !exists {
+	if exists == false {
 		return false
 	}
 	return state.generation == generation

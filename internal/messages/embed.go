@@ -97,8 +97,8 @@ func EscapeMarkdown(text string) string {
 	text = strings.ReplaceAll(text, `]`, `\]`)
 	lines := strings.Split(text, "\n")
 	for i, line := range lines {
-		if strings.HasPrefix(line, ">") ||
-			strings.HasPrefix(line, "- ") || line == "-" {
+		if strings.HasPrefix(line, ">") == true ||
+			strings.HasPrefix(line, "- ") == true || line == "-" {
 			lines[i] = `\` + line
 		}
 	}
@@ -111,8 +111,8 @@ func EscapeMessageContent(text string) string {
 	text = strings.ReplaceAll(text, `]`, `\]`)
 	lines := strings.Split(text, "\n")
 	for i, line := range lines {
-		if strings.HasPrefix(line, ">") || strings.HasPrefix(line, "#") ||
-			strings.HasPrefix(line, "- ") || line == "-" {
+		if strings.HasPrefix(line, ">") == true || strings.HasPrefix(line, "#") == true ||
+			strings.HasPrefix(line, "- ") == true || line == "-" {
 			lines[i] = `\` + line
 		}
 	}
@@ -153,12 +153,12 @@ func StripMarkdown(s string) string {
 	s = strings.TrimSpace(s)
 	markers := []string{"***", "**", "__", "~~", "||", "*", "_", "`"}
 	for _, marker := range markers {
-		if len(s) > 2*len(marker) && strings.HasPrefix(s, marker) && strings.HasSuffix(s, marker) {
+		if len(s) > 2*len(marker) && strings.HasPrefix(s, marker) == true && strings.HasSuffix(s, marker) == true {
 			s = s[len(marker) : len(s)-len(marker)]
 			break
 		}
 	}
-	if strings.HasPrefix(s, "<") && strings.HasSuffix(s, ">") && len(s) > 2 {
+	if strings.HasPrefix(s, "<") == true && strings.HasSuffix(s, ">") == true && len(s) > 2 {
 		s = s[1 : len(s)-1]
 	}
 	return strings.TrimSpace(s)

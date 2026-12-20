@@ -29,7 +29,7 @@ func loadAvailability(key string) (*AvailabilityResult, bool) {
 	defer availabilityCacheMutex.Unlock()
 
 	entry, exists := availabilityCacheEntries[key]
-	if !exists {
+	if exists == false {
 		return nil, false
 	}
 
@@ -47,7 +47,7 @@ func saveAvailability(key string, result *AvailabilityResult) {
 	availabilityCacheMutex.Lock()
 	defer availabilityCacheMutex.Unlock()
 
-	if entry, exists := availabilityCacheEntries[key]; exists {
+	if entry, exists := availabilityCacheEntries[key]; exists == true {
 		entry.result = result
 		entry.timestamp = time.Now()
 		availabilityCacheOrder.MoveToFront(entry.element)
@@ -65,7 +65,7 @@ func saveAvailability(key string, result *AvailabilityResult) {
 	for availabilityCacheOrder.Len() > availabilityCacheCapacity {
 		oldest := availabilityCacheOrder.Back()
 		availabilityCacheOrder.Remove(oldest)
-		if evicted, ok := oldest.Value.(*availabilityCacheEntry); ok {
+		if evicted, ok := oldest.Value.(*availabilityCacheEntry); ok == true {
 			delete(availabilityCacheEntries, evicted.key)
 		}
 	}

@@ -11,7 +11,7 @@ import (
 
 func HandleMoveTrack(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	q, fromPos, toPos, ok := readTwoPositions(s, i, messages.T(i.GuildID).Admin.EnterPositions, messages.T(i.GuildID).Admin.EnterValidRange)
-	if !ok {
+	if ok == false {
 		return nil
 	}
 
@@ -20,7 +20,7 @@ func HandleMoveTrack(s *discordgo.Session, i *discordgo.InteractionCreate) error
 		return nil
 	}
 
-	if (fromPos == 0 || toPos == 0) && (q.IsPlaying() || q.IsLoading()) {
+	if (fromPos == 0 || toPos == 0) && (q.IsPlaying() == true || q.IsLoading() == true) {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Admin.CannotMovePlaying)
 		return nil
 	}

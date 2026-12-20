@@ -33,18 +33,18 @@ func suggestTerms(request command.AutocompleteRequest) []*discordgo.ApplicationC
 	normalized := normalizeQuery(query)
 	key := autocompleteCacheKey("suggest", language, normalized)
 
-	if cached, found := loadChoices(key); found {
+	if cached, found := loadChoices(key); found == true {
 		return cached
 	}
 
 	generation := beginAutocomplete(request.UserID, request.GuildID, request.CommandName)
 	time.Sleep(autocompleteDebounceDelay)
 
-	if !isLatestAutocomplete(request.UserID, request.GuildID, request.CommandName, generation) {
+	if isLatestAutocomplete(request.UserID, request.GuildID, request.CommandName, generation) == false {
 		return loadNearestChoices("suggest", language, normalized)
 	}
 
-	if cached, found := loadChoices(key); found {
+	if cached, found := loadChoices(key); found == true {
 		return cached
 	}
 
@@ -75,7 +75,7 @@ func suggestTerms(request command.AutocompleteRequest) []*discordgo.ApplicationC
 
 func suggestVideos(request command.AutocompleteRequest) []*discordgo.ApplicationCommandOptionChoice {
 	query := strings.TrimSpace(request.Query)
-	if youtube.IsYouTubeURL(query) {
+	if youtube.IsYouTubeURL(query) == true {
 		return nil
 	}
 
@@ -87,18 +87,18 @@ func suggestVideos(request command.AutocompleteRequest) []*discordgo.Application
 	normalized := normalizeQuery(query)
 	key := autocompleteCacheKey("video", language, normalized)
 
-	if cached, found := loadChoices(key); found {
+	if cached, found := loadChoices(key); found == true {
 		return cached
 	}
 
 	generation := beginAutocomplete(request.UserID, request.GuildID, request.CommandName)
 	time.Sleep(autocompleteDebounceDelay)
 
-	if !isLatestAutocomplete(request.UserID, request.GuildID, request.CommandName, generation) {
+	if isLatestAutocomplete(request.UserID, request.GuildID, request.CommandName, generation) == false {
 		return loadNearestChoices("video", language, normalized)
 	}
 
-	if cached, found := loadChoices(key); found {
+	if cached, found := loadChoices(key); found == true {
 		return cached
 	}
 

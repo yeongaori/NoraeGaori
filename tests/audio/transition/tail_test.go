@@ -72,7 +72,7 @@ func TestTailDecaysAndFinishes(t *testing.T) {
 			more := tail.Apply(frame)
 			last = framePeak(frame)
 			frames++
-			if !more {
+			if more == false {
 				break
 			}
 			if frames > 700 {
@@ -115,7 +115,7 @@ func TestTailReverbOutlastsEcho(t *testing.T) {
 		tail := playedThrough(effect, 9000).MakeTail()
 		frame := make([]int16, dsp.FrameSize*dsp.Channels)
 		frames := 1
-		for tail.Apply(frame) {
+		for tail.Apply(frame) == true {
 			for i := range frame {
 				frame[i] = 0
 			}
@@ -171,7 +171,7 @@ func TestTailHandsBackSmoothly(t *testing.T) {
 		for i := range frame {
 			lastDeviation = math.Max(lastDeviation, math.Abs(float64(frame[i])-float64(input[i])))
 		}
-		if !more {
+		if more == false {
 			break
 		}
 	}
@@ -183,7 +183,7 @@ func TestTailHandsBackSmoothly(t *testing.T) {
 func TestTailFinishedLeavesFrames(t *testing.T) {
 	tail := playedThrough("echo_half_out_end", 5000).MakeTail()
 	frame := make([]int16, dsp.FrameSize*dsp.Channels)
-	for tail.Apply(frame) {
+	for tail.Apply(frame) == true {
 		for i := range frame {
 			frame[i] = 0
 		}
@@ -192,7 +192,7 @@ func TestTailFinishedLeavesFrames(t *testing.T) {
 	song := &audiotest.ToneGenerator{Frequency: 440, Amplitude: 20000}
 	song.Fill(frame)
 	want := append([]int16(nil), frame...)
-	if tail.Apply(frame) {
+	if tail.Apply(frame) == true {
 		t.Error("a finished tail reported more audio to come")
 	}
 	for i := range frame {
@@ -205,7 +205,7 @@ func TestTailFinishedLeavesFrames(t *testing.T) {
 func TestNilTailApplyIsSafe(t *testing.T) {
 	var tail *transition.Tail
 
-	if tail.Apply(make([]int16, dsp.FrameSize*dsp.Channels)) {
+	if tail.Apply(make([]int16, dsp.FrameSize*dsp.Channels)) == true {
 		t.Error("a nil tail reported more audio to come")
 	}
 }

@@ -89,10 +89,10 @@ func SelectOverlap(pair *Pair) (Overlap, bool) {
 	if pair.Settings.Beatmatch != BeatmatchOff {
 		overlap, ok = beatmatchedOverlap(pair)
 	}
-	if !ok {
+	if ok == false {
 		overlap, ok = fallbackOverlap(pair)
 	}
-	if ok && pair.Settings.Preset > 0 {
+	if ok == true && pair.Settings.Preset > 0 {
 		overlap.Preset = pair.Settings.Preset
 	}
 	return overlap, ok
@@ -115,14 +115,14 @@ func beatmatchedOverlap(pair *Pair) (Overlap, bool) {
 	a, b := pair.From.Analysis, pair.To.Analysis
 	isForced := pair.Settings.Beatmatch == BeatmatchOn
 	speedB, ok := beatmatchSpeed(a, b, isForced)
-	if !ok {
+	if ok == false {
 		return Overlap{}, false
 	}
 
 	gridA, gridB := beatGrids(pair, speedB)
 
 	best, ok := rankCandidates(collectCandidates(pair, gridA, gridB, isForced))
-	if !ok {
+	if ok == false {
 		return Overlap{}, false
 	}
 	return Overlap{
@@ -163,7 +163,7 @@ func collectCandidates(pair *Pair, gridA, gridB grid, isForced bool) []candidate
 	for _, bars := range pair.barCounts() {
 		lengthA := float64(bars) * gridA.barLength
 		lengthB := float64(bars) * gridB.barLength
-		if !fitsTrack(lengthA, durationA) || !fitsTrack(lengthB, durationB) {
+		if fitsTrack(lengthA, durationA) == false || fitsTrack(lengthB, durationB) == false {
 			continue
 		}
 		startsB := steadyStarts(b, gridB.startsFromBeginning(lengthB), lengthB, isForced)
@@ -194,7 +194,7 @@ func beatmatchSpeed(a, b *analysis.TrackAnalysis, isForced bool) (float64, bool)
 	if a == nil || b == nil || a.BPM <= 0 || b.BPM <= 0 || a.PeriodSec <= 0 || b.PeriodSec <= 0 {
 		return 0, false
 	}
-	if !isForced && (a.BeatStrength < minBeatStrength || b.BeatStrength < minBeatStrength) {
+	if isForced == false && (a.BeatStrength < minBeatStrength || b.BeatStrength < minBeatStrength) {
 		return 0, false
 	}
 	_, factor := analysis.TempoDeltaFactor(a.BPM, b.BPM)
@@ -206,12 +206,12 @@ func beatmatchSpeed(a, b *analysis.TrackAnalysis, isForced bool) (float64, bool)
 }
 
 func steadyStarts(track *analysis.TrackAnalysis, starts []float64, length float64, isForced bool) []float64 {
-	if isForced {
+	if isForced == true {
 		return starts
 	}
 	steady := starts[:0:0]
 	for _, start := range starts {
-		if variance, ok := track.BarLengthVariance(start, start+length); ok && variance < maxBarVariance {
+		if variance, ok := track.BarLengthVariance(start, start+length); ok == true && variance < maxBarVariance {
 			steady = append(steady, start)
 		}
 	}
@@ -219,7 +219,7 @@ func steadyStarts(track *analysis.TrackAnalysis, starts []float64, length float6
 }
 
 func correctedStart(track *analysis.TrackAnalysis, start float64) float64 {
-	if offset, ok := track.OffsetAt(start); ok {
+	if offset, ok := track.OffsetAt(start); ok == true {
 		return start + offset
 	}
 	return start
@@ -374,17 +374,17 @@ func assignFronts(candidates []candidate) {
 	for front := 0; remaining > 0; front++ {
 		var members []int
 		for i := range candidates {
-			if assigned[i] {
+			if assigned[i] == true {
 				continue
 			}
 			dominated := false
 			for j := range candidates {
-				if !assigned[j] && j != i && dominates(&candidates[j], &candidates[i]) {
+				if assigned[j] == false && j != i && dominates(&candidates[j], &candidates[i]) == true {
 					dominated = true
 					break
 				}
 			}
-			if !dominated {
+			if dominated == false {
 				members = append(members, i)
 			}
 		}

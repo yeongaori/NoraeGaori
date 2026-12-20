@@ -64,7 +64,7 @@ func assertBotReactionGone(t *testing.T, requests []discordtest.Request, emoji s
 		lines = append(lines, request.Method+" "+request.Path)
 	}
 	want := "DELETE " + promptReactionsPath + "/" + emoji + "/@me"
-	if !slices.Contains(lines, want) {
+	if slices.Contains(lines, want) == false {
 		t.Errorf("got requests %v, want %q among them", lines, want)
 	}
 }

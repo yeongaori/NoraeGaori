@@ -28,7 +28,7 @@ func songRemoved(locale *messages.Locale) string {
 }
 
 func missingUser(r *http.Request) int {
-	if strings.Contains(r.URL.Path, "/users/") {
+	if strings.Contains(r.URL.Path, "/users/") == true {
 		return http.StatusNotFound
 	}
 	return http.StatusOK
@@ -216,7 +216,7 @@ func TestRemoveUserSplitsSummary(t *testing.T) {
 
 	var sent []discordtest.Request
 	for _, request := range fixture.Requests() {
-		if strings.Contains(request.Path, "/webhooks/") && (request.Method == http.MethodPost || request.Method == http.MethodPatch) {
+		if strings.Contains(request.Path, "/webhooks/") == true && (request.Method == http.MethodPost || request.Method == http.MethodPatch) {
 			sent = append(sent, request)
 		}
 	}
@@ -266,10 +266,10 @@ func TestRemoveVoteEndsWithPlayingSong(t *testing.T) {
 			vote.CancelSkipVotes(commandtest.GuildID)
 
 			_, isLive := (*vote.HookActiveVotes).HookSnapshotOf(commandtest.GuildID, vote.KindRemove)
-			if testCase.isPlayingSong && isLive {
+			if testCase.isPlayingSong == true && isLive == true {
 				t.Error("the remove vote on the playing song outlived a new song")
 			}
-			if !testCase.isPlayingSong && !isLive {
+			if testCase.isPlayingSong == false && isLive == false {
 				t.Error("the remove vote on a queued song was cancelled by a new song")
 			}
 			vote.CancelOnPlaybackEnd(commandtest.GuildID)

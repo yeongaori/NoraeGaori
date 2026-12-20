@@ -60,7 +60,7 @@ const pythonAssetName = "yt-dlp"
 
 func pickAsset(release *GitHubRelease, goos, goarch string) (*download.Asset, error) {
 	candidates := make([]string, 0, 2)
-	if name, ok := standaloneAssetNames[goos+"/"+goarch]; ok {
+	if name, ok := standaloneAssetNames[goos+"/"+goarch]; ok == true {
 		candidates = append(candidates, name)
 	}
 	if goos != "windows" {
@@ -68,7 +68,7 @@ func pickAsset(release *GitHubRelease, goos, goarch string) (*download.Asset, er
 	}
 
 	for _, name := range candidates {
-		if asset, ok := release.FindAsset(name); ok {
+		if asset, ok := release.FindAsset(name); ok == true {
 			return asset, nil
 		}
 	}
@@ -136,7 +136,7 @@ func ExpectedChecksum(release *GitHubRelease, assetName string) (string, error) 
 	}
 
 	sum, ok := checksums[assetName]
-	if !ok {
+	if ok == false {
 		return "", fmt.Errorf("%s has no entry for %s", checksumAssetName, assetName)
 	}
 

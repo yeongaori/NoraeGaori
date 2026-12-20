@@ -21,7 +21,7 @@ type Target struct {
 
 func Targets(payload map[string]any) []Target {
 	body := payload
-	if data, isCallback := payload["data"].(map[string]any); isCallback {
+	if data, isCallback := payload["data"].(map[string]any); isCallback == true {
 		body = data
 	}
 
@@ -63,7 +63,7 @@ func optionValues(component map[string]any) []string {
 	options, _ := component["options"].([]any)
 	values := make([]string, 0, len(options))
 	for _, option := range options {
-		if entry, isObject := option.(map[string]any); isObject {
+		if entry, isObject := option.(map[string]any); isObject == true {
 			if value := stringField(entry, "value"); value != "" {
 				values = append(values, value)
 			}

@@ -72,17 +72,17 @@ func (session *runningSession) wantState(t *testing.T, isPendingKept bool) {
 	pending := session.guildPlay.PendingStream
 	session.guildPlay.HookMu().Unlock()
 
-	if isPlaying {
+	if isPlaying == true {
 		t.Errorf("playing: got %v, want false", isPlaying)
 	}
-	if isPendingKept && pending == nil {
+	if isPendingKept == true && pending == nil {
 		t.Error("pending stream: got nil, want kept")
 	}
-	if !isPendingKept && pending != nil {
+	if isPendingKept == false && pending != nil {
 		t.Errorf("pending stream: got %v, want nil", pending)
 	}
 	if isStopped := session.isPendingStopped(); isStopped == isPendingKept {
-		t.Errorf("pending stream stopped: got %v, want %v", isStopped, !isPendingKept)
+		t.Errorf("pending stream stopped: got %v, want %v", isStopped, isPendingKept == false)
 	}
 }
 
@@ -122,10 +122,10 @@ func checkSkipEndsSession(t *testing.T, guildID, name string, skip func() error,
 		t.Fatalf("%s returned %v", name, err)
 	}
 
-	if got := session.isStopSent(); !got {
+	if got := session.isStopSent(); got == false {
 		t.Errorf("stop signal: got sent=%v, want sent=%v", got, true)
 	}
-	if !session.isEnded.Load() {
+	if session.isEnded.Load() == false {
 		t.Errorf("%s returned before the playing session ended", name)
 	}
 	session.wantState(t, wantPending)
@@ -150,10 +150,10 @@ func TestSkipInternalLoading(t *testing.T) {
 	if err := runWithin(t, "skipInternal", func() error { return player.HookSkipInternal(nil, guildID) }); err != nil {
 		t.Fatalf("skipInternal returned %v", err)
 	}
-	if got := internal.isStopSent(); got {
+	if got := internal.isStopSent(); got == true {
 		t.Errorf("stop signal: got sent=%v, want sent=%v", got, false)
 	}
-	if internal.isPendingStopped() {
+	if internal.isPendingStopped() == true {
 		t.Errorf("pending stream stopped: got %v, want %v", true, false)
 	}
 	wantQueueLength(t, guildID, 2)
@@ -162,7 +162,7 @@ func TestSkipInternalLoading(t *testing.T) {
 	if err := runWithin(t, "Skip", func() error { return player.Skip(nil, guildID) }); err != nil {
 		t.Fatalf("Skip returned %v", err)
 	}
-	if got := command.isStopSent(); !got {
+	if got := command.isStopSent(); got == false {
 		t.Errorf("stop signal: got sent=%v, want sent=%v", got, true)
 	}
 	wantQueueLength(t, guildID, 1)
@@ -200,10 +200,10 @@ func TestStopWaitsForSession(t *testing.T) {
 		t.Fatalf("Stop returned %v", err)
 	}
 
-	if got := session.isStopSent(); !got {
+	if got := session.isStopSent(); got == false {
 		t.Errorf("stop signal: got sent=%v, want sent=%v", got, true)
 	}
-	if !session.isEnded.Load() {
+	if session.isEnded.Load() == false {
 		t.Error("Stop returned before the playing session ended")
 	}
 }

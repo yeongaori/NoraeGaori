@@ -19,11 +19,11 @@ var (
 
 func denoAssetName(target *Platform) (string, bool) {
 	architecture, ok := denoArchitectures[target.GOARCH]
-	if !ok {
+	if ok == false {
 		return "", false
 	}
 	system, ok := denoSystems[target.GOOS]
-	if !ok {
+	if ok == false {
 		return "", false
 	}
 	return fmt.Sprintf("deno-%s-%s.zip", architecture, system), true
@@ -55,11 +55,11 @@ func (m *DenoGitHub) Find(target *Platform, accepts func(string) bool) (*Candida
 
 	version := strings.TrimPrefix(release.TagName, "v")
 	assetName, ok := denoAssetName(target)
-	if !ok || !accepts(version) {
+	if ok == false || accepts(version) == false {
 		return nil, ErrNoBuild
 	}
 	asset, ok := release.FindAsset(assetName)
-	if !ok {
+	if ok == false {
 		return nil, ErrNoBuild
 	}
 
@@ -87,14 +87,14 @@ func (m *DenoCDN) Find(target *Platform, accepts func(string) bool) (*Candidate,
 	tag := strings.TrimSpace(string(latest))
 	version := strings.TrimPrefix(tag, "v")
 	assetName, ok := denoAssetName(target)
-	if !ok || !accepts(version) {
+	if ok == false || accepts(version) == false {
 		return nil, ErrNoBuild
 	}
 
 	url := fmt.Sprintf("%s/release/%s/%s", m.BaseURL, tag, assetName)
 	checksumFile, err := download.FetchBytes(url + ".sha256sum")
 	var statusErr *download.StatusError
-	if errors.As(err, &statusErr) && statusErr.Code == http.StatusNotFound {
+	if errors.As(err, &statusErr) == true && statusErr.Code == http.StatusNotFound {
 		return nil, ErrNoBuild
 	}
 	if err != nil {
@@ -109,14 +109,14 @@ func (m *DenoCDN) Find(target *Platform, accepts func(string) bool) (*Candidate,
 }
 
 func denoChecksumFor(checksumFile []byte, assetName string) (string, error) {
-	if !bytes.Contains(checksumFile, []byte("Algorithm")) {
+	if bytes.Contains(checksumFile, []byte("Algorithm")) == false {
 		return checksumFor(checksumFile, assetName)
 	}
 
 	fields := make(map[string]string, 3)
 	for _, line := range strings.Split(string(checksumFile), "\n") {
 		key, value, found := strings.Cut(line, ":")
-		if found {
+		if found == true {
 			fields[strings.TrimSpace(key)] = strings.TrimSpace(value)
 		}
 	}

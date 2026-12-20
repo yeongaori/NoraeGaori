@@ -28,7 +28,7 @@ func hasPlaybackPriority(ctx context.Context) bool {
 
 func acquireYtDlpSlot(ctx context.Context) (func(), error) {
 	var prioritySlots chan struct{}
-	if hasPlaybackPriority(ctx) {
+	if hasPlaybackPriority(ctx) == true {
 		prioritySlots = playbackYtDlpSlots
 	}
 

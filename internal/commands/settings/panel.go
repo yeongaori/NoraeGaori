@@ -12,7 +12,7 @@ func requestedCategory(i *discordgo.InteractionCreate, isAdmin bool) string {
 	options := i.ApplicationCommandData().Options
 	if len(options) > 0 {
 		requested := strings.ToLower(strings.TrimSpace(options[0].StringValue()))
-		if isVisibleCategory(requested, isAdmin) {
+		if isVisibleCategory(requested, isAdmin) == true {
 			return requested
 		}
 	}

@@ -41,12 +41,12 @@ func TestFindSystemJsRuntimePriority(t *testing.T) {
 
 			binary, ok := dependency.HookFindSystemJsRuntime()
 			if c.want == "" {
-				if ok {
+				if ok == true {
 					t.Errorf("got %+v, want no usable runtime", binary)
 				}
 				return
 			}
-			if !ok || binary.Tool != c.want || !*binary.HookIsSystem() {
+			if ok == false || binary.Tool != c.want || *binary.HookIsSystem() == false {
 				t.Errorf("got %+v, %v, want the system %s", binary, ok, c.want)
 			}
 		})
@@ -58,7 +58,7 @@ func TestFindSystemJsRuntimeVersion(t *testing.T) {
 	usePath(t, directory)
 
 	binary, ok := dependency.HookFindSystemJsRuntime()
-	if !ok || binary.Version != "22.23.3" || binary.Path != filepath.Join(directory, "node") {
+	if ok == false || binary.Version != "22.23.3" || binary.Path != filepath.Join(directory, "node") {
 		t.Errorf("got %+v, want node 22.23.3 at %s", binary, directory)
 	}
 }
@@ -71,10 +71,10 @@ func TestFindSystemJsRuntimeNvm(t *testing.T) {
 	}
 
 	binary, ok := dependency.HookFindSystemJsRuntime()
-	if !ok || binary.Version != "24.14.1" {
+	if ok == false || binary.Version != "24.14.1" {
 		t.Errorf("got %+v, %v, want the newest nvm node, not the lexically largest", binary, ok)
 	}
-	if !strings.HasPrefix(os.Getenv("PATH"), filepath.Join(home, ".nvm", "versions", "node", "v24.14.1", "bin")) {
+	if strings.HasPrefix(os.Getenv("PATH"), filepath.Join(home, ".nvm", "versions", "node", "v24.14.1", "bin")) == false {
 		t.Errorf("got PATH %q, want the nvm node directory first", os.Getenv("PATH"))
 	}
 }
@@ -104,19 +104,19 @@ func TestAddNvmNodeToPathNoHome(t *testing.T) {
 func TestFindSystemFFmpegMustRun(t *testing.T) {
 	usePath(t, fakeRuntimes(t, map[string]string{"ffmpeg": "ffmpeg version N-121234-g0123456"}))
 	binary, ok := dependency.HookFindSystemFFmpeg()
-	if !ok || !*binary.HookIsSystem() || filepath.Base(binary.Path) != "ffmpeg" {
+	if ok == false || *binary.HookIsSystem() == false || filepath.Base(binary.Path) != "ffmpeg" {
 		t.Errorf("got %+v, %v, want the system ffmpeg even without a dotted version", binary, ok)
 	}
 
 	directory := t.TempDir()
 	writeExecutable(t, filepath.Join(directory, "ffmpeg"), failingScript)
 	usePath(t, directory)
-	if binary, ok := dependency.HookFindSystemFFmpeg(); ok {
+	if binary, ok := dependency.HookFindSystemFFmpeg(); ok == true {
 		t.Errorf("got %+v, want a broken system ffmpeg skipped", binary)
 	}
 
 	usePath(t)
-	if _, ok := dependency.HookFindSystemFFmpeg(); ok {
+	if _, ok := dependency.HookFindSystemFFmpeg(); ok == true {
 		t.Error("got ok with no ffmpeg on PATH")
 	}
 }

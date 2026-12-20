@@ -51,7 +51,7 @@ func wantDeferredEdit(t *testing.T, requests []discordtest.Request) {
 	t.Helper()
 
 	last := commandtest.LastRequest(t, requests)
-	if last.Method != http.MethodPatch || !strings.HasSuffix(last.Path, "/messages/@original") {
+	if last.Method != http.MethodPatch || strings.HasSuffix(last.Path, "/messages/@original") == false {
 		t.Errorf("last request = %s %s, want an edit of the deferred reply", last.Method, last.Path)
 	}
 }

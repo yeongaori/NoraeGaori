@@ -92,7 +92,7 @@ func TestFilterExtremesStayStable(t *testing.T) {
 				buf := audiotest.SineFloatFrame(440, 10000, &phase)
 				filter.ProcessStereo(buf)
 
-				if !audiotest.IsBufferFinite(buf) {
+				if audiotest.IsBufferFinite(buf) == false {
 					t.Fatalf("frame %d produced non-finite output", frame)
 				}
 				if peak := audiotest.BufferPeak(buf); peak > 1e9 {

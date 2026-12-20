@@ -36,7 +36,7 @@ func TestCopyYouTubeCookies(t *testing.T) {
 		t.Fatal(err)
 	}
 	remove()
-	if _, err := os.Stat(path); !os.IsNotExist(err) {
+	if _, err := os.Stat(path); os.IsNotExist(err) == false {
 		t.Errorf("the cookies copy %s was not removed", path)
 	}
 	if kept, _ := os.ReadFile(source); string(kept) != testutil.Cookies {

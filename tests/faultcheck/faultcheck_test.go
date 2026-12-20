@@ -87,7 +87,7 @@ func TestFaults(t *testing.T) {
 	}
 
 	check.writeReport()
-	if check.report.HasFailures() {
+	if check.report.HasFailures() == true {
 		t.Errorf("the fault check found problems; see %s", reportPath)
 	}
 }
@@ -160,7 +160,7 @@ func (check *checker) command(cmd *command.Command, arguments []string) {
 	label := strings.TrimSpace(cmd.Name + " " + strings.Join(arguments, " "))
 	for _, isSlash := range []bool{true, false} {
 		pathLabel := "text " + label
-		if isSlash {
+		if isSlash == true {
 			pathLabel = "slash " + label
 		}
 		check.commandRuns++
@@ -175,7 +175,7 @@ func (check *checker) crawl(parent string, payloads []map[string]any, depth int)
 	for _, payload := range payloads {
 		for _, target := range Targets(payload) {
 			key := targetKey(&target)
-			if _, isSeen := check.seen[key]; isSeen {
+			if _, isSeen := check.seen[key]; isSeen == true {
 				continue
 			}
 			check.seen[key] = struct{}{}
@@ -254,7 +254,7 @@ func commandTrigger(cmd *command.Command, arguments []string, isSlash bool) trig
 		origin := &discordgo.MessageCreate{Message: &discordgo.Message{ID: originMessageID, GuildID: commandtest.GuildID, ChannelID: discordtest.ChannelID}}
 		ic := discord.CreatePseudoInteraction(origin, discordtest.Member(commandtest.GuildID, commandtest.CallerID), cmd.Name, cmd.Options, arguments)
 
-		if isSlash {
+		if isSlash == true {
 			ic.ID, ic.AppID, ic.Token = discordtest.InteractionID, discordtest.InteractionAppID, discordtest.InteractionToken
 			return cmd.Handler(fixture.Session, ic)
 		}
@@ -267,7 +267,7 @@ func commandTrigger(cmd *command.Command, arguments []string, isSlash bool) trig
 func componentTrigger(target Target) trigger {
 	return func(fixture *commandtest.Fixture) error {
 		member := discordtest.Member(commandtest.GuildID, commandtest.CallerID)
-		if target.IsModal {
+		if target.IsModal == true {
 			command.HandleInteraction(fixture.Session, modalInteraction(target.CustomID, member, modalComponents(target.Fields)...))
 			return nil
 		}
@@ -280,7 +280,7 @@ func modalComponents(fields []Field) []discordgo.MessageComponent {
 	components := make([]discordgo.MessageComponent, 0, len(fields))
 	for index := range fields {
 		field := &fields[index]
-		if field.IsSelect {
+		if field.IsSelect == true {
 			components = append(components, &discordgo.Label{Component: &discordgo.SelectMenu{CustomID: field.CustomID, Values: []string{field.Value}}})
 			continue
 		}

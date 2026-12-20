@@ -18,7 +18,7 @@ func HandleAutocomplete(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	data := i.ApplicationCommandData()
 
 	cmd, exists := lookupCommand(data.Name)
-	if !exists || cmd.AutocompleteHandler == nil {
+	if exists == false || cmd.AutocompleteHandler == nil {
 		respondChoices(s, i, nil)
 		return
 	}
@@ -40,14 +40,14 @@ func HandleAutocomplete(s *discordgo.Session, i *discordgo.InteractionCreate) {
 
 func focusedStringOption(options []*discordgo.ApplicationCommandInteractionDataOption) string {
 	for _, option := range options {
-		if option == nil || !option.Focused {
+		if option == nil || option.Focused == false {
 			continue
 		}
 		if option.Type != discordgo.ApplicationCommandOptionString {
 			return ""
 		}
 		value, ok := option.Value.(string)
-		if !ok {
+		if ok == false {
 			return ""
 		}
 		return value

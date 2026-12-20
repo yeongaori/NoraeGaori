@@ -18,7 +18,7 @@ func upTo1314(version string) bool {
 func bunRelease(fake *releasetest.Server, version string, withLinux bool) download.Release {
 	release := download.Release{TagName: "bun-v" + version}
 	sums := ""
-	if withLinux {
+	if withLinux == true {
 		asset := fake.Asset("/bun/"+version+"/bun-linux-x64.zip", "bun "+version)
 		asset.Digest = "sha256:" + releasetest.SumA
 		release.Assets = append(release.Assets, asset)

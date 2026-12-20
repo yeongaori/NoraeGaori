@@ -40,13 +40,13 @@ func normalizeValue(spec *settingSpec, value string) (string, error) {
 		return value, nil
 	case settingChoice:
 		value = strings.ToLower(value)
-		if alias, isAlias := spec.aliases[value]; isAlias {
+		if alias, isAlias := spec.aliases[value]; isAlias == true {
 			value = alias
 		}
-		if spec.hasDefault && value == defaultChoiceValue {
+		if spec.hasDefault == true && value == defaultChoiceValue {
 			return value, nil
 		}
-		if !slices.Contains(spec.options(), value) {
+		if slices.Contains(spec.options(), value) == false {
 			return "", errUnknownValue
 		}
 		return value, nil
@@ -57,13 +57,13 @@ func normalizeValue(spec *settingSpec, value string) (string, error) {
 		return value, nil
 	case settingNumber:
 		number, isNumber := parseNumber(value)
-		if !isNumber {
+		if isNumber == false {
 			return "", errNotNumber
 		}
 		if number < spec.min || number > spec.max {
 			return "", errOutOfRange
 		}
-		if spec.isInteger && number != math.Trunc(number) {
+		if spec.isInteger == true && number != math.Trunc(number) {
 			return "", errNotInteger
 		}
 		return formatFloat(number), nil
@@ -74,7 +74,7 @@ func normalizeValue(spec *settingSpec, value string) (string, error) {
 
 func parseNumber(text string) (float64, bool) {
 	number, err := strconv.ParseFloat(strings.TrimSpace(text), 64)
-	if err != nil || math.IsNaN(number) || math.IsInf(number, 0) {
+	if err != nil || math.IsNaN(number) == true || math.IsInf(number, 0) == true {
 		return 0, false
 	}
 	return number, true

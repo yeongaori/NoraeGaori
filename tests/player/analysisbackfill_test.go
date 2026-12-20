@@ -177,7 +177,7 @@ func TestMarkAnalysisFailedEnding(t *testing.T) {
 	if items := player.HookPlanBackfillWork(guildID, songs, true); len(items) != 0 {
 		t.Errorf("planned %d items for an ending that just failed, want none", len(items))
 	}
-	if player.HookAnalysisFailed(songs[0].URL(), analysis.SegmentHead) {
+	if player.HookAnalysisFailed(songs[0].URL(), analysis.SegmentHead) == true {
 		t.Error("a failed ending marked the start as failed too")
 	}
 	items := player.HookPlanBackfillWork(guildID, songs, false)
@@ -198,10 +198,10 @@ func TestAnalysisFailedMarksSegment(t *testing.T) {
 	if analyzed := runBackfillPass(t, guildID); analyzed != 0 {
 		t.Fatalf("analyzed %d songs from a failing decoder, want 0", analyzed)
 	}
-	if !player.HookAnalysisFailed(songs[0].URL(), analysis.SegmentTail) {
+	if player.HookAnalysisFailed(songs[0].URL(), analysis.SegmentTail) == false {
 		t.Error("the failed ending was not marked")
 	}
-	if player.HookAnalysisFailed(songs[0].URL(), analysis.SegmentHead) {
+	if player.HookAnalysisFailed(songs[0].URL(), analysis.SegmentHead) == true {
 		t.Error("the failed ending marked the start as failed")
 	}
 }

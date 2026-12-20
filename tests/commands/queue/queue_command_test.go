@@ -50,7 +50,7 @@ func TestOpenMixPanel(t *testing.T) {
 		queuecommand.HookOpenMixPanel(fixture.Session, fixture.Component(queuecommand.HookMixRoute), nil)
 
 		reply := commandtest.WantSingleResponse(t, fixture.Requests(), discordgo.InteractionResponseChannelMessageWithSource)
-		if discordtest.IsEphemeral(reply) {
+		if discordtest.IsEphemeral(reply) == true {
 			t.Error("the panel was sent privately")
 		}
 		if got := discordtest.JSONAt(t, reply.Body, "data", "components", 0, "components", 0, "custom_id"); got != "automix_pick:1" {
@@ -64,7 +64,7 @@ func TestOpenMixPanel(t *testing.T) {
 		queuecommand.HookOpenMixPanel(fixture.Session, fixture.Component(queuecommand.HookMixRoute), nil)
 
 		sent := fixture.Requests()
-		if reply := commandtest.WantSingleResponse(t, sent, discordgo.InteractionResponseChannelMessageWithSource); !discordtest.IsEphemeral(reply) {
+		if reply := commandtest.WantSingleResponse(t, sent, discordgo.InteractionResponseChannelMessageWithSource); discordtest.IsEphemeral(reply) == false {
 			t.Error("the empty-queue notice was not private")
 		}
 		commandtest.WantReplyText(t, sent, messages.T(commandtest.GuildID).AutoMixPanel.EmptyTitle)

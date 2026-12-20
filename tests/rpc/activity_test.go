@@ -37,14 +37,14 @@ func TestUpdateActivityStaysFailing(t *testing.T) {
 	activities := newTestUpdater(status, rpc.Activity{Name: "Testing", Type: "Playing"})
 
 	activities.HookUpdateActivity()
-	if !*activities.HookIsFailing() {
+	if *activities.HookIsFailing() == false {
 		t.Fatal("the first failed update did not mark the updater as failing")
 	}
 
 	activities.HookUpdateActivity()
 	activities.HookUpdateActivity()
 
-	if !*activities.HookIsFailing() {
+	if *activities.HookIsFailing() == false {
 		t.Error("a repeated failure cleared the failing state")
 	}
 	if len(status.activityNames) != 3 {
@@ -57,14 +57,14 @@ func TestUpdateActivityRecovers(t *testing.T) {
 	activities := newTestUpdater(status, rpc.Activity{Name: "Testing", Type: "Playing"})
 
 	activities.HookUpdateActivity()
-	if !*activities.HookIsFailing() {
+	if *activities.HookIsFailing() == false {
 		t.Fatal("the first failed update did not mark the updater as failing")
 	}
 
 	status.err = nil
 	activities.HookUpdateActivity()
 
-	if *activities.HookIsFailing() {
+	if *activities.HookIsFailing() == true {
 		t.Error("a successful update did not clear the failing state")
 	}
 }
@@ -113,7 +113,7 @@ func TestLoadIdentifyPresenceBuilds(t *testing.T) {
 	}`))
 
 	presence, ok := rpc.LoadIdentifyPresence()
-	if !ok {
+	if ok == false {
 		t.Fatal("LoadIdentifyPresence reported no presence, so identify would carry an empty one")
 	}
 	if presence.Game.Name != "Testing" {
@@ -140,7 +140,7 @@ func TestLoadIdentifyPresenceLocale(t *testing.T) {
 	}`))
 
 	presence, ok := rpc.LoadIdentifyPresence()
-	if !ok {
+	if ok == false {
 		t.Fatal("LoadIdentifyPresence reported no presence")
 	}
 	if presence.Game.Name == "lang.activity_default_1" {
@@ -158,7 +158,7 @@ func TestLoadIdentifyPresenceDisabled(t *testing.T) {
 		"activities": [{"name": "Testing", "type": "Watching"}]
 	}`))
 
-	if _, ok := rpc.LoadIdentifyPresence(); ok {
+	if _, ok := rpc.LoadIdentifyPresence(); ok == true {
 		t.Error("LoadIdentifyPresence returned a presence while RPC is disabled")
 	}
 }
@@ -171,7 +171,7 @@ func TestLoadIdentifyPresenceBadType(t *testing.T) {
 		"activities": [{"name": "Testing", "type": "Dancing"}]
 	}`))
 
-	if _, ok := rpc.LoadIdentifyPresence(); ok {
+	if _, ok := rpc.LoadIdentifyPresence(); ok == true {
 		t.Error("LoadIdentifyPresence returned a presence for an unmapped activity type")
 	}
 }
@@ -255,7 +255,7 @@ func TestUpdateActivityReconnecting(t *testing.T) {
 		t.Fatalf("failed to read the log file: %v", err)
 	}
 
-	if strings.Contains(string(written), "Failed to update RPC") {
+	if strings.Contains(string(written), "Failed to update RPC") == true {
 		t.Errorf("a reconnect window was logged as a warning:\n%s", written)
 	}
 }
@@ -275,7 +275,7 @@ func TestUpdateActivityRealFailure(t *testing.T) {
 		t.Fatalf("failed to read the log file: %v", err)
 	}
 
-	if !strings.Contains(string(written), "Failed to update RPC") {
+	if strings.Contains(string(written), "Failed to update RPC") == false {
 		t.Errorf("a real failure was not logged as a warning:\n%s", written)
 	}
 }

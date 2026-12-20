@@ -35,7 +35,7 @@ func run() int {
 	}
 
 	if err := app.Run(token); err != nil {
-		if app.IsTokenInvalid(err) {
+		if app.IsTokenInvalid(err) == true {
 			logger.Error("DISCORD_BOT_TOKEN is invalid")
 			return exitTokenInvalid
 		}

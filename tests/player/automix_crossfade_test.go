@@ -105,14 +105,14 @@ func TestCrossfadePlanFrameMath(t *testing.T) {
 	cs := player.HookNewCrossfadeState()
 	*cs.HookArmed() = false
 
-	if planned := cs.HookPlan(guildPlayer, crossfadeEndState(), 100, 0, crossfadeFade(), false, 128000); !planned {
+	if planned := cs.HookPlan(guildPlayer, crossfadeEndState(), 100, 0, crossfadeFade(), false, 128000); planned == false {
 		t.Fatal("plan returned false, want an armed crossfade")
 	}
 
-	if !*cs.HookArmed() {
+	if *cs.HookArmed() == false {
 		t.Error("plan reported success but did not arm")
 	}
-	if *cs.HookAutoMix() {
+	if *cs.HookAutoMix() == true {
 		t.Error("a crossfade-only plan was marked as automix")
 	}
 	if *cs.HookCrossfadeFrames() != 300 {
@@ -159,7 +159,7 @@ func TestCrossfadePlanTrimsTail(t *testing.T) {
 	es.SilentTailFrames = 500
 
 	cs := player.HookNewCrossfadeState()
-	if planned := cs.HookPlan(player.GetPlayer(guildID), es, 100, 0, crossfadeFade(), false, 128000); !planned {
+	if planned := cs.HookPlan(player.GetPlayer(guildID), es, 100, 0, crossfadeFade(), false, 128000); planned == false {
 		t.Fatal("plan returned false, want an armed crossfade")
 	}
 
@@ -177,7 +177,7 @@ func TestCrossfadePlanClamps(t *testing.T) {
 	cacheNextStreamURL(t, guildID, q.SongAt(1).ID(), "https://example.invalid/next")
 
 	cs := player.HookNewCrossfadeState()
-	if planned := cs.HookPlan(player.GetPlayer(guildID), crossfadeEndState(), 8699, 0, crossfadeFade(), false, 128000); !planned {
+	if planned := cs.HookPlan(player.GetPlayer(guildID), crossfadeEndState(), 8699, 0, crossfadeFade(), false, 128000); planned == false {
 		t.Fatal("plan returned false, want an armed crossfade at the boundary")
 	}
 
@@ -193,7 +193,7 @@ func planNextStream(t *testing.T, guildID string, sentFrames int, fade *player.H
 	cacheNextStreamURL(t, guildID, q.SongAt(1).ID(), "https://example.invalid/next")
 	guildPlayer := player.GetPlayer(guildID)
 	cs := player.HookNewCrossfadeState()
-	if planned := cs.HookPlan(guildPlayer, crossfadeEndState(), sentFrames, 0, fade, normalization, 128000); !planned {
+	if planned := cs.HookPlan(guildPlayer, crossfadeEndState(), sentFrames, 0, fade, normalization, 128000); planned == false {
 		t.Fatal("plan returned false, want an armed crossfade")
 	}
 	return guildPlayer, cs
@@ -348,7 +348,7 @@ func checkCrossfadeGuard(t *testing.T, guildID string, nextID int, testCase *cro
 	}
 	wasArmed := *cs.HookArmed()
 
-	if planned := cs.HookPlan(player.GetPlayer(guildID), es, testCase.sentFrames, 0, testCase.fade, false, 128000); planned {
+	if planned := cs.HookPlan(player.GetPlayer(guildID), es, testCase.sentFrames, 0, testCase.fade, false, 128000); planned == true {
 		t.Fatal("plan returned true, want a refusal")
 	}
 	if *cs.HookArmed() != wasArmed {
@@ -414,7 +414,7 @@ func TestCrossfadePlanRefusesShort(t *testing.T) {
 	cacheNextStreamURL(t, guildID, q.SongAt(1).ID(), "https://example.invalid/next")
 
 	cs := player.HookNewCrossfadeState()
-	if planned := cs.HookPlan(player.GetPlayer(guildID), crossfadeEndState(), 100, 0, crossfadeFade(), false, 128000); planned {
+	if planned := cs.HookPlan(player.GetPlayer(guildID), crossfadeEndState(), 100, 0, crossfadeFade(), false, 128000); planned == true {
 		t.Error("plan returned true, want a refusal for a next song shorter than the crossfade")
 	}
 }
@@ -429,13 +429,13 @@ func TestCrossfadePlanRefusesLive(t *testing.T) {
 		RequestedByID:  "user1",
 		RequestedByTag: "User#1234",
 	}))
-	if !q.SongAt(1).IsLive() {
+	if q.SongAt(1).IsLive() == false {
 		t.Fatal("the live flag did not survive the round-trip, so this test proves nothing")
 	}
 	cacheNextStreamURL(t, guildID, q.SongAt(1).ID(), "https://example.invalid/next")
 
 	cs := player.HookNewCrossfadeState()
-	if planned := cs.HookPlan(player.GetPlayer(guildID), crossfadeEndState(), 100, 0, crossfadeFade(), false, 128000); planned {
+	if planned := cs.HookPlan(player.GetPlayer(guildID), crossfadeEndState(), 100, 0, crossfadeFade(), false, 128000); planned == true {
 		t.Error("plan returned true, want a refusal when the next song is live")
 	}
 }

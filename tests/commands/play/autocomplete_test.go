@@ -76,7 +76,7 @@ func videoTitleCases(longTitle string) []videoChoiceCase {
 				if count := utf8.RuneCountInString(got); count != play.HookMaxChoiceNameRunes {
 					t.Errorf("rune count = %d, want %d", count, play.HookMaxChoiceNameRunes)
 				}
-				if !strings.HasSuffix(got, " - Rick Astley (3:33)") {
+				if strings.HasSuffix(got, " - Rick Astley (3:33)") == false {
 					t.Errorf("tail was truncated: %q", got)
 				}
 			},
@@ -87,13 +87,13 @@ func videoTitleCases(longTitle string) []videoChoiceCase {
 			channel:  "이지금",
 			duration: "4:56",
 			check: func(t *testing.T, got string) {
-				if !utf8.ValidString(got) {
+				if utf8.ValidString(got) == false {
 					t.Errorf("produced invalid UTF-8: %q", got)
 				}
 				if count := utf8.RuneCountInString(got); count != play.HookMaxChoiceNameRunes {
 					t.Errorf("rune count = %d, want %d", count, play.HookMaxChoiceNameRunes)
 				}
-				if !strings.HasSuffix(got, " - 이지금 (4:56)") {
+				if strings.HasSuffix(got, " - 이지금 (4:56)") == false {
 					t.Errorf("tail was truncated: %q", got)
 				}
 			},
@@ -109,7 +109,7 @@ func videoSuffixCases(longTitle string) []videoChoiceCase {
 			channel:  "HYBE LABELS",
 			duration: "",
 			check: func(t *testing.T, got string) {
-				if strings.Contains(got, "(") {
+				if strings.Contains(got, "(") == true {
 					t.Errorf("expected no parenthetical, got %q", got)
 				}
 				if got != "Ditto - HYBE LABELS" {
@@ -123,7 +123,7 @@ func videoSuffixCases(longTitle string) []videoChoiceCase {
 			channel:  "",
 			duration: "3:06",
 			check: func(t *testing.T, got string) {
-				if strings.Contains(got, " - ") {
+				if strings.Contains(got, " - ") == true {
 					t.Errorf("expected no dash segment, got %q", got)
 				}
 				if got != "Ditto (3:06)" {
@@ -140,10 +140,10 @@ func videoSuffixCases(longTitle string) []videoChoiceCase {
 				if count := utf8.RuneCountInString(got); count > play.HookMaxChoiceNameRunes {
 					t.Errorf("rune count = %d, want <= %d", count, play.HookMaxChoiceNameRunes)
 				}
-				if strings.HasPrefix(got, " - ") {
+				if strings.HasPrefix(got, " - ") == true {
 					t.Errorf("title was starved: %q", got)
 				}
-				if !strings.HasPrefix(got, "aaa") {
+				if strings.HasPrefix(got, "aaa") == false {
 					t.Errorf("expected the title to lead, got %q", got)
 				}
 			},
@@ -187,7 +187,7 @@ func TestSaveChoicesEviction(t *testing.T) {
 		t.Fatalf("list length = %d, want %d", (*play.HookAutocompleteCacheOrder).Len(), play.HookAutocompleteCacheCapacity)
 	}
 
-	if _, found := play.HookLoadChoices("suggest|en|q0"); !found {
+	if _, found := play.HookLoadChoices("suggest|en|q0"); found == false {
 		t.Fatal("q0 should still be cached")
 	}
 
@@ -199,10 +199,10 @@ func TestSaveChoicesEviction(t *testing.T) {
 	if len(*play.HookAutocompleteCacheEntries) != play.HookAutocompleteCacheCapacity {
 		t.Errorf("map length = %d, want %d", len(*play.HookAutocompleteCacheEntries), play.HookAutocompleteCacheCapacity)
 	}
-	if _, found := play.HookLoadChoices("suggest|en|q0"); !found {
+	if _, found := play.HookLoadChoices("suggest|en|q0"); found == false {
 		t.Error("q0 was recently used and should have survived eviction")
 	}
-	if _, found := play.HookLoadChoices("suggest|en|q1"); found {
+	if _, found := play.HookLoadChoices("suggest|en|q1"); found == true {
 		t.Error("q1 was least recently used and should have been evicted")
 	}
 }
@@ -217,7 +217,7 @@ func TestLoadChoicesExpiry(t *testing.T) {
 	*(*play.HookAutocompleteCacheEntries)[key].HookTimestamp() = time.Now().Add(-play.HookAutocompleteCacheTTL - time.Second)
 	play.HookAutocompleteCacheMutex.Unlock()
 
-	if _, found := play.HookLoadChoices(key); found {
+	if _, found := play.HookLoadChoices(key); found == true {
 		t.Fatal("expired entry should report a miss")
 	}
 	if len(*play.HookAutocompleteCacheEntries) != 0 {
@@ -235,13 +235,13 @@ func TestLoadChoicesReturnsCopy(t *testing.T) {
 	play.HookSaveChoices(key, testChoices("original"))
 
 	first, found := play.HookLoadChoices(key)
-	if !found {
+	if found == false {
 		t.Fatal("entry should be cached")
 	}
 	first[0] = &discordgo.ApplicationCommandOptionChoice{Name: "mutated", Value: "mutated"}
 
 	second, found := play.HookLoadChoices(key)
-	if !found {
+	if found == false {
 		t.Fatal("entry should still be cached")
 	}
 	if second[0].Name != "original" {
@@ -294,10 +294,10 @@ func TestBeginAutocompleteSupersedes(t *testing.T) {
 	if first == second {
 		t.Fatalf("generations should differ, both were %d", first)
 	}
-	if play.HookIsLatestAutocomplete("user1", "guild1", "play", first) {
+	if play.HookIsLatestAutocomplete("user1", "guild1", "play", first) == true {
 		t.Error("the superseded generation should not be latest")
 	}
-	if !play.HookIsLatestAutocomplete("user1", "guild1", "play", second) {
+	if play.HookIsLatestAutocomplete("user1", "guild1", "play", second) == false {
 		t.Error("the newest generation should be latest")
 	}
 }
@@ -310,10 +310,10 @@ func TestBeginAutocompleteIsolation(t *testing.T) {
 	play.HookBeginAutocomplete("user1", "guild1", "search")
 	play.HookBeginAutocomplete("user2", "guild1", "play")
 
-	if !play.HookIsLatestAutocomplete("user1", "guild1", "play", guildOne) {
+	if play.HookIsLatestAutocomplete("user1", "guild1", "play", guildOne) == false {
 		t.Error("another guild, command, or user should not supersede this fetch")
 	}
-	if play.HookIsLatestAutocomplete("user3", "guild9", "play", 1) {
+	if play.HookIsLatestAutocomplete("user3", "guild9", "play", 1) == true {
 		t.Error("an unknown key should never report as latest")
 	}
 }

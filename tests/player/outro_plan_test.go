@@ -25,7 +25,7 @@ func TestOutroPlanNaturalEnd(t *testing.T) {
 	setupPlayerDB(t, guildID, 1)
 
 	outro := player.HookNewOutroState()
-	if outro.HookPlan(player.GetPlayer(guildID), outroEndState(), 100, outroFade(nil)) {
+	if outro.HookPlan(player.GetPlayer(guildID), outroEndState(), 100, outroFade(nil)) == true {
 		t.Error("an outro was planned for the last song, want it to play to its natural end")
 	}
 	if *outro.HookProcessor() != nil {
@@ -39,7 +39,7 @@ func TestOutroPlanIgnoresIncoming(t *testing.T) {
 
 	outro := player.HookNewOutroState()
 	overrides := map[string]string{"volume_in": "crossfade", "fx_in": "phaser", "eq_in": "hi_fast"}
-	if outro.HookPlan(player.GetPlayer(guildID), outroEndState(), 100, outroFade(overrides)) {
+	if outro.HookPlan(player.GetPlayer(guildID), outroEndState(), 100, outroFade(overrides)) == true {
 		t.Error("an outro was planned from incoming-side choices, want the last song to end naturally")
 	}
 }
@@ -50,7 +50,7 @@ func TestOutroPlanOverride(t *testing.T) {
 
 	outro := player.HookNewOutroState()
 	fade := outroFade(transition.ExpandLegacy(transition.ShortcutVolume, "crossfade"))
-	if !outro.HookPlan(player.GetPlayer(guildID), outroEndState(), 100, fade) {
+	if outro.HookPlan(player.GetPlayer(guildID), outroEndState(), 100, fade) == false {
 		t.Fatal("no outro was planned for a guild that set a volume style")
 	}
 	processor := *outro.HookProcessor()
@@ -70,7 +70,7 @@ func TestOutroPlanDefersToCrossfade(t *testing.T) {
 	setupPlayerDB(t, guildID, 2)
 
 	outro := player.HookNewOutroState()
-	if outro.HookPlan(player.GetPlayer(guildID), outroEndState(), 100, outroFade(transition.CategoryVolumeOut.Override("crossfade"))) {
+	if outro.HookPlan(player.GetPlayer(guildID), outroEndState(), 100, outroFade(transition.CategoryVolumeOut.Override("crossfade"))) == true {
 		t.Error("an outro was planned although another song follows")
 	}
 }

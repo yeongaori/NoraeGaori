@@ -34,7 +34,7 @@ func prepareVoice(session *discordgo.Session, player *GuildPlayer, guildID, voic
 		}
 	}
 
-	if conn != nil && !player.isInOtherChannel(voiceChannelID) {
+	if conn != nil && player.isInOtherChannel(voiceChannelID) == false {
 		return nil
 	}
 
@@ -43,7 +43,7 @@ func prepareVoice(session *discordgo.Session, player *GuildPlayer, guildID, voic
 		return err
 	}
 
-	if !player.adoptVoice(vc, voiceChannelID) {
+	if player.adoptVoice(vc, voiceChannelID) == false {
 		logger.Debugf("Session halted while joining voice, dropping the new connection for guild: %s", guildID)
 		_ = disconnectVoice(vc, 5*time.Second)
 		return errSessionHalted
@@ -63,7 +63,7 @@ func (player *GuildPlayer) adoptVoice(conn voiceConnection, channelID string) bo
 	player.mu.Lock()
 	defer player.mu.Unlock()
 
-	if player.halted {
+	if player.halted == true {
 		if player.VoiceConn == conn {
 			player.VoiceConn = nil
 			player.VoiceChannelID = ""
@@ -82,12 +82,12 @@ func joinVoiceWithRetry(session *discordgo.Session, player *GuildPlayer, channel
 	var err error
 
 	for attempt := range voiceRejoinAttempts {
-		if player.isHalted() {
+		if player.isHalted() == true {
 			return nil, errSessionHalted
 		}
 
 		conn, err = joinVoiceChannel(session, guildID, channelID)
-		if err == nil || !errors.Is(err, discordgo.ErrWSNotFound) {
+		if err == nil || errors.Is(err, discordgo.ErrWSNotFound) == false {
 			return conn, err
 		}
 
@@ -104,7 +104,7 @@ func joinVoiceWithRetry(session *discordgo.Session, player *GuildPlayer, channel
 
 func markPlayerLoading(player *GuildPlayer, guildID string) bool {
 	player.mu.Lock()
-	if player.halted {
+	if player.halted == true {
 		player.mu.Unlock()
 		return false
 	}
@@ -132,12 +132,12 @@ func resolveSongStreamURL(player *GuildPlayer, song *queue.Song, guildID string,
 	hasPending := player.PendingStream != nil && player.PendingStream.SongID == song.ID() && song.SeekTime() == 0
 	player.mu.Unlock()
 
-	if song.IsLive() {
+	if song.IsLive() == true {
 		logger.Debugf("Live stream, will stream via yt-dlp pipe for: %s", song.Title())
 		return "", hasPending, nil
 	}
 
-	if hasPending {
+	if hasPending == true {
 		logger.Debugf("Using handed-off stream for: %s", song.Title())
 		return GetCachedStreamURL(guildID, song.ID()), hasPending, nil
 	}
@@ -157,7 +157,7 @@ func announceOnFirstFrame(session *discordgo.Session, player *GuildPlayer, song 
 
 		select {
 		case <-firstFrameCh:
-			if !hasPending && markAnnounced(guildID, song.ID()) {
+			if hasPending == false && markAnnounced(guildID, song.ID()) == true {
 				announceNowPlaying(session, guildID, song, q)
 			}
 			return
@@ -165,9 +165,9 @@ func announceOnFirstFrame(session *discordgo.Session, player *GuildPlayer, song 
 			return
 		case <-stopCh:
 			player.mu.Lock()
-			restarting := player.Seeking || player.TogglingNorm || player.stopChan != stopCh
+			restarting := player.Seeking == true || player.TogglingNorm == true || player.stopChan != stopCh
 			player.mu.Unlock()
-			if restarting {
+			if restarting == true {
 				time.Sleep(20 * time.Millisecond)
 				continue
 			}
@@ -188,7 +188,7 @@ func advanceAfterSong(guildID string, song *queue.Song) error {
 		repeatMode = finalQueue.Settings().RepeatMode
 	}
 
-	if repeatMode == queue.RepeatOff || song.IsLive() {
+	if repeatMode == queue.RepeatOff || song.IsLive() == true {
 		logger.Debugf("Repeat check: queue=%v, repeatMode=%d, song.IsLive=%v", finalQueue != nil, repeatMode, song.IsLive())
 		if err := queue.RemoveFirstSong(guildID); err != nil {
 			logger.Errorf("Failed to remove finished song: %v", err)
@@ -254,10 +254,10 @@ type songPlayback struct {
 
 func playSingleSong(session *discordgo.Session, guildID string) playResult {
 	p := songPlayback{session: session, guildID: guildID}
-	if result, ok := p.loadCurrentSong(); !ok {
+	if result, ok := p.loadCurrentSong(); ok == false {
 		return result
 	}
-	if !p.claimPlayer() || !p.joinVoiceForSong() {
+	if p.claimPlayer() == false || p.joinVoiceForSong() == false {
 		return playStop
 	}
 
@@ -272,7 +272,7 @@ func playSingleSong(session *discordgo.Session, guildID string) playResult {
 	p.streamURL = streamURL
 	p.hasPending = hasPending
 
-	if isCurrent, result := p.isStillCurrentSong(); !isCurrent {
+	if isCurrent, result := p.isStillCurrentSong(); isCurrent == false {
 		return result
 	}
 
@@ -284,7 +284,7 @@ func playSingleSong(session *discordgo.Session, guildID string) playResult {
 
 	go announceOnFirstFrame(session, p.player, p.song, p.queue, guildID, p.hasPending, firstFrameCh, abortCh)
 
-	if result, isDone := p.playUntilDone(firstFrameCh); !isDone {
+	if result, isDone := p.playUntilDone(firstFrameCh); isDone == false {
 		return result
 	}
 	p.abort()
@@ -320,7 +320,7 @@ func (p *songPlayback) loadCurrentSong() (playResult, bool) {
 func (p *songPlayback) claimPlayer() bool {
 	player := p.player
 	player.mu.Lock()
-	if player.halted {
+	if player.halted == true {
 		player.mu.Unlock()
 		return false
 	}
@@ -334,10 +334,10 @@ func (p *songPlayback) claimPlayer() bool {
 
 func (p *songPlayback) joinVoiceForSong() bool {
 	if err := prepareVoice(p.session, p.player, p.guildID, p.queue.VoiceChannelID()); err != nil {
-		if errors.Is(err, errSessionHalted) {
+		if errors.Is(err, errSessionHalted) == true {
 			return false
 		}
-		if isDiscordUnreachable(err) {
+		if isDiscordUnreachable(err) == true {
 			logger.Warnf("Voice is unreachable, playback resumes once Discord reconnects: %v", err)
 			markAwaitingDiscord(p.guildID)
 			return false
@@ -360,11 +360,11 @@ func (p *songPlayback) handleStreamURLError(streamErr error) playResult {
 	}
 
 	shouldRetry := handlePlaybackError(p.session, p.guildID, p.song, streamErr)
-	if shouldRetry {
-		if hasStaleStop(p.player, p.song) {
+	if shouldRetry == true {
+		if hasStaleStop(p.player, p.song) == true {
 			return playStop
 		}
-		if !waitBeforeRetry(p.player, streamErr, retryDelay) {
+		if waitBeforeRetry(p.player, streamErr, retryDelay) == false {
 			logger.Debugf("Stop signal received while waiting to retry: %s", p.song.Title())
 			return playStop
 		}
@@ -376,7 +376,7 @@ func (p *songPlayback) handleStreamURLError(streamErr error) playResult {
 }
 
 func (p *songPlayback) isStillCurrentSong() (bool, playResult) {
-	if p.player.isHalted() {
+	if p.player.isHalted() == true {
 		logger.Debugf("Session halted while loading, stopping: %s", p.song.Title())
 		return false, playStop
 	}
@@ -404,7 +404,7 @@ func (p *songPlayback) playUntilDone(firstFrameCh chan struct{}) (playResult, bo
 		if err != nil || nq == nil {
 			return
 		}
-		if !markAnnounced(guildID, next.ID()) {
+		if markAnnounced(guildID, next.ID()) == false {
 			return
 		}
 		announceNowPlaying(session, guildID, next, nq)
@@ -417,12 +417,12 @@ func (p *songPlayback) playUntilDone(firstFrameCh chan struct{}) (playResult, bo
 		}
 
 		restartReason, isHalted := p.takeRestartRequest()
-		if isHalted {
+		if isHalted == true {
 			return playStop, false
 		}
 
 		if restartReason != "" {
-			if !p.restart(restartReason) {
+			if p.restart(restartReason) == false {
 				return playContinue, false
 			}
 			continue
@@ -442,7 +442,7 @@ func (p *songPlayback) playUntilDone(firstFrameCh chan struct{}) (playResult, bo
 func (p *songPlayback) takeRestartRequest() (string, bool) {
 	player := p.player
 	player.mu.Lock()
-	if player.halted {
+	if player.halted == true {
 		player.TogglingNorm = false
 		player.Seeking = false
 		player.mu.Unlock()
@@ -451,13 +451,13 @@ func (p *songPlayback) takeRestartRequest() (string, bool) {
 	}
 	toggling := player.TogglingNorm
 	seeking := player.Seeking
-	if toggling {
+	if toggling == true {
 		player.TogglingNorm = false
 
 		p.seekTime = int(time.Since(player.PlaybackStart).Milliseconds())
 		player.resetStopLocked()
 	}
-	if seeking {
+	if seeking == true {
 		player.Seeking = false
 
 		p.seekTime = player.SeekTargetMs
@@ -467,10 +467,10 @@ func (p *songPlayback) takeRestartRequest() (string, bool) {
 	player.mu.Unlock()
 
 	restartReason := ""
-	if toggling {
+	if toggling == true {
 		p.normalization = reloadNormalization(p.guildID, p.normalization)
 		restartReason = "normalization toggle"
-	} else if seeking {
+	} else if seeking == true {
 		reloadVolumeAndFade(player, p.guildID, &p.fade)
 		restartReason = "seek"
 	}
@@ -504,12 +504,12 @@ func (p *songPlayback) saveCrashPosition() {
 
 func (p *songPlayback) handleFailure(err error) playResult {
 	isStreamStall := strings.Contains(err.Error(), "stream stalled")
-	if isStreamStall {
+	if isStreamStall == true {
 		announceReconnect(p.session, p.guildID, p.song)
 	}
 
 	isVoiceError := isVoiceError(err.Error())
-	if isVoiceError {
+	if isVoiceError == true {
 		logger.Warnf("Voice connection error detected, clearing dead connection for guild: %s", p.guildID)
 		if conn := p.player.currentVoice(); conn != nil {
 			_ = disconnectVoice(conn, 2*time.Second)
@@ -517,19 +517,19 @@ func (p *songPlayback) handleFailure(err error) playResult {
 		}
 	}
 
-	if !isVoiceError {
+	if isVoiceError == false {
 		youtube.InvalidateStreamURL(p.song.URL(), p.queue.Settings().SponsorBlock, p.bitrate)
 	}
 
 	logger.Errorf("Playback error: %v", err)
 	shouldRetry := handlePlaybackError(p.session, p.guildID, p.song, err)
-	if shouldRetry {
-		if hasStaleStop(p.player, p.song) {
+	if shouldRetry == true {
+		if hasStaleStop(p.player, p.song) == true {
 			return playStop
 		}
 
 		delay := retryDelay
-		if isVoiceError {
+		if isVoiceError == true {
 			logger.Infof("Waiting 3 seconds before reconnecting voice for guild: %s", p.guildID)
 			delay = 3 * time.Second
 		} else {
@@ -537,7 +537,7 @@ func (p *songPlayback) handleFailure(err error) playResult {
 		}
 		isRetrying := waitBeforeRetry(p.player, err, delay)
 		p.abort()
-		if !isRetrying {
+		if isRetrying == false {
 			logger.Debugf("Stop signal received while waiting to retry: %s", p.song.Title())
 			return playStop
 		}
@@ -558,7 +558,7 @@ func (p *songPlayback) finishSong() playResult {
 	player.AutoMixAdvanced = false
 	player.mu.Unlock()
 
-	if advanced {
+	if advanced == true {
 		go preCacheNext(p.guildID, p.bitrate)
 		return playContinue
 	}

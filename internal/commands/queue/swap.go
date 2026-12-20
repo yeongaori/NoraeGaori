@@ -12,11 +12,11 @@ import (
 
 func HandleSwap(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	q, pos1, pos2, ok := readTwoPositions(s, i, messages.T(i.GuildID).Queue.SwapEnterPositions, messages.T(i.GuildID).Queue.EnterValidRange)
-	if !ok {
+	if ok == false {
 		return nil
 	}
 
-	if (pos1 == 0 || pos2 == 0) && (q.IsPlaying() || q.IsLoading()) {
+	if (pos1 == 0 || pos2 == 0) && (q.IsPlaying() == true || q.IsLoading() == true) {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Queue.CannotSwapCurrent)
 		return nil
 	}
@@ -30,7 +30,7 @@ func HandleSwap(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	song1Title := q.SongAt(pos1).Title()
 	song2Title := q.SongAt(pos2).Title()
 
-	if err := queue.SwapSongsByIDs(i.GuildID, q.SongAt(pos1).ID(), q.SongAt(pos2).ID()); errors.Is(err, queue.ErrSongIsCurrent) {
+	if err := queue.SwapSongsByIDs(i.GuildID, q.SongAt(pos1).ID(), q.SongAt(pos2).ID()); errors.Is(err, queue.ErrSongIsCurrent) == true {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Queue.CannotSwapCurrent)
 		return nil
 	} else if err != nil {

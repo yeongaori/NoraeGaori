@@ -62,7 +62,7 @@ func TestHandleInteractionSurvivesPanickingAutocomplete(t *testing.T) {
 
 	command.HandleInteraction(session, createAutocomplete("probepanic", member, nil, focusedQuery("abc", discordgo.ApplicationCommandOptionString)))
 
-	if !hasRun {
+	if hasRun == false {
 		t.Error("the panicking autocomplete did not run")
 	}
 }

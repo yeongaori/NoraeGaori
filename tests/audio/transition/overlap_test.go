@@ -80,16 +80,16 @@ func onGrid(position, origin, length float64) bool {
 func TestSelectOverlapCompatible(t *testing.T) {
 	pair := beatPair()
 	overlap, ok := transition.SelectOverlap(pair)
-	if !ok || !overlap.Beatmatched {
+	if ok == false || overlap.Beatmatched == false {
 		t.Fatalf("got %s, want a beatmatched overlap", overlap)
 	}
 
 	barA := 4 * 60 / 128.0
 	a := pair.From.Analysis
-	if !onGrid(overlap.StartA, a.Offset+a.FirstBeat+a.PeriodSec, barA) {
+	if onGrid(overlap.StartA, a.Offset+a.FirstBeat+a.PeriodSec, barA) == false {
 		t.Errorf("startA %.3f is off the outgoing downbeats", overlap.StartA)
 	}
-	if !onGrid(overlap.StartB, 0.3, barA*overlap.SpeedB) {
+	if onGrid(overlap.StartB, 0.3, barA*overlap.SpeedB) == false {
 		t.Errorf("startB %.3f is off the incoming downbeats", overlap.StartB)
 	}
 	if math.Abs(overlap.SpeedB-128.0/124) > 1e-9 {
@@ -133,7 +133,7 @@ func TestSelectOverlapUnsteadyStretch(t *testing.T) {
 	a.BarOffsets[lastBar+3] = 0.05
 
 	overlap, ok := transition.SelectOverlap(pair)
-	if !ok || !overlap.Beatmatched {
+	if ok == false || overlap.Beatmatched == false {
 		t.Fatalf("got %s, want a beatmatched overlap from the steady bars", overlap)
 	}
 	if overlap.StartA+overlap.Length > plain.StartA+3*a.BarLength()+1e-9 {
@@ -146,7 +146,7 @@ func TestSelectOverlapKeyClash(t *testing.T) {
 		pair := beatPair()
 		pair.To = incomingTrack(210, 124, tonic)
 
-		if overlap, _ := transition.SelectOverlap(pair); !overlap.Beatmatched || overlap.Bars != 4 {
+		if overlap, _ := transition.SelectOverlap(pair); overlap.Beatmatched == false || overlap.Bars != 4 {
 			t.Errorf("%s gave %s, want a 4-bar beatmatched overlap for a key outside the compatible tiers", name, overlap)
 		}
 	}
@@ -158,7 +158,7 @@ func TestSelectOverlapShortIncoming(t *testing.T) {
 	pair.To = incomingTrack(120, 124, 7)
 	pair.To.Analysis.FirstBeat = 35
 
-	if overlap, _ := transition.SelectOverlap(pair); overlap.Beatmatched {
+	if overlap, _ := transition.SelectOverlap(pair); overlap.Beatmatched == true {
 		t.Errorf("got %s, want a fallback: every incoming window ends past a quarter of the 120s song", overlap)
 	}
 }
@@ -174,11 +174,11 @@ func TestSelectOverlapFourBars(t *testing.T) {
 		if overlap.Bars != 4 {
 			t.Fatalf("got %s, want 4 bars under a 16-beat cap", overlap)
 		}
-		if !short[overlap.Preset] {
+		if short[overlap.Preset] == false {
 			outsideShort = true
 		}
 	}
-	if !outsideShort {
+	if outsideShort == false {
 		t.Error("100 four-bar overlaps only used the 2-bar presets 1, 10 and 19")
 	}
 }
@@ -197,7 +197,7 @@ func TestSelectOverlapHalfTime(t *testing.T) {
 	pair.To = incomingTrack(210, 64, 7)
 
 	overlap, _ := transition.SelectOverlap(pair)
-	if !overlap.Beatmatched || math.Abs(overlap.SpeedB-1) > 1e-9 {
+	if overlap.Beatmatched == false || math.Abs(overlap.SpeedB-1) > 1e-9 {
 		t.Errorf("got %s, want a beatmatched overlap at the folded tempo", overlap)
 	}
 }
@@ -220,7 +220,7 @@ func TestSelectOverlapUnmatchable(t *testing.T) {
 		pair := beatPair()
 		change(pair)
 		overlap, ok := transition.SelectOverlap(pair)
-		if !ok || overlap.Beatmatched || overlap.Preset != transition.FadePreset {
+		if ok == false || overlap.Beatmatched == true || overlap.Preset != transition.FadePreset {
 			t.Errorf("%s gave %s, want the Fade fallback", name, overlap)
 			continue
 		}
@@ -248,7 +248,7 @@ func TestSelectOverlapShortTracks(t *testing.T) {
 			To:   transition.Track{URL: "b", Duration: c.durationB},
 		}
 		overlap, ok := transition.SelectOverlap(pair)
-		if ok != c.ok || (ok && math.Abs(overlap.Length-c.length) > 1e-9) {
+		if ok != c.ok || (ok == true && math.Abs(overlap.Length-c.length) > 1e-9) {
 			t.Errorf("durations %.0f/%.0f gave %s (ok %t), want length %.0f (ok %t)", c.durationA, c.durationB, overlap, ok, c.length, c.ok)
 		}
 	}
@@ -260,7 +260,7 @@ func TestSelectOverlapUnknownLength(t *testing.T) {
 	pair.To.Duration = 0
 
 	overlap, ok := transition.SelectOverlap(pair)
-	if !ok {
+	if ok == false {
 		t.Fatal("no overlap without durations, want the outgoing end and the incoming analysis to stand in")
 	}
 	if end := overlap.StartA + overlap.Length; end > 200+1e-9 {
@@ -273,7 +273,7 @@ func TestSelectOverlapLatePlan(t *testing.T) {
 	pair.EarliestStart = 196
 
 	overlap, ok := transition.SelectOverlap(pair)
-	if !ok || overlap.Beatmatched || overlap.StartA != 196 || overlap.Length != 4 {
+	if ok == false || overlap.Beatmatched == true || overlap.StartA != 196 || overlap.Length != 4 {
 		t.Errorf("got %s, want a fallback starting at 196 for the 4s that are left", overlap)
 	}
 }
@@ -297,14 +297,14 @@ func TestSelectOverlapPresetTables(t *testing.T) {
 		pair := beatPair()
 		pair.From.URL = fmt.Sprintf("https://example.com/%d", index)
 		overlap, _ := transition.SelectOverlap(pair)
-		if !long[overlap.Preset] {
+		if long[overlap.Preset] == false {
 			t.Fatalf("%d-bar overlap picked preset %d, outside the long table", overlap.Bars, overlap.Preset)
 		}
 		seenLong[overlap.Preset] = true
 
 		pair.MaxBeats = 8
 		overlap, _ = transition.SelectOverlap(pair)
-		if overlap.Bars != 2 || !short[overlap.Preset] {
+		if overlap.Bars != 2 || short[overlap.Preset] == false {
 			t.Fatalf("got %s, want a 2-bar overlap from the short table", overlap)
 		}
 		seenShort[overlap.Preset] = true
@@ -337,7 +337,7 @@ func TestSelectOverlapForcedBars(t *testing.T) {
 	pair.Settings.Bars = 8
 
 	overlap, ok := transition.SelectOverlap(pair)
-	if !ok || !overlap.Beatmatched || overlap.Bars != 8 {
+	if ok == false || overlap.Beatmatched == false || overlap.Bars != 8 {
 		t.Errorf("got %s, want 8 bars even over a 16-beat cap", overlap)
 	}
 }
@@ -347,7 +347,7 @@ func TestSelectOverlapBeatmatchOff(t *testing.T) {
 	pair.Settings.Beatmatch = transition.BeatmatchOff
 
 	overlap, ok := transition.SelectOverlap(pair)
-	if !ok || overlap.Beatmatched || overlap.Preset != transition.FadePreset || overlap.Length != 5 {
+	if ok == false || overlap.Beatmatched == true || overlap.Preset != transition.FadePreset || overlap.Length != 5 {
 		t.Errorf("got %s, want the 5s Fade for a pair that could beatmatch", overlap)
 	}
 }
@@ -358,17 +358,17 @@ func TestSelectOverlapBeatmatchOn(t *testing.T) {
 	for bar := range pair.From.Analysis.BarOffsets {
 		pair.From.Analysis.BarOffsets[bar] = 0.03 * float64(bar%2)
 	}
-	if overlap, _ := transition.SelectOverlap(pair); overlap.Beatmatched {
+	if overlap, _ := transition.SelectOverlap(pair); overlap.Beatmatched == true {
 		t.Fatalf("got %s before forcing, want the weak, unsteady pair to fall back", overlap)
 	}
 
 	pair.Settings.Beatmatch = transition.BeatmatchOn
-	if overlap, ok := transition.SelectOverlap(pair); !ok || !overlap.Beatmatched {
+	if overlap, ok := transition.SelectOverlap(pair); ok == false || overlap.Beatmatched == false {
 		t.Errorf("got %s, want a forced beatmatch", overlap)
 	}
 
 	pair.To = incomingTrack(210, 112, 7)
-	if overlap, _ := transition.SelectOverlap(pair); overlap.Beatmatched {
+	if overlap, _ := transition.SelectOverlap(pair); overlap.Beatmatched == true {
 		t.Errorf("got %s, want no beatmatch beyond the 10%% speed change even when forced", overlap)
 	}
 }
@@ -376,12 +376,12 @@ func TestSelectOverlapBeatmatchOn(t *testing.T) {
 func TestSelectOverlapPresetOverride(t *testing.T) {
 	pair := beatPair()
 	pair.Settings.Preset = 11
-	if overlap, _ := transition.SelectOverlap(pair); !overlap.Beatmatched || overlap.Preset != 11 {
+	if overlap, _ := transition.SelectOverlap(pair); overlap.Beatmatched == false || overlap.Preset != 11 {
 		t.Errorf("got %s, want the chosen preset 11 on the beatmatched overlap", overlap)
 	}
 
 	pair.Settings.Beatmatch = transition.BeatmatchOff
-	if overlap, _ := transition.SelectOverlap(pair); overlap.Beatmatched || overlap.Preset != 11 {
+	if overlap, _ := transition.SelectOverlap(pair); overlap.Beatmatched == true || overlap.Preset != 11 {
 		t.Errorf("got %s, want the chosen preset 11 instead of the Fade", overlap)
 	}
 }
@@ -402,7 +402,7 @@ func TestSelectOverlapForcedFade(t *testing.T) {
 		pair.Settings = transition.Settings{Bars: 4, Beatmatch: transition.BeatmatchOff}
 		c.change(pair)
 		overlap, ok := transition.SelectOverlap(pair)
-		if !ok || math.Abs(overlap.Length-c.length) > 1e-9 || overlap.Bars != 4 {
+		if ok == false || math.Abs(overlap.Length-c.length) > 1e-9 || overlap.Bars != 4 {
 			t.Errorf("%s gave %s, want a %.3fs fallback shaped as 4 bars", c.name, overlap, c.length)
 		}
 	}

@@ -58,7 +58,7 @@ func findTab(key string) *editorTab {
 
 func tabOfCategory(category transition.Category) *editorTab {
 	for index := range editorTabs {
-		if slices.Contains(editorTabs[index].categories, category) {
+		if slices.Contains(editorTabs[index].categories, category) == true {
 			return &editorTabs[index]
 		}
 	}
@@ -111,7 +111,7 @@ func transitionPairs(songs []*queue.Song) []transitionPair {
 	for index := 0; index+1 < len(songs); index++ {
 		from := songs[index]
 		to := songs[index+1]
-		if from.IsLive() || to.IsLive() {
+		if from.IsLive() == true || to.IsLive() == true {
 			continue
 		}
 		pairs = append(pairs, transitionPair{
@@ -122,7 +122,7 @@ func transitionPairs(songs []*queue.Song) []transitionPair {
 		})
 	}
 
-	if last := len(songs) - 1; last >= 0 && !songs[last].IsLive() {
+	if last := len(songs) - 1; last >= 0 && songs[last].IsLive() == false {
 		pairs = append(pairs, transitionPair{
 			fromIndex: last,
 			toIndex:   -1,
@@ -153,14 +153,14 @@ func hydrateTransitionRow(guildID string, state *panelState, pair *transitionPai
 	}
 	frames, _ := transition.CrossfadeFrames(state.autoSelect, state.beats, state.crossfadeSec, row.fromAnalysis)
 
-	if pair.isOutro() {
-		if state.autoSelect {
+	if pair.isOutro() == true {
+		if state.autoSelect == true {
 			row.auto = transition.OutroRecipe()
 		}
 	} else {
 		row.toAnalysis = player.LookupDisplayAnalysis(guildID, pair.toSong, analysis.SegmentHead)
 		row.toAnalyzing = state.pending[pair.toSong.ID()] > 0
-		if state.autoSelect {
+		if state.autoSelect == true {
 			row.overlap = previewOverlap(pair, row.fromAnalysis, row.toAnalysis, state.beats)
 		}
 		if row.overlap != nil {
@@ -227,7 +227,7 @@ func previewOverlap(pair *transitionPair, from, to *analysis.TrackAnalysis, maxB
 		MaxBeats: maxBeats,
 		Settings: transition.ResolveSettings(pair.fromSong.AutoMixOverrides()),
 	})
-	if !ok {
+	if ok == false {
 		return nil
 	}
 	return &overlap
@@ -242,7 +242,7 @@ func previewTrack(song *queue.Song, trackAnalysis *analysis.TrackAnalysis) trans
 }
 
 func (row *transitionRow) source(category transition.Category) string {
-	if category.IsStyle() {
+	if category.IsStyle() == true {
 		return row.resolved.Sources[category]
 	}
 	if row.override(category) != transition.StyleAuto {
@@ -252,14 +252,14 @@ func (row *transitionRow) source(category transition.Category) string {
 }
 
 func (row *transitionRow) override(category transition.Category) string {
-	if value, ok := row.fromSong.AutoMixOverrides().Lookup(string(category)); ok && transition.ValidStyle(category, value) {
+	if value, ok := row.fromSong.AutoMixOverrides().Lookup(string(category)); ok == true && transition.ValidStyle(category, value) == true {
 		return value
 	}
 	return transition.StyleAuto
 }
 
 func (row *transitionRow) tabCategories(tab *editorTab) []transition.Category {
-	if row.isOutro() && tab.key == tabSettings {
+	if row.isOutro() == true && tab.key == tabSettings {
 		return outroSettingsCategories
 	}
 	return tab.categories
@@ -267,8 +267,8 @@ func (row *transitionRow) tabCategories(tab *editorTab) []transition.Category {
 
 func describeOverlap(guildID string, row *transitionRow) []string {
 	panel := &messages.T(guildID).AutoMixPanel
-	if row.isOutro() {
-		if row.resolved.Recipe.IsOutroDefault() {
+	if row.isOutro() == true {
+		if row.resolved.Recipe.IsOutroDefault() == true {
 			return []string{panel.EndsNaturally}
 		}
 		return nil
@@ -277,7 +277,7 @@ func describeOverlap(guildID string, row *transitionRow) []string {
 		return nil
 	}
 	match := panel.NotBeatmatched
-	if row.overlap.Beatmatched {
+	if row.overlap.Beatmatched == true {
 		match = fmt.Sprintf(panel.Beatmatched, row.overlap.SpeedB*100)
 	}
 	return []string{
@@ -290,7 +290,7 @@ func describeOverlap(guildID string, row *transitionRow) []string {
 func describeTrack(guildID string, track *analysis.TrackAnalysis, analyzing bool) string {
 	panel := &messages.T(guildID).AutoMixPanel
 	if track == nil {
-		if analyzing {
+		if analyzing == true {
 			return panel.Analyzing
 		}
 		return panel.Unknown
@@ -298,12 +298,12 @@ func describeTrack(guildID string, track *analysis.TrackAnalysis, analyzing bool
 
 	bpm, key, code, hasKey := analysis.Summarize(track)
 	if bpm <= 0 {
-		if analyzing {
+		if analyzing == true {
 			return panel.Analyzing
 		}
 		return panel.Unknown
 	}
-	if !hasKey {
+	if hasKey == false {
 		return fmt.Sprintf("%.1f BPM · %s", bpm, panel.Unknown)
 	}
 	return fmt.Sprintf("%.1f BPM · %s (%s)", bpm, key, code)
@@ -318,7 +318,7 @@ func describeRecipe(guildID string, row *transitionRow, marked bool) string {
 				continue
 			}
 			label := categoryLabel(guildID, category) + ": " + effectiveValueLabel(guildID, row, category)
-			if marked {
+			if marked == true {
 				label += " " + panel.OverrideMarker
 			}
 			parts = append(parts, label)
@@ -331,7 +331,7 @@ func describeRecipe(guildID string, row *transitionRow, marked bool) string {
 }
 
 func transitionLabel(guildID string, pair *transitionPair) string {
-	if pair.isOutro() {
+	if pair.isOutro() == true {
 		return fmt.Sprintf("%d → %s", pair.fromIndex+1, messages.T(guildID).AutoMixPanel.OutroLabel)
 	}
 	return fmt.Sprintf("%d → %d", pair.fromIndex+1, pair.toIndex+1)
@@ -354,14 +354,14 @@ func createPanelEmbed(guildID string, state *panelState, rows []*transitionRow, 
 	var description strings.Builder
 	description.WriteString(panel.Description)
 	description.WriteString("\n")
-	if !state.autoSelect && !state.crossfade {
+	if state.autoSelect == false && state.crossfade == false {
 		description.WriteString(panel.TransitionsOffNotice)
 		description.WriteString("\n")
-	} else if !state.autoSelect {
+	} else if state.autoSelect == false {
 		description.WriteString(panel.AutoMixOffNotice)
 		description.WriteString("\n")
 	}
-	if state.repeatSingle {
+	if state.repeatSingle == true {
 		description.WriteString(panel.RepeatSingleNotice)
 		description.WriteString("\n")
 	}
@@ -383,7 +383,7 @@ func createPanelEmbed(guildID string, state *panelState, rows []*transitionRow, 
 		description.WriteString(fmt.Sprintf("%s **%s** · %s\n\n",
 			marker, transitionLabel(guildID, row.transitionPair), describeRecipe(guildID, row, true)))
 
-		if row.isOutro() {
+		if row.isOutro() == true {
 			previousIndex = -1
 			continue
 		}

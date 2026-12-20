@@ -53,10 +53,10 @@ func onVoteVoiceStateUpdate(s *discordgo.Session, update *discordgo.VoiceStateUp
 		}
 		for _, session := range activeVotes.sessionsInChannel(update.GuildID, channelID) {
 			progress, isLive := activeVotes.recount(session, currentThreshold(s, session))
-			if !isLive {
+			if isLive == false {
 				continue
 			}
-			if progress.passed {
+			if progress.passed == true {
 				passVote(s, session, progress)
 				continue
 			}
@@ -74,17 +74,17 @@ func onVoteReactionAdd(s *discordgo.Session, r *discordgo.MessageReactionAdd) {
 	threshold := currentThreshold(s, session)
 
 	voter, eligible := classifyVoter(s, session.guildID, session.voiceChannelID, r.UserID, threshold.adders)
-	if !eligible {
+	if eligible == false {
 		discord.RemoveUserReaction(s, session.channelID, session.messageID, session.emoji, r.UserID)
 		return
 	}
 
 	progress, counted := activeVotes.recordVote(session, voter, threshold)
-	if !counted {
+	if counted == false {
 		return
 	}
 
-	if !progress.passed {
+	if progress.passed == false {
 		renderVoteProgress(s, session, progress)
 		return
 	}
@@ -93,7 +93,7 @@ func onVoteReactionAdd(s *discordgo.Session, r *discordgo.MessageReactionAdd) {
 }
 
 func passVote(s *discordgo.Session, session *Session, progress Progress) {
-	if !activeVotes.resolve(session) {
+	if activeVotes.resolve(session) == false {
 		return
 	}
 
@@ -110,7 +110,7 @@ func onVoteReactionRemove(s *discordgo.Session, r *discordgo.MessageReactionRemo
 	threshold := currentThreshold(s, session)
 
 	progress, withdrawn := activeVotes.retractVote(session, voter{userID: r.UserID}, threshold)
-	if !withdrawn {
+	if withdrawn == false {
 		return
 	}
 

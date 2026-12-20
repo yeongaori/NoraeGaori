@@ -136,7 +136,7 @@ func TestInnertubeSendsYouTubeCookies(t *testing.T) {
 			if call.signatureTimestamp != tc.wantTimestamp {
 				t.Errorf("signatureTimestamp = %d, want %d", call.signatureTimestamp, tc.wantTimestamp)
 			}
-			if !tc.isSignedIn {
+			if tc.isSignedIn == false {
 				if got := call.header.Get("Authorization"); got != "" {
 					t.Errorf("Authorization = %q, want %q", got, "")
 				}

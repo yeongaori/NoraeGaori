@@ -41,7 +41,7 @@ func HandleInteraction(s *discordgo.Session, i *discordgo.InteractionCreate) {
 
 	if i.Type == discordgo.InteractionMessageComponent || i.Type == discordgo.InteractionModalSubmit {
 		_ = recovery.Run("component", func() error {
-			if !discord.HandleComponentRoute(s, i) && i.Type == discordgo.InteractionMessageComponent {
+			if discord.HandleComponentRoute(s, i) == false && i.Type == discordgo.InteractionMessageComponent {
 				discord.HandleDropdownPick(s, i)
 			}
 			return nil
@@ -55,7 +55,7 @@ func HandleInteraction(s *discordgo.Session, i *discordgo.InteractionCreate) {
 
 	cmdName := i.ApplicationCommandData().Name
 	cmd, exists := lookupCommand(cmdName)
-	if !exists {
+	if exists == false {
 		logger.Warnf("Unknown command: %s", cmdName)
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Errors.UnknownCommand)
 		return
@@ -67,7 +67,7 @@ func HandleInteraction(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		return
 	}
 
-	if cmd.AdminOnly && !discord.IsAdminMember(s, i.GuildID, member) {
+	if cmd.AdminOnly == true && discord.IsAdminMember(s, i.GuildID, member) == false {
 		discord.RespondEmbed(s, i, messages.CreateErrorEmbed(messages.T(i.GuildID).Titles.NoPermission, messages.T(i.GuildID).Errors.AdminOnly))
 		return
 	}
@@ -82,9 +82,9 @@ func HandleInteraction(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	}); err != nil {
 		logger.Errorf("Command %s failed: %v", cmdName, err)
 		text := fmt.Sprintf(messages.T(i.GuildID).Errors.CommandExecutionError, err)
-		if discord.IsDeferred(i) {
+		if discord.IsDeferred(i) == true {
 			discord.UpdateErrorEmbed(s, i, text)
-		} else if !discord.HasAnswered(i) {
+		} else if discord.HasAnswered(i) == false {
 			discord.RespondErrorEmbed(s, i, text)
 		}
 	}
@@ -92,19 +92,19 @@ func HandleInteraction(s *discordgo.Session, i *discordgo.InteractionCreate) {
 
 func HandleMessage(s *discordgo.Session, m *discordgo.MessageCreate) {
 
-	if m.Author.Bot {
+	if m.Author.Bot == true {
 		return
 	}
 
 	cmd, args, ok := findTextCommand(m)
-	if !ok {
+	if ok == false {
 		return
 	}
 
 	member := discord.MessageMember(s, m)
 
-	if cmd.AdminOnly {
-		if !config.IsAdmin(m.Author.ID) && !discord.IsGuildAdmin(s, m.GuildID, member) {
+	if cmd.AdminOnly == true {
+		if config.IsAdmin(m.Author.ID) == false && discord.IsGuildAdmin(s, m.GuildID, member) == false {
 			embed := messages.CreateErrorEmbed(messages.T(m.GuildID).Titles.NoPermission, messages.T(m.GuildID).Errors.AdminOnly)
 
 			replyErrorEmbed(s, m, embed)
@@ -135,7 +135,7 @@ func commandPrefix(guildID string) string {
 
 func findTextCommand(m *discordgo.MessageCreate) (*Command, []string, bool) {
 	prefix := commandPrefix(m.GuildID)
-	if !strings.HasPrefix(m.Content, prefix) {
+	if strings.HasPrefix(m.Content, prefix) == false {
 		return nil, nil, false
 	}
 
@@ -148,12 +148,12 @@ func findTextCommand(m *discordgo.MessageCreate) (*Command, []string, bool) {
 	cmdName := strings.ToLower(parts[0])
 
 	aliasTarget, ok := lookupAlias(cmdName)
-	if !ok {
+	if ok == false {
 		return nil, nil, false
 	}
 
 	cmd, exists := lookupCommand(aliasTarget)
-	if !exists {
+	if exists == false {
 		return nil, nil, false
 	}
 	return cmd, parts[1:], true
@@ -178,7 +178,7 @@ func runTextCommand(s *discordgo.Session, m *discordgo.MessageCreate, member *di
 		logger.Errorf("Text command %s failed: %v", cmd.Name, err)
 		text := fmt.Sprintf(messages.T(m.GuildID).Errors.CommandExecutionError, err)
 
-		if discord.IsDeferred(pseudoInteraction) {
+		if discord.IsDeferred(pseudoInteraction) == true {
 			discord.UpdateErrorEmbed(s, pseudoInteraction, text)
 		} else if messageResponder.Message == nil {
 			replyErrorEmbed(s, m, messages.CreateErrorEmbed(messages.T(m.GuildID).Titles.Error, text))

@@ -199,7 +199,7 @@ func TestSaveConfigReplacesFile(t *testing.T) {
 		t.Fatalf("the saved config is missing: %v", err)
 	}
 
-	if os.SameFile(before, after) {
+	if os.SameFile(before, after) == true {
 		t.Error("saveConfig wrote into the existing file, want it replaced so readers never see a partial write")
 	}
 }
@@ -236,7 +236,7 @@ func TestNilAdminsConfig(t *testing.T) {
 	}
 
 	result := config.IsAdmin("any_user")
-	if result {
+	if result == true {
 		t.Error("IsAdmin should return false when adminsConf is nil")
 	}
 }

@@ -38,7 +38,7 @@ func writeNormalization(guildID, value string) error {
 }
 
 func boolValue(enabled bool) string {
-	if enabled {
+	if enabled == true {
 		return valueOn
 	}
 	return valueOff

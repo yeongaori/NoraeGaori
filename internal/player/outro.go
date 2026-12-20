@@ -46,16 +46,16 @@ func planOutroWindow(es *ffmpeg.EndState, sentFrames int, fade *fadeSettings) (i
 }
 
 func (os *outroState) plan(player *GuildPlayer, es *ffmpeg.EndState, sentFrames int, fade *fadeSettings) bool {
-	if os.armed || os.committed {
+	if os.armed == true || os.committed == true {
 		return false
 	}
-	if !fade.autoMix || fade.repeatMode == queue.RepeatSingle {
+	if fade.autoMix == false || fade.repeatMode == queue.RepeatSingle {
 		return false
 	}
 
 	trackAnalysis := es.Analysis
 	startFrame, outroFrames, ok := planOutroWindow(es, sentFrames, fade)
-	if !ok {
+	if ok == false {
 		return false
 	}
 
@@ -69,7 +69,7 @@ func (os *outroState) plan(player *GuildPlayer, es *ffmpeg.EndState, sentFrames 
 
 	resolved := transition.ResolveStyles(transition.OutroRecipe(), fade.styleOverrides, songOverrides(song))
 	recipe := &resolved.Recipe
-	if recipe.IsOutroDefault() {
+	if recipe.IsOutroDefault() == true {
 		return false
 	}
 
@@ -108,7 +108,7 @@ func soleQueuedSong(guildID string) *queue.Song {
 	if q.SongCount() > 1 {
 		return nil
 	}
-	if q.SongAt(0).IsLive() {
+	if q.SongAt(0).IsLive() == true {
 		return nil
 	}
 	return q.SongAt(0)
@@ -140,10 +140,10 @@ func describeOutroInput(a *analysis.TrackAnalysis) string {
 }
 
 func (os *outroState) cancel() {
-	if os.committed {
+	if os.committed == true {
 		return
 	}
-	if os.armed {
+	if os.armed == true {
 		os.armed = false
 		os.processor = nil
 		os.appliedNext = 0
@@ -151,14 +151,14 @@ func (os *outroState) cancel() {
 }
 
 func (os *outroState) running(sentFrames int) bool {
-	return os.armed && os.processor != nil && sentFrames >= os.startFrame
+	return os.armed == true && os.processor != nil && sentFrames >= os.startFrame
 }
 
 func (os *outroState) process(frame []int16, sentFrames int, volume float64) {
-	if !os.running(sentFrames) {
+	if os.running(sentFrames) == false {
 		return
 	}
-	if !os.committed {
+	if os.committed == false {
 		os.committed = true
 		logger.Debugf("started at frame %d", sentFrames)
 	}
@@ -176,7 +176,7 @@ func (os *outroState) process(frame []int16, sentFrames int, volume float64) {
 }
 
 func (os *outroState) flush(player *GuildPlayer, conn voiceConnection, stopCh chan struct{}, enc *opus.Encoder, sentFrames *int) {
-	if !os.committed || os.processor == nil {
+	if os.committed == false || os.processor == nil {
 		return
 	}
 	if os.tail == nil {
@@ -214,7 +214,7 @@ func (os *outroState) flush(player *GuildPlayer, conn voiceConnection, stopCh ch
 
 		*sentFrames++
 		emitted++
-		if !more {
+		if more == false {
 			break
 		}
 	}

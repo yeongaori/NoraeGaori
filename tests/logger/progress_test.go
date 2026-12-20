@@ -173,7 +173,7 @@ func TestIsTerminalRegularFile(t *testing.T) {
 	}
 	defer file.Close()
 
-	if logger.HookIsTerminal(file) {
+	if logger.HookIsTerminal(file) == true {
 		t.Error("a regular file was treated as a terminal")
 	}
 }

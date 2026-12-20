@@ -40,7 +40,7 @@ func (release *Release) FindAsset(name string) (*Asset, bool) {
 }
 
 func (release *Release) AssetURL(name string) string {
-	if asset, ok := release.FindAsset(name); ok {
+	if asset, ok := release.FindAsset(name); ok == true {
 		return asset.BrowserDownloadURL
 	}
 	return ""
@@ -48,7 +48,7 @@ func (release *Release) AssetURL(name string) string {
 
 func (release *Release) AssetDigest(name string) string {
 	asset, ok := release.FindAsset(name)
-	if !ok || !strings.HasPrefix(asset.Digest, digestPrefix) {
+	if ok == false || strings.HasPrefix(asset.Digest, digestPrefix) == false {
 		return ""
 	}
 	return strings.ToLower(strings.TrimPrefix(asset.Digest, digestPrefix))
@@ -87,7 +87,7 @@ type StatusError struct {
 }
 
 func (err *StatusError) Error() string {
-	if err.RateLimited {
+	if err.RateLimited == true {
 		return fmt.Sprintf("%s returned status %d (GitHub API rate limit reached)", err.URL, err.Code)
 	}
 	return fmt.Sprintf("%s returned status %d", err.URL, err.Code)
@@ -95,7 +95,7 @@ func (err *StatusError) Error() string {
 
 func IsRateLimited(err error) bool {
 	var statusErr *StatusError
-	return errors.As(err, &statusErr) && statusErr.RateLimited
+	return errors.As(err, &statusErr) == true && statusErr.RateLimited == true
 }
 
 func FetchJSON(url string, target any) error {

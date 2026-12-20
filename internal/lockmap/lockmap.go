@@ -65,7 +65,7 @@ func (lockMap *Map) retain(key string) *entry {
 	}
 
 	held, exists := lockMap.entries[key]
-	if !exists {
+	if exists == false {
 		held = &entry{semaphore: make(chan struct{}, 1)}
 		lockMap.entries[key] = held
 	}

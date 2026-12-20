@@ -24,7 +24,7 @@ func NoiseRiserFrequency(colour float64) float64 {
 }
 
 func (n *NoiseRiser) Render(output []float64, colour float64) {
-	if !n.primed {
+	if n.primed == false {
 		n.state = noiseSeed
 		n.primed = true
 	}

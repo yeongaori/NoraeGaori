@@ -18,7 +18,7 @@ var dropdownSettingKeys = []string{
 func TestHasSettingMenuEveryCommand(t *testing.T) {
 	for _, key := range dropdownSettingKeys {
 		spec := specFor(t, key)
-		if !settings.HookHasSettingMenu(spec) {
+		if settings.HookHasSettingMenu(spec) == false {
 			t.Errorf("%s has no dropdown menu", key)
 		}
 	}
@@ -27,7 +27,7 @@ func TestHasSettingMenuEveryCommand(t *testing.T) {
 func TestHasSettingMenuExclusions(t *testing.T) {
 	for _, key := range []string{"prefix", "language", "volume", "fadein_duration", "automix_beats"} {
 		spec := specFor(t, key)
-		if settings.HookHasSettingMenu(spec) {
+		if settings.HookHasSettingMenu(spec) == true {
 			t.Errorf("%s was given a dropdown menu", key)
 		}
 	}
@@ -62,7 +62,7 @@ func checkRepeatedPick(t *testing.T, key string, spec *settings.HookSettingSpec,
 	}
 
 	stored, ok := settings.HookCurrentValue(checkGuildID, spec)
-	if !ok || stored != picked {
+	if ok == false || stored != picked {
 		t.Errorf("%s pick %q stored %q", key, picked, stored)
 	}
 
@@ -73,7 +73,7 @@ func checkRepeatedPick(t *testing.T, key string, spec *settings.HookSettingSpec,
 	defaults := 0
 	for i := range refreshed.Options {
 		option := &refreshed.Options[i]
-		if option.Default {
+		if option.Default == true {
 			defaults++
 			if option.Value != picked {
 				t.Errorf("%s after picking %q preselects %q", key, picked, option.Value)
@@ -91,7 +91,7 @@ func TestPanelLabelFallback(t *testing.T) {
 	original, hasLabel := labels[key]
 	labels[key] = ""
 	t.Cleanup(func() {
-		if hasLabel {
+		if hasLabel == true {
 			labels[key] = original
 		} else {
 			delete(labels, key)
@@ -108,7 +108,7 @@ func TestCreateSettingMenuUnknownPick(t *testing.T) {
 
 	spec := specFor(t, "sponsorblock")
 	embed, err := settings.HookCreateSettingMenu(checkGuildID, spec).Apply("maybe")
-	if !errors.Is(err, *settings.HookErrUnknownValue) || embed == nil {
+	if errors.Is(err, *settings.HookErrUnknownValue) == false || embed == nil {
 		t.Errorf("unknown pick = (%v, %v), want an error embed and errUnknownValue", embed, err)
 	}
 }

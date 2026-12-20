@@ -40,7 +40,7 @@ func JsRuntimeArg() string {
 	if binary == nil {
 		return ""
 	}
-	if binary.isSystem {
+	if binary.isSystem == true {
 		return binary.Tool
 	}
 	return binary.Tool + ":" + binary.Path
@@ -57,7 +57,7 @@ func findJsRuntime(name string) (*tool, int) {
 
 func findNewestJsRuntime(target *mirror.Platform) (*Binary, bool) {
 	for _, t := range jsRuntimes {
-		if binary, ok := newestInstalled(t, target); ok {
+		if binary, ok := newestInstalled(t, target); ok == true {
 			return binary, true
 		}
 	}
@@ -65,7 +65,7 @@ func findNewestJsRuntime(target *mirror.Platform) (*Binary, bool) {
 }
 
 func prepareJsRuntime(target *mirror.Platform) {
-	if binary, ok := findSystemJsRuntime(); ok {
+	if binary, ok := findSystemJsRuntime(); ok == true {
 		jsRuntimeSlot.replace(binary)
 		announceSystemJs(binary)
 		return

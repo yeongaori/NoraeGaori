@@ -29,10 +29,10 @@ func checkVoiceAccess(s *discordgo.Session, i *discordgo.InteractionCreate, botC
 		return accessAllowed
 	}
 	callerChannelID, _ := discord.CallerVoiceChannel(s, i)
-	if callerChannelID == botChannelID || !hasOtherListeners(s, i.GuildID, botChannelID, i.Member.User.ID) {
+	if callerChannelID == botChannelID || hasOtherListeners(s, i.GuildID, botChannelID, i.Member.User.ID) == false {
 		return accessAllowed
 	}
-	if discord.IsAdminMember(s, i.GuildID, i.Member) {
+	if discord.IsAdminMember(s, i.GuildID, i.Member) == true {
 		return accessNeedsConfirmation
 	}
 	return accessRefused
@@ -104,7 +104,7 @@ func confirmVoiceAction(s *discordgo.Session, ic *discordgo.InteractionCreate, a
 	action, targetChannelID, promptChannelID, callerID := arguments[0], arguments[1], arguments[2], arguments[3]
 	t := messages.T(ic.GuildID)
 
-	if ic.Member == nil || ic.Member.User == nil || ic.Member.User.ID != callerID || !discord.IsAdminMember(s, ic.GuildID, ic.Member) {
+	if ic.Member == nil || ic.Member.User == nil || ic.Member.User.ID != callerID || discord.IsAdminMember(s, ic.GuildID, ic.Member) == false {
 		logger.Debugf("Voice confirmation in guild %s pressed by %s, not the requester", ic.GuildID, interactionUserID(ic))
 		_ = discord.RespondEphemeral(s, ic, messages.CreateErrorEmbed(t.Titles.NoPermission, t.Errors.AdminOnly))
 		return

@@ -59,7 +59,7 @@ func settingModalField(guildID, label string, spec *settingSpec, current string)
 func choiceOptions(guildID string, spec *settingSpec, current string) []discordgo.SelectMenuOption {
 	values := spec.options()
 	options := make([]discordgo.SelectMenuOption, 0, min(len(values)+1, selectOptionLimit))
-	if spec.hasDefault {
+	if spec.hasDefault == true {
 		options = append(options, discordgo.SelectMenuOption{
 			Label:   panelStrings(guildID).DefaultOption,
 			Value:   defaultChoiceValue,
@@ -81,7 +81,7 @@ func choiceOptions(guildID string, spec *settingSpec, current string) []discordg
 
 func findModalValue(components []discordgo.MessageComponent) (string, bool) {
 	for _, component := range components {
-		if value, found := modalValue(component); found {
+		if value, found := modalValue(component); found == true {
 			return value, true
 		}
 	}

@@ -44,11 +44,11 @@ func wantStyleFields(want map[string]string) func(t *testing.T, reply map[string
 			name, _ := entry["name"].(string)
 			value, _ := entry["value"].(string)
 			current, isExpected := want[name]
-			if !isExpected {
+			if isExpected == false {
 				t.Errorf("the reply lists the unexpected category %q", name)
 				continue
 			}
-			if !strings.HasPrefix(value, "**"+current+"**\n") {
+			if strings.HasPrefix(value, "**"+current+"**\n") == false {
 				t.Errorf("category %q shows %q, want the current style %q first", name, value, current)
 			}
 		}
@@ -65,7 +65,7 @@ func wantStoredStyles(want map[transition.Category]string) func(t *testing.T, re
 		}
 		for category, style := range want {
 			got, ok := stored.Lookup(string(category))
-			if !ok {
+			if ok == false {
 				got = transition.StyleAuto
 			}
 			if got != style {

@@ -16,5 +16,5 @@ func IsAdminMember(s *discordgo.Session, guildID string, member *discordgo.Membe
 	if member == nil || member.User == nil {
 		return false
 	}
-	return config.IsAdmin(member.User.ID) || IsGuildAdmin(s, guildID, member)
+	return config.IsAdmin(member.User.ID) == true || IsGuildAdmin(s, guildID, member) == true
 }

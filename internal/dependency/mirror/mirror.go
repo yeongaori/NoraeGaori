@@ -57,7 +57,7 @@ func checksumFor(checksumFile []byte, assetName string) (string, error) {
 		return "", err
 	}
 	sum, ok := checksums[assetName]
-	if !ok {
+	if ok == false {
 		return "", fmt.Errorf("the checksum file has no entry for %s", assetName)
 	}
 	return sum, nil

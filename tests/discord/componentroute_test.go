@@ -49,7 +49,7 @@ func TestHandleComponentRouteArgs(t *testing.T) {
 		routeInteraction(discordgo.InteractionMessageComponent, menuGuildID, "test_route:"),
 		routeInteraction(discordgo.InteractionMessageComponent, menuGuildID, "test_route::1"),
 	} {
-		if !discord.HandleComponentRoute(nil, ic) {
+		if discord.HandleComponentRoute(nil, ic) == false {
 			t.Errorf("interaction type %v was not routed", ic.Type)
 		}
 	}
@@ -57,16 +57,16 @@ func TestHandleComponentRouteArgs(t *testing.T) {
 	if len(*calls) != 4 {
 		t.Fatalf("the route ran %d times, want 4", len(*calls))
 	}
-	if got := (*calls)[0]; !slices.Equal(got, []string{"1", "two", "3"}) {
+	if got := (*calls)[0]; slices.Equal(got, []string{"1", "two", "3"}) == false {
 		t.Errorf("the component route received %q, want every argument", got)
 	}
 	if (*calls)[1] != nil {
 		t.Errorf("the modal route received %v, want no arguments", (*calls)[1])
 	}
-	if got := (*calls)[2]; !slices.Equal(got, []string{""}) {
+	if got := (*calls)[2]; slices.Equal(got, []string{""}) == false {
 		t.Errorf("a trailing separator gave %q, want one empty argument", got)
 	}
-	if got := (*calls)[3]; !slices.Equal(got, []string{"", "1"}) {
+	if got := (*calls)[3]; slices.Equal(got, []string{"", "1"}) == false {
 		t.Errorf("a doubled separator gave %q, want an empty argument before 1", got)
 	}
 }
@@ -83,7 +83,7 @@ func TestHandleComponentRouteIgnores(t *testing.T) {
 		"no guild":                     routeInteraction(discordgo.InteractionMessageComponent, "", "test_ignored:1"),
 		"a command":                    command,
 	} {
-		if discord.HandleComponentRoute(nil, ic) {
+		if discord.HandleComponentRoute(nil, ic) == true {
 			t.Errorf("%s was routed", name)
 		}
 	}
@@ -99,16 +99,16 @@ func TestHandleComponentRouteNoData(t *testing.T) {
 	for _, interactionType := range []discordgo.InteractionType{discordgo.InteractionMessageComponent, discordgo.InteractionModalSubmit} {
 		ic := &discordgo.InteractionCreate{Interaction: &discordgo.Interaction{Type: interactionType, GuildID: menuGuildID}}
 
-		if discord.HandleComponentRoute(nil, ic) {
+		if discord.HandleComponentRoute(nil, ic) == true {
 			t.Errorf("interaction type %v without data was routed", interactionType)
 		}
-		if _, isSelected := discord.SelectedValue(ic); isSelected {
+		if _, isSelected := discord.SelectedValue(ic); isSelected == true {
 			t.Errorf("interaction type %v without data had a selected value", interactionType)
 		}
-		if _, hasPage := discord.PageArgument(ic, []string{"1"}, 1); hasPage {
+		if _, hasPage := discord.PageArgument(ic, []string{"1"}, 1); hasPage == true {
 			t.Errorf("interaction type %v without data had a page", interactionType)
 		}
-		if _, isModal := discord.ModalComponents(ic); isModal {
+		if _, isModal := discord.ModalComponents(ic); isModal == true {
 			t.Errorf("interaction type %v without data had modal components", interactionType)
 		}
 	}
@@ -126,13 +126,13 @@ func TestModalComponentsModalOnly(t *testing.T) {
 	}
 
 	components, isModal := discord.ModalComponents(modal)
-	if !isModal || len(components) != 1 {
+	if isModal == false || len(components) != 1 {
 		t.Fatalf("ModalComponents = (%v, %v), want the one submitted field", components, isModal)
 	}
-	if field, isText := components[0].(*discordgo.TextInput); !isText || field.Value != "80" {
+	if field, isText := components[0].(*discordgo.TextInput); isText == false || field.Value != "80" {
 		t.Errorf("the submitted field is %+v, want the value 80", components[0])
 	}
-	if _, isModal := discord.ModalComponents(routeInteraction(discordgo.InteractionMessageComponent, menuGuildID, "test:1")); isModal {
+	if _, isModal := discord.ModalComponents(routeInteraction(discordgo.InteractionMessageComponent, menuGuildID, "test:1")); isModal == true {
 		t.Error("a component interaction was read as a modal submission")
 	}
 }
@@ -143,11 +143,11 @@ func TestViewArgumentRoundTrip(t *testing.T) {
 	}
 	for _, isAdmin := range []bool{true, false} {
 		parsed, isValid := discord.ParseViewArgument(discord.ViewArgument(isAdmin))
-		if !isValid || parsed != isAdmin {
+		if isValid == false || parsed != isAdmin {
 			t.Errorf("the admin=%v view parsed as (%v, %v)", isAdmin, parsed, isValid)
 		}
 	}
-	if _, isValid := discord.ParseViewArgument("owner"); isValid {
+	if _, isValid := discord.ParseViewArgument("owner"); isValid == true {
 		t.Error("an unknown view was accepted")
 	}
 }
@@ -157,16 +157,16 @@ func TestSelectedValueComponentsOnly(t *testing.T) {
 	empty := routeInteraction(discordgo.InteractionMessageComponent, menuGuildID, "test:2")
 	modal := routeInteraction(discordgo.InteractionModalSubmit, menuGuildID, "test:2")
 
-	if value, isSelected := discord.SelectedValue(pick); !isSelected || value != "first" {
+	if value, isSelected := discord.SelectedValue(pick); isSelected == false || value != "first" {
 		t.Errorf("SelectedValue = (%q, %v), want the first value", value, isSelected)
 	}
 	for name, ic := range map[string]*discordgo.InteractionCreate{"no values": empty, "a modal": modal} {
-		if _, isSelected := discord.SelectedValue(ic); isSelected {
+		if _, isSelected := discord.SelectedValue(ic); isSelected == true {
 			t.Errorf("SelectedValue found a value for %s", name)
 		}
 	}
 
-	if page, hasPage := discord.PageArgument(pick, []string{"admin", "2"}, 2); !hasPage || page != 2 {
+	if page, hasPage := discord.PageArgument(pick, []string{"admin", "2"}, 2); hasPage == false || page != 2 {
 		t.Errorf("PageArgument = (%d, %v), want page 2", page, hasPage)
 	}
 	for name, check := range map[string]struct {
@@ -179,7 +179,7 @@ func TestSelectedValueComponentsOnly(t *testing.T) {
 		"no arguments":    {pick, nil, 0},
 		"a word":          {pick, []string{"two"}, 1},
 	} {
-		if _, hasPage := discord.PageArgument(check.ic, check.arguments, check.count); hasPage {
+		if _, hasPage := discord.PageArgument(check.ic, check.arguments, check.count); hasPage == true {
 			t.Errorf("PageArgument accepted %s", name)
 		}
 	}
@@ -200,7 +200,7 @@ func TestUpdatePanelClearsMissing(t *testing.T) {
 	if got := discordtest.JSONAt(t, sent[0].Body, "type"); got != float64(discordgo.InteractionResponseUpdateMessage) {
 		t.Errorf("reply type = %v, want an in-place update", got)
 	}
-	if components, ok := discordtest.JSONAt(t, sent[0].Body, "data", "components").([]any); !ok || len(components) != 0 {
+	if components, ok := discordtest.JSONAt(t, sent[0].Body, "data", "components").([]any); ok == false || len(components) != 0 {
 		t.Errorf("components = %v, want an empty list that clears the old ones", components)
 	}
 }

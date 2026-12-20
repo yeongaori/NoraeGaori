@@ -170,7 +170,7 @@ func runMigrations() error {
 			return err
 		}
 
-		if !columnExists {
+		if columnExists == false {
 			alterSQL := fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", m.table, m.column, m.typ)
 			if _, err := DB.Exec(alterSQL); err != nil {
 				return fmt.Errorf("failed to add column %s.%s: %w", m.table, m.column, err)
@@ -224,7 +224,7 @@ func ColumnExists(table, column string) (bool, error) {
 	}
 	defer rows.Close()
 
-	for rows.Next() {
+	for rows.Next() == true {
 		var cid int
 		var name, typ string
 		var notNull, dfltValue, pk interface{}

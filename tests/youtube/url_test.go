@@ -36,7 +36,7 @@ func TestParseYouTubeURLShapes(t *testing.T) {
 		tc := &cases[i]
 		t.Run(tc.name, func(t *testing.T) {
 			parsed, ok := youtube.HookParseYouTubeURL(tc.url)
-			if !ok {
+			if ok == false {
 				t.Fatalf("parseYouTubeURL(%q) rejected a YouTube host", tc.url)
 			}
 			if parsed.VideoID != tc.wantVideo {
@@ -68,10 +68,10 @@ func TestParseYouTubeURLRejectsHosts(t *testing.T) {
 	for i := range cases {
 		tc := &cases[i]
 		t.Run(tc.name, func(t *testing.T) {
-			if _, ok := youtube.HookParseYouTubeURL(tc.url); ok {
+			if _, ok := youtube.HookParseYouTubeURL(tc.url); ok == true {
 				t.Errorf("parseYouTubeURL(%q) accepted a host outside the allowlist", tc.url)
 			}
-			if youtube.IsYouTubeURL(tc.url) {
+			if youtube.IsYouTubeURL(tc.url) == true {
 				t.Errorf("IsYouTubeURL(%q) = true, want false", tc.url)
 			}
 		})

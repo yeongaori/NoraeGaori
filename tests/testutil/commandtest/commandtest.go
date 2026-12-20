@@ -83,7 +83,7 @@ func Run(t *testing.T, command string, handle Handler, cases []Case) {
 		testCase := &cases[index]
 		t.Run(testCase.Name, func(t *testing.T) {
 			fixture := newFixture(t, testCase.DiscordStatus, testCase.VoiceUsers, testCase.Songs...)
-			if testCase.IsAdmin {
+			if testCase.IsAdmin == true {
 				guild, err := fixture.Session.State.Guild(GuildID)
 				if err != nil {
 					t.Fatalf("failed to read the seeded guild: %v", err)
@@ -133,7 +133,7 @@ func WantReplyText(t *testing.T, requests []discordtest.Request, want string) ma
 	t.Helper()
 
 	reply := LastReply(t, requests)
-	if text := discordtest.EmbedText(reply); !strings.Contains(text, want) {
+	if text := discordtest.EmbedText(reply); strings.Contains(text, want) == false {
 		t.Errorf("the reply %q does not contain %q", text, want)
 	}
 	return reply
@@ -157,7 +157,7 @@ func ReplyContains(texts ...string) func(t *testing.T, reply map[string]any) {
 
 		text := discordtest.EmbedText(reply)
 		for _, want := range texts {
-			if !strings.Contains(text, want) {
+			if strings.Contains(text, want) == false {
 				t.Errorf("the reply %q does not contain %q", text, want)
 			}
 		}
@@ -170,7 +170,7 @@ func ReplyLacks(texts ...string) func(t *testing.T, reply map[string]any) {
 
 		text := discordtest.EmbedText(reply)
 		for _, unwanted := range texts {
-			if strings.Contains(text, unwanted) {
+			if strings.Contains(text, unwanted) == true {
 				t.Errorf("the reply %q contains %q", text, unwanted)
 			}
 		}
@@ -210,7 +210,7 @@ func WantTitles(want ...string) func(t *testing.T, reply map[string]any) {
 	return func(t *testing.T, _ map[string]any) {
 		t.Helper()
 
-		if got := QueueTitles(t); !slices.Equal(got, want) {
+		if got := QueueTitles(t); slices.Equal(got, want) == false {
 			t.Errorf("queue = %v, want %v", got, want)
 		}
 	}
@@ -246,7 +246,7 @@ func WantRegistered(t *testing.T, want map[string]Registration) {
 	registered := command.Snapshot()
 	for name, expected := range want {
 		cmd, found := registered[name]
-		if !found {
+		if found == false {
 			t.Errorf("command %q was not registered", name)
 			continue
 		}
@@ -272,7 +272,7 @@ func wantSettingMenu(t *testing.T, name string, handle Handler, key string) {
 	}
 	reply := LastRequest(t, fixture.Requests())
 	customID, _ := discordtest.JSONAt(t, reply.Body, "data", "components", 0, "components", 0, "custom_id").(string)
-	if !strings.HasSuffix(customID, "_"+key) {
+	if strings.HasSuffix(customID, "_"+key) == false {
 		t.Errorf("command %q opened the menu %q, want the %s setting", name, customID, key)
 	}
 }

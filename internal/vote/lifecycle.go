@@ -55,7 +55,7 @@ func Start(s *discordgo.Session, i *discordgo.InteractionCreate, request *Reques
 		isAdder:   isAdder(adders, i.Member.User.ID),
 	})
 
-	if snapshot, claimed := activeVotes.claim(session); !claimed {
+	if snapshot, claimed := activeVotes.claim(session); claimed == false {
 		replyVoteInProgress(s, i, request.Title, snapshot)
 		return nil
 	}
@@ -72,7 +72,7 @@ func Start(s *discordgo.Session, i *discordgo.InteractionCreate, request *Reques
 		return nil
 	}
 
-	if !activeVotes.attachMessage(session, msg.ID, msg.ChannelID) {
+	if activeVotes.attachMessage(session, msg.ID, msg.ChannelID) == false {
 		session.messageID = msg.ID
 		session.channelID = msg.ChannelID
 		renderVoteEnded(s, session, endedBeforeAttach(session))
@@ -82,7 +82,7 @@ func Start(s *discordgo.Session, i *discordgo.InteractionCreate, request *Reques
 	recovery.Go("vote outcome", func() {
 		awaitVoteOutcome(s, session)
 	})
-	if progress.passed {
+	if progress.passed == true {
 		passVote(s, session, progress)
 	}
 	return nil
@@ -111,7 +111,7 @@ func awaitVoteOutcome(s *discordgo.Session, session *Session) {
 		}
 	case <-timer.C:
 		logger.Debugf("%s vote expired for guild %s", session.title, session.guildID)
-		if activeVotes.resolve(session) {
+		if activeVotes.resolve(session) == true {
 			renderVoteEnded(s, session, endExpired)
 		}
 	}

@@ -14,12 +14,12 @@ func HandleStop(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	discord.DeferResponse(s, i)
 
 	voiceChannelID, ok := discord.CallerVoiceChannel(s, i)
-	if !ok {
+	if ok == false {
 		discord.UpdateErrorEmbed(s, i, messages.T(i.GuildID).Music.EnterVoiceChannel)
 		return nil
 	}
 
-	if _, ok := loadVoteQueue(s, i); !ok {
+	if _, ok := loadVoteQueue(s, i); ok == false {
 		return nil
 	}
 
@@ -28,7 +28,7 @@ func HandleStop(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		return err
 	}
 
-	if requiredVotes == 1 || discord.IsAdminMember(s, i.GuildID, i.Member) {
+	if requiredVotes == 1 || discord.IsAdminMember(s, i.GuildID, i.Member) == true {
 		return stopImmediately(s, i)
 	}
 

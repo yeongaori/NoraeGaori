@@ -36,7 +36,7 @@ type URLAnalysis struct {
 
 func AnalyzeYouTubeURL(urlStr string) *URLAnalysis {
 	parsed, ok := parseYouTubeURL(urlStr)
-	if !ok {
+	if ok == false {
 		return &URLAnalysis{Type: URLTypeVideoOnly}
 	}
 
@@ -97,7 +97,7 @@ func GetPlaylistInfo(url, requesterName, requesterID string) (*PlaylistInfo, err
 	}
 
 	domain := "www.youtube.com"
-	if strings.Contains(url, "music.youtube.com") {
+	if strings.Contains(url, "music.youtube.com") == true {
 		domain = "music.youtube.com"
 	}
 

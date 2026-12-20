@@ -58,7 +58,7 @@ func (s rollSchedule) fits(periodSec float64, frames int) bool {
 }
 
 func (s rollSchedule) capture(periodSec float64, frames int) *BeatLoop {
-	if !s.fits(periodSec, frames) {
+	if s.fits(periodSec, frames) == false {
 		return nil
 	}
 	beatSamples := int(math.Round(float64(s.beats) * periodSec * dsp.SampleRate))
@@ -82,7 +82,7 @@ func LoopBeatCount(style LoopStyle) int {
 
 func PrepareBeatLoop(loop LoopStyle, periodSec float64, frames int) *BeatLoop {
 	schedule, ok := loopSchedules[loop]
-	if !ok {
+	if ok == false {
 		return nil
 	}
 	return schedule.capture(periodSec, frames)
@@ -90,7 +90,7 @@ func PrepareBeatLoop(loop LoopStyle, periodSec float64, frames int) *BeatLoop {
 
 func PrepareIncomingLoop(fx FXStyle, periodSec float64, frames int) *BeatLoop {
 	schedule, ok := incomingSchedules[fx]
-	if !ok {
+	if ok == false {
 		return nil
 	}
 	return schedule.capture(periodSec, frames)
@@ -144,7 +144,7 @@ func (l *BeatLoop) Next(live []int16) []int16 {
 	if frame < l.stages[0].frame || (l.release > 0 && frame >= l.release) {
 		return live
 	}
-	if live == nil && !l.IsReady() {
+	if live == nil && l.IsReady() == false {
 		return nil
 	}
 
@@ -168,7 +168,7 @@ func (l *BeatLoop) lengthAt(frame int) int {
 }
 
 func (l *BeatLoop) capture(live []int16, pair int) {
-	if l.IsReady() || live == nil {
+	if l.IsReady() == true || live == nil {
 		return
 	}
 	for channel := 0; channel < dsp.Channels; channel++ {
@@ -191,7 +191,7 @@ func (l *BeatLoop) emit(pair, length int) {
 
 	for channel := 0; channel < dsp.Channels; channel++ {
 		sample := float64(l.samples[position*dsp.Channels+channel])
-		if repeating && position < seam {
+		if repeating == true && position < seam {
 			blend := (float64(position) + 0.5) / float64(seam)
 			continued := float64(l.samples[(length+position)*dsp.Channels+channel])
 			sample = sample*dsp.QSinIn(blend) + continued*dsp.QSinOut(blend)

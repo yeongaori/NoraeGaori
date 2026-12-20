@@ -51,7 +51,7 @@ func pageButtons(t *testing.T, row *discordgo.ActionsRow) []discordgo.Button {
 	buttons := make([]discordgo.Button, 0, len(row.Components))
 	for _, component := range row.Components {
 		button, ok := component.(discordgo.Button)
-		if !ok {
+		if ok == false {
 			t.Fatalf("row holds %T, want only buttons", component)
 		}
 		buttons = append(buttons, button)
@@ -73,7 +73,7 @@ func TestPageButtonRowNeighbours(t *testing.T) {
 		if button.CustomID != want[i] {
 			t.Errorf("button %d routes to %q, want %q", i, button.CustomID, want[i])
 		}
-		if button.Disabled {
+		if button.Disabled == true {
 			t.Errorf("button %d is disabled on a middle page", i)
 		}
 	}
@@ -104,7 +104,7 @@ func TestPageButtonRowNeighbours(t *testing.T) {
 	if len(edges) != 2 || edges[0].CustomID != "queue_page:0" || edges[1].CustomID != "queue_page:2" {
 		t.Fatalf("single-page buttons = %+v", edges)
 	}
-	if !edges[0].Disabled || !edges[1].Disabled {
+	if edges[0].Disabled == false || edges[1].Disabled == false {
 		t.Error("the buttons of a single page are not both disabled")
 	}
 }

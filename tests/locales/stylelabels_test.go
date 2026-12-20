@@ -37,7 +37,7 @@ func TestMissingLabelsFound(t *testing.T) {
 	delete(locale.AutoMixPanel.CategoryLabels, "beatmatch")
 
 	missing := automix.MissingLabels(&locale.AutoMixPanel)
-	if !slices.Contains(missing, "fx.phaser") || !slices.Contains(missing, "beatmatch") || len(missing) != 2 {
+	if slices.Contains(missing, "fx.phaser") == false || slices.Contains(missing, "beatmatch") == false || len(missing) != 2 {
 		t.Errorf("missing labels = %v, want fx.phaser and beatmatch", missing)
 	}
 }

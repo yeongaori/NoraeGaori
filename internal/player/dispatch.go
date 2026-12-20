@@ -93,7 +93,7 @@ func Play(session *discordgo.Session, guildID string) error {
 
 func startPlaybackSession(session *discordgo.Session, guildID string) error {
 	release, isAcquired := playLocks.AcquireWithTimeout(guildID, playLockWait)
-	if !isAcquired {
+	if isAcquired == false {
 		logger.Debugf("Playback already active for guild: %s", guildID)
 		return ErrPlaybackAlreadyActive
 	}
@@ -112,6 +112,6 @@ func runPlaybackSession(session *discordgo.Session, player *GuildPlayer, done ch
 	defer player.endSession(done)
 	defer recoverSession(session, player)
 
-	for !player.isHalted() && playSong(session, player.GuildID) != playStop {
+	for player.isHalted() == false && playSong(session, player.GuildID) != playStop {
 	}
 }

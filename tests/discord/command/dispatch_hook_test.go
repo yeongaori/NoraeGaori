@@ -32,7 +32,7 @@ func TestSetBeforeCommandSlash(t *testing.T) {
 
 	command.HandleInteraction(session, probeInteraction("probe", member))
 
-	if !hookRanFirst {
+	if hookRanFirst == false {
 		t.Error("the handler ran before the before-command hook")
 	}
 	if len(*guildIDs) != 1 || (*guildIDs)[0] != "guild" {

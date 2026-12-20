@@ -14,7 +14,7 @@ import (
 
 func HandleResume(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	voiceChannelID, ok := discord.CallerVoiceChannel(s, i)
-	if !ok {
+	if ok == false {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Errors.NotInVoiceChannel)
 		return nil
 	}
@@ -25,7 +25,7 @@ func HandleResume(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		return nil
 	}
 
-	if q.IsPlaying() || q.IsLoading() {
+	if q.IsPlaying() == true || q.IsLoading() == true {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Music.AlreadyPlaying)
 		return nil
 	}
@@ -48,7 +48,7 @@ func HandleResume(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 
 	currentSong := q.SongAt(0)
 
-	if currentSong.IsLive() {
+	if currentSong.IsLive() == true {
 		return resumeLiveSong(s, i, currentSong)
 	}
 
@@ -83,7 +83,7 @@ func resumeLiveSong(s *discordgo.Session, i *discordgo.InteractionCreate, curren
 	if err != nil {
 		logger.Warnf("Error checking live stream status: %v", err)
 
-	} else if !isStillLive {
+	} else if isStillLive == false {
 		logger.Debugf("Live stream has ended, skipping to next song")
 
 		if err := queue.RemoveSong(i.GuildID, 0); err != nil {

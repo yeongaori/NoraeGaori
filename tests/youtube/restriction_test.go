@@ -98,13 +98,13 @@ func TestRestrictionMessages(t *testing.T) {
 	useEachLocale(t, func(lang string) {
 		for restriction := youtube.RestrictionNone; restriction <= youtube.RestrictionBotCheck; restriction++ {
 			for _, reason := range []string{"", "Something went wrong"} {
-				if got := restriction.Message("", reason); got == "" || strings.Contains(got, "%!") {
+				if got := restriction.Message("", reason); got == "" || strings.Contains(got, "%!") == true {
 					t.Errorf("%s: Message(%v) = %q, want non-empty text", lang, restriction, got)
 				}
 			}
 		}
 		for _, restriction := range []youtube.Restriction{youtube.RestrictionUnplayable, youtube.RestrictionUnavailable} {
-			if got := restriction.Message("", "Something went wrong"); !strings.Contains(got, "Something went wrong") {
+			if got := restriction.Message("", "Something went wrong"); strings.Contains(got, "Something went wrong") == false {
 				t.Errorf("%s: Message(%v, %q) = %q, want the reason included", lang, restriction, "Something went wrong", got)
 			}
 		}
@@ -125,7 +125,7 @@ func TestGetVideoInfoRechecksAgeGate(t *testing.T) {
 
 		_, _ = youtube.GetVideoInfo("", restrictedVideoURL, "requester", "requesterID")
 
-		if !hasRechecked {
+		if hasRechecked == false {
 			t.Error("the age-gated video was not re-checked")
 		}
 	})
@@ -139,7 +139,7 @@ func TestCheckAvailabilitySkipsFallback(t *testing.T) {
 		_, _, err := youtube.CheckAvailability(restrictedVideoURL)
 
 		var videoErr *youtube.VideoError
-		if !errors.As(err, &videoErr) {
+		if errors.As(err, &videoErr) == false {
 			t.Fatalf("err = %v, want a VideoError", err)
 		}
 		if videoErr.Restriction != youtube.RestrictionDeletedVideo {
@@ -156,7 +156,7 @@ func TestGetVideoInfoKeepsRestriction(t *testing.T) {
 		_, err := youtube.GetVideoInfo("", restrictedVideoURL, "requester", "requesterID")
 
 		var videoErr *youtube.VideoError
-		if !errors.As(err, &videoErr) {
+		if errors.As(err, &videoErr) == false {
 			t.Fatalf("err = %v, want a VideoError", err)
 		}
 		if want := messages.T().YouTube.ErrorMembersOnly; videoErr.Message != want {

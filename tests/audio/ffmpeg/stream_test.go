@@ -49,7 +49,7 @@ func drain(t *testing.T, stream *ffmpeg.Stream) int {
 	for {
 		select {
 		case _, ok := <-stream.PCM():
-			if !ok {
+			if ok == false {
 				return frames
 			}
 			frames++
@@ -89,7 +89,7 @@ func TestStartLimitsBuffer(t *testing.T) {
 	defer stream.Stop()
 
 	deadline := time.Now().Add(10 * time.Second)
-	for stream.Buffered() < 3 && time.Now().Before(deadline) {
+	for stream.Buffered() < 3 && time.Now().Before(deadline) == true {
 		time.Sleep(time.Millisecond)
 	}
 	time.Sleep(200 * time.Millisecond)
@@ -143,7 +143,7 @@ func TestStopWaitsForProcess(t *testing.T) {
 		if content, err := os.ReadFile(pidFile); err == nil && len(content) > 0 {
 			break
 		}
-		if time.Now().After(deadline) {
+		if time.Now().After(deadline) == true {
 			t.Fatal("the fake ffmpeg never started")
 		}
 		time.Sleep(10 * time.Millisecond)
@@ -151,7 +151,7 @@ func TestStopWaitsForProcess(t *testing.T) {
 
 	stream.Stop()
 	drain(t, stream)
-	if stillRunning.Load() {
+	if stillRunning.Load() == true {
 		t.Error("the exit was reported while the killed process still existed, so its build could be removed under it")
 	}
 }
@@ -171,7 +171,7 @@ func TestStartFailureReportsExit(t *testing.T) {
 	}
 	select {
 	case err := <-stream.Errs():
-		if err == nil || !strings.Contains(err.Error(), "no such input") {
+		if err == nil || strings.Contains(err.Error(), "no such input") == false {
 			t.Errorf("got %v, want the failure with ffmpeg's stderr", err)
 		}
 	default:
@@ -218,7 +218,7 @@ func TestStartPipeMissingBinary(t *testing.T) {
 	if _, err := ffmpeg.StartPipe(filepath.Join(t.TempDir(), "missing"), nil, stdin, false, counter.count); err == nil {
 		t.Fatal("StartPipe returned nil, want an error for a missing binary")
 	}
-	if !stdin.closed.Load() {
+	if stdin.closed.Load() == false {
 		t.Error("the input pipe was left open, so the yt-dlp behind it keeps running")
 	}
 	if counter.calls.Load() != 0 {

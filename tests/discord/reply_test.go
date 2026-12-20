@@ -39,7 +39,7 @@ const (
 )
 
 func replyInteraction(isMessageCommand bool) *discordgo.InteractionCreate {
-	if isMessageCommand {
+	if isMessageCommand == true {
 		return &discordgo.InteractionCreate{Interaction: &discordgo.Interaction{GuildID: replyGuildID, ChannelID: replyChannelID, Token: "message_reply_" + replyChannelID}}
 	}
 	return discordtest.WithToken(&discordgo.InteractionCreate{Interaction: &discordgo.Interaction{Type: discordgo.InteractionApplicationCommand, GuildID: replyGuildID}})
@@ -57,7 +57,7 @@ func runReplyCases(t *testing.T, cases []replyCase) {
 		t.Run(current.name, func(t *testing.T) {
 			session, requests := discordtest.StubAPI(t, discordtest.Status(http.StatusOK))
 			ic := replyInteraction(current.isMessageCommand)
-			if current.hasResponder {
+			if current.hasResponder == true {
 				defer discord.RegisterResponder(ic.Token, newResponder(session, nil))()
 			}
 
@@ -75,12 +75,12 @@ func runReplyCases(t *testing.T, cases []replyCase) {
 			}
 			body := string(sent[0].RawBody)
 			for _, want := range current.wantTexts {
-				if !strings.Contains(body, want) {
+				if strings.Contains(body, want) == false {
 					t.Errorf("the request body %s does not contain %s", body, want)
 				}
 			}
 			for _, unwanted := range current.unwantedTexts {
-				if strings.Contains(body, unwanted) {
+				if strings.Contains(body, unwanted) == true {
 					t.Errorf("the request body %s contains %s", body, unwanted)
 				}
 			}
@@ -190,7 +190,7 @@ func TestUpdateResponseEmbedPaths(t *testing.T) {
 		if err := discord.UpdateResponseEmbed(session, replyInteraction(false), embed); err != nil {
 			t.Fatalf("UpdateResponseEmbed returned %v", err)
 		}
-		if sent := requests(); len(sent) != 1 || sent[0].Method != http.MethodPatch || sent[0].Path != originalReplyPath || !strings.Contains(string(sent[0].RawBody), `"title":"final"`) {
+		if sent := requests(); len(sent) != 1 || sent[0].Method != http.MethodPatch || sent[0].Path != originalReplyPath || strings.Contains(string(sent[0].RawBody), `"title":"final"`) == false {
 			t.Errorf("sent %v, want an edit of the original reply with the embed", sent)
 		}
 	})
@@ -203,7 +203,7 @@ func TestUpdateResponseEmbedPaths(t *testing.T) {
 		if err := discord.UpdateResponseEmbed(session, ic, embed); err != nil {
 			t.Fatalf("UpdateResponseEmbed returned %v", err)
 		}
-		if sent := requests(); len(sent) != 1 || sent[0].Method != http.MethodPatch || sent[0].Path != channelMessagePath+"/"+storedMessageID || !strings.Contains(string(sent[0].RawBody), `"title":"final"`) {
+		if sent := requests(); len(sent) != 1 || sent[0].Method != http.MethodPatch || sent[0].Path != channelMessagePath+"/"+storedMessageID || strings.Contains(string(sent[0].RawBody), `"title":"final"`) == false {
 			t.Errorf("sent %v, want an edit of the stored reply with the embed", sent)
 		}
 	})
@@ -216,7 +216,7 @@ func TestUpdateResponseEmbedPaths(t *testing.T) {
 		if err := discord.UpdateResponseEmbed(session, ic, embed); err != nil {
 			t.Fatalf("UpdateResponseEmbed returned %v", err)
 		}
-		if sent := requests(); len(sent) != 1 || sent[0].Method != http.MethodPost || sent[0].Path != channelMessagePath || !strings.Contains(string(sent[0].RawBody), `"title":"final"`) || !strings.Contains(string(sent[0].RawBody), replyingToCommand) {
+		if sent := requests(); len(sent) != 1 || sent[0].Method != http.MethodPost || sent[0].Path != channelMessagePath || strings.Contains(string(sent[0].RawBody), `"title":"final"`) == false || strings.Contains(string(sent[0].RawBody), replyingToCommand) == false {
 			t.Errorf("sent %v, want the embed posted as a fresh reply to the command", sent)
 		}
 	})
@@ -243,7 +243,7 @@ func TestUpdateResponsePanelPaths(t *testing.T) {
 		if err := discord.UpdateResponsePanel(session, replyInteraction(false), embed, components); err != nil {
 			t.Fatalf("UpdateResponsePanel returned %v", err)
 		}
-		if sent := requests(); len(sent) != 1 || sent[0].Method != http.MethodPatch || sent[0].Path != originalReplyPath || !strings.Contains(string(sent[0].RawBody), `"custom_id":"next"`) {
+		if sent := requests(); len(sent) != 1 || sent[0].Method != http.MethodPatch || sent[0].Path != originalReplyPath || strings.Contains(string(sent[0].RawBody), `"custom_id":"next"`) == false {
 			t.Errorf("sent %v, want an edit of the original reply with the button", sent)
 		}
 	})
@@ -256,7 +256,7 @@ func TestUpdateResponsePanelPaths(t *testing.T) {
 		if err := discord.UpdateResponsePanel(session, ic, embed, components); err != nil {
 			t.Fatalf("UpdateResponsePanel returned %v", err)
 		}
-		if sent := requests(); len(sent) != 1 || sent[0].Method != http.MethodPatch || sent[0].Path != channelMessagePath+"/"+storedMessageID || !strings.Contains(string(sent[0].RawBody), `"custom_id":"next"`) {
+		if sent := requests(); len(sent) != 1 || sent[0].Method != http.MethodPatch || sent[0].Path != channelMessagePath+"/"+storedMessageID || strings.Contains(string(sent[0].RawBody), `"custom_id":"next"`) == false {
 			t.Errorf("sent %v, want an edit of the stored reply with the button", sent)
 		}
 	})
@@ -269,7 +269,7 @@ func TestUpdateResponsePanelPaths(t *testing.T) {
 		if err := discord.UpdateResponsePanel(session, ic, embed, components); err != nil {
 			t.Fatalf("UpdateResponsePanel returned %v", err)
 		}
-		if sent := requests(); len(sent) != 1 || sent[0].Method != http.MethodPost || sent[0].Path != channelMessagePath || !strings.Contains(string(sent[0].RawBody), `"custom_id":"next"`) || !strings.Contains(string(sent[0].RawBody), replyingToCommand) {
+		if sent := requests(); len(sent) != 1 || sent[0].Method != http.MethodPost || sent[0].Path != channelMessagePath || strings.Contains(string(sent[0].RawBody), `"custom_id":"next"`) == false || strings.Contains(string(sent[0].RawBody), replyingToCommand) == false {
 			t.Errorf("sent %v, want the embed and button posted as a fresh reply to the command", sent)
 		}
 	})
@@ -314,7 +314,7 @@ func TestGetResponseMessagePaths(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			session, _ := discordtest.StubAPI(t, discordtest.Status(http.StatusOK))
 			ic := replyInteraction(true)
-			if hasResponder {
+			if hasResponder == true {
 				defer discord.RegisterResponder(ic.Token, newResponder(session, nil))()
 			}
 
@@ -347,7 +347,7 @@ func TestRequireSameVoice(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			queuetest.SeedWithVoice(t, guildID, check.queueVoice, queuetest.Songs(callerID)...)
 			var states []*discordgo.VoiceState
-			if check.isInVoice {
+			if check.isInVoice == true {
 				states = append(states, discordtest.VoiceState(guildID, callerID, voiceChannel, false))
 			}
 			session := discordtest.SessionWithGuild(t, "bot", guildID, states, nil)

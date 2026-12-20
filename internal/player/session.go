@@ -98,14 +98,14 @@ func (player *GuildPlayer) beginSession() chan struct{} {
 func (player *GuildPlayer) endSession(done chan struct{}) {
 	player.mu.Lock()
 	isCurrent := player.sessionDone == done
-	if isCurrent {
+	if isCurrent == true {
 		player.sessionDone = nil
 	}
 	isHalted := player.halted
 	isPaused := player.Paused
 	player.mu.Unlock()
 
-	if isCurrent && isHalted && registeredPlayer(player.GuildID) == player {
+	if isCurrent == true && isHalted == true && registeredPlayer(player.GuildID) == player {
 		persistIdleState(player.GuildID, isPaused)
 	}
 	close(done)
@@ -151,7 +151,7 @@ func persistIdleState(guildID string, isPaused bool) {
 	if err := queue.SetLoading(guildID, false); err != nil {
 		logger.Errorf("Failed to clear loading state: %v", err)
 	}
-	if !isPaused {
+	if isPaused == false {
 		return
 	}
 	if err := queue.SetPaused(guildID, true); err != nil {
@@ -161,7 +161,7 @@ func persistIdleState(guildID string, isPaused bool) {
 
 func ReconcileState(guildID string) {
 	release, isAcquired := playLocks.TryAcquire(guildID)
-	if !isAcquired {
+	if isAcquired == false {
 		return
 	}
 	defer release()
@@ -170,7 +170,7 @@ func ReconcileState(guildID string) {
 	player := registeredPlayer(guildID)
 	if player != nil {
 		player.mu.Lock()
-		isMemoryActive = player.Playing || player.Loading
+		isMemoryActive = player.Playing == true || player.Loading == true
 		player.Playing = false
 		player.Loading = false
 		player.mu.Unlock()
@@ -180,7 +180,7 @@ func ReconcileState(guildID string) {
 	if err != nil || q == nil {
 		return
 	}
-	if !isMemoryActive && !q.IsPlaying() && !q.IsLoading() {
+	if isMemoryActive == false && q.IsPlaying() == false && q.IsLoading() == false {
 		return
 	}
 
@@ -188,7 +188,7 @@ func ReconcileState(guildID string) {
 		guildID, isMemoryActive, q.IsPlaying(), q.IsLoading())
 
 	isPaused := q.SongCount() > 0
-	if isPaused && player != nil {
+	if isPaused == true && player != nil {
 		player.mu.Lock()
 		player.Paused = true
 		player.mu.Unlock()

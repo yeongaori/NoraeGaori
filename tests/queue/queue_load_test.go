@@ -76,12 +76,12 @@ func TestLoadQueueFromDBDefaults(t *testing.T) {
 		"TrimSilence":   q.Settings().TrimSilence,
 	}
 	for name, value := range flags {
-		if value {
+		if value == true {
 			t.Errorf("%s = true, want false by default", name)
 		}
 	}
 
-	if !q.Settings().ShowStartedTrack {
+	if q.Settings().ShowStartedTrack == false {
 		t.Error("ShowStartedTrack = false, want true by default")
 	}
 	if q.SongCount() != 0 {
@@ -130,7 +130,7 @@ func TestLoadQueueFromDBColumns(t *testing.T) {
 		{"CrossfadeDuration", q.Settings().CrossfadeDuration, 9.5},
 		{"TrimSilence", q.Settings().TrimSilence, true},
 	})
-	if !q.IsPaused() || !q.IsPlaying() || !q.IsLoading() {
+	if q.IsPaused() == false || q.IsPlaying() == false || q.IsLoading() == false {
 		t.Errorf("Paused/Playing/Loading = %v/%v/%v, want all true", q.IsPaused(), q.IsPlaying(), q.IsLoading())
 	}
 

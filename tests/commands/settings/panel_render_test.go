@@ -19,14 +19,14 @@ func rowMenu(t *testing.T, row discordgo.MessageComponent) discordgo.SelectMenu 
 	t.Helper()
 
 	actionsRow, ok := row.(discordgo.ActionsRow)
-	if !ok {
+	if ok == false {
 		t.Fatalf("panel row is %T, want discordgo.ActionsRow", row)
 	}
 	if len(actionsRow.Components) != 1 {
 		t.Fatalf("panel row holds %d components, want a single select menu", len(actionsRow.Components))
 	}
 	menu, ok := actionsRow.Components[0].(discordgo.SelectMenu)
-	if !ok {
+	if ok == false {
 		t.Fatalf("panel row holds %T, want discordgo.SelectMenu", actionsRow.Components[0])
 	}
 	return menu
@@ -62,7 +62,7 @@ func TestCreatePanelControlsTwoRows(t *testing.T) {
 
 	for _, category := range *settings.HookSettingCategories {
 		for _, isAdmin := range []bool{true, false} {
-			if !settings.HookHasVisibleSetting(category, isAdmin) {
+			if settings.HookHasVisibleSetting(category, isAdmin) == false {
 				continue
 			}
 			components := settings.HookCreatePanelControls(settings.HookNewPanelView(checkGuildID, category, isAdmin))
@@ -104,7 +104,7 @@ func TestCreatePanelControlsPicker(t *testing.T) {
 				t.Errorf("picker option %q describes %q, want the current value %q",
 					*spec.HookKey(), option.Description, view.HookDisplayValue(spec))
 			}
-			if option.Default {
+			if option.Default == true {
 				t.Errorf("picker option %q is marked selected, which stops it firing when picked again", *spec.HookKey())
 			}
 		}
@@ -116,7 +116,7 @@ func TestSpecsInCategoryHidesAdmin(t *testing.T) {
 
 	for index := range *settings.HookSettingSpecs {
 		spec := &(*settings.HookSettingSpecs)[index]
-		if !*spec.HookAdminOnly() {
+		if *spec.HookAdminOnly() == false {
 			continue
 		}
 		for _, visible := range settings.HookSpecsInCategory(*spec.HookCategory(), false) {
@@ -167,7 +167,7 @@ func TestCreateSettingsEmbedLists(t *testing.T) {
 			if embed.Fields[index].Name != want {
 				t.Errorf("category %q field %d is %q, want %q", category, index, embed.Fields[index].Name, want)
 			}
-			if want, isSeeded := wantValues[*spec.HookKey()]; isSeeded && !strings.Contains(embed.Fields[index].Value, want) {
+			if want, isSeeded := wantValues[*spec.HookKey()]; isSeeded == true && strings.Contains(embed.Fields[index].Value, want) == false {
 				t.Errorf("setting %q renders %q, want it to show %q", *spec.HookKey(), embed.Fields[index].Value, want)
 			}
 		}
@@ -184,7 +184,7 @@ func TestVoicePolicyToggles(t *testing.T) {
 
 	view := settings.HookNewPanelView(checkGuildID, settings.HookCategoryPlayback, false)
 	for _, key := range []string{"autoleave", "autopause", "autoresume"} {
-		if !visible[key] {
+		if visible[key] == false {
 			t.Errorf("%s is not in the Playback tab for non-admins", key)
 			continue
 		}
@@ -200,7 +200,7 @@ func TestApplySettingToggles(t *testing.T) {
 	spec := specFor(t, "sponsorblock")
 
 	before, ok := settings.HookCurrentValue(checkGuildID, spec)
-	if !ok {
+	if ok == false {
 		t.Fatal("could not read sponsorblock")
 	}
 
@@ -209,7 +209,7 @@ func TestApplySettingToggles(t *testing.T) {
 	}
 
 	after, ok := settings.HookCurrentValue(checkGuildID, spec)
-	if !ok {
+	if ok == false {
 		t.Fatal("could not re-read sponsorblock")
 	}
 	if after == before {
@@ -241,7 +241,7 @@ func TestApplySettingRejectedKeeps(t *testing.T) {
 	}
 
 	after, ok := settings.HookCurrentValue(checkGuildID, spec)
-	if !ok {
+	if ok == false {
 		t.Fatal("could not read volume")
 	}
 	if after != "42" {

@@ -21,10 +21,10 @@ func HandleNowPlaying(s *discordgo.Session, i *discordgo.InteractionCreate) erro
 
 	var title string
 	var color int
-	if q.IsLoading() {
+	if q.IsLoading() == true {
 		title = messages.T(i.GuildID).Music.NowPlayingLoading
 		color = messages.ColorWarning
-	} else if q.IsPlaying() {
+	} else if q.IsPlaying() == true {
 		title = messages.T(i.GuildID).Music.NowPlayingPlaying
 		color = messages.ColorSuccess
 	} else {
@@ -33,12 +33,12 @@ func HandleNowPlaying(s *discordgo.Session, i *discordgo.InteractionCreate) erro
 	}
 
 	progressText := song.Duration()
-	if q.IsPlaying() && !song.IsLive() {
+	if q.IsPlaying() == true && song.IsLive() == false {
 		position := player.GetCurrentPosition(i.GuildID)
 		positionStr := messages.FormatDuration(position / 1000)
 		progressText = fmt.Sprintf("%s / %s", positionStr, song.Duration())
 	}
-	if !song.IsLive() {
+	if song.IsLive() == false {
 		trimStart, trimEnd := player.GetTrimRange(i.GuildID)
 		if trimStart > 0 || trimEnd > 0 {
 			endStr := song.Duration()

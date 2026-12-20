@@ -74,7 +74,7 @@ func resolvePlaylistVideo(i *discordgo.InteractionCreate, analysis *youtube.URLA
 	}
 
 	for _, video := range playlistInfo.Videos {
-		if strings.Contains(video.URL, analysis.VideoID) {
+		if strings.Contains(video.URL, analysis.VideoID) == true {
 			logger.Debugf("Found video in playlist by ID, using playlist info: %s", video.Title)
 			return video, nil
 		}
@@ -99,7 +99,7 @@ func createUnavailableEmbed(guildID string) *discordgo.MessageEmbed {
 
 func createPlaylistVideoEmbed(guildID string, song *youtube.Song, isDuplicate bool) *discordgo.MessageEmbed {
 	template := messages.T(guildID).Music.VideoWithPlaylistFound
-	if isDuplicate {
+	if isDuplicate == true {
 		template = messages.T(guildID).Music.VideoWithPlaylistDuplicate
 	}
 
@@ -123,7 +123,7 @@ func playlistTimeoutEmbed(guildID string, song *youtube.Song, isDuplicate bool) 
 	}
 
 	color, title, description := messages.ColorSuccess, messages.T(guildID).Titles.Added, ""
-	if isDuplicate {
+	if isDuplicate == true {
 		color, title, description = messages.ColorWarning, messages.T(guildID).Titles.Duplicate, messages.T(guildID).Errors.DuplicateSong
 	}
 
@@ -152,7 +152,7 @@ func handlePlaylistVideo(s *discordgo.Session, i *discordgo.InteractionCreate, v
 	isDuplicate := false
 	var embed *discordgo.MessageEmbed
 
-	if videoUnavailable {
+	if videoUnavailable == true {
 		logger.Debugf("Specific video unavailable (even from playlist), offering playlist: %v", videoErr)
 		embed = createUnavailableEmbed(i.GuildID)
 	} else {
@@ -171,7 +171,7 @@ func handlePlaylistVideo(s *discordgo.Session, i *discordgo.InteractionCreate, v
 	}
 
 	excludeVideoID := analysis.VideoID
-	if videoUnavailable {
+	if videoUnavailable == true {
 		excludeVideoID = ""
 	}
 	timeoutEmbed := playlistTimeoutEmbed(i.GuildID, song, isDuplicate)
@@ -184,7 +184,7 @@ func handlePlaylistVideo(s *discordgo.Session, i *discordgo.InteractionCreate, v
 		return err
 	}
 
-	if !videoUnavailable && !isDuplicate {
+	if videoUnavailable == false && isDuplicate == false {
 		player.ResumeOrStart(s, i.GuildID)
 	}
 
@@ -192,7 +192,7 @@ func handlePlaylistVideo(s *discordgo.Session, i *discordgo.InteractionCreate, v
 }
 
 func editPromptEmbed(s *discordgo.Session, i *discordgo.InteractionCreate, msg *discordgo.Message, embed *discordgo.MessageEmbed) {
-	if discord.IsMessageCommand(i) {
+	if discord.IsMessageCommand(i) == true {
 		_, _ = s.ChannelMessageEditEmbed(msg.ChannelID, msg.ID, embed)
 		return
 	}
@@ -300,7 +300,7 @@ func excludeVideo(videos []*youtube.Song, videoID string) []*youtube.Song {
 
 	remaining := make([]*youtube.Song, 0, len(videos))
 	for _, video := range videos {
-		if !strings.Contains(video.URL, videoID) {
+		if strings.Contains(video.URL, videoID) == false {
 			remaining = append(remaining, video)
 		}
 	}
@@ -314,7 +314,7 @@ func confirmPlaylistRest(s *discordgo.Session, originalInteraction *discordgo.In
 	confirmedChan := make(chan bool, 1)
 
 	reactionHandler := func(s *discordgo.Session, r *discordgo.MessageReactionAdd) {
-		if !confirmedByRequester(s, r, msg, originalInteraction) {
+		if confirmedByRequester(s, r, msg, originalInteraction) == false {
 			return
 		}
 
@@ -383,7 +383,7 @@ func addPlaylistSongs(s *discordgo.Session, i *discordgo.InteractionCreate, play
 		}
 	}
 
-	if isQueueEmpty && len(playlistInfo.Videos) > 0 {
+	if isQueueEmpty == true && len(playlistInfo.Videos) > 0 {
 		logger.Debug("Fast-tracking first song for immediate playback")
 
 		addedCount, skippedCount := fastTrackFirstSong(i.GuildID, playlistInfo.Videos, s, i)
@@ -418,17 +418,17 @@ func fastTrackFirstSong(guildID string, songs []*youtube.Song, s *discordgo.Sess
 		song := songs[idx]
 
 		available, isLive, err := youtube.CheckAvailability(song.URL)
-		if err != nil || !available {
+		if err != nil || available == false {
 			logger.Debugf("Skipping unavailable video: %s - %v", song.Title, err)
 			skippedCount++
 			continue
 		}
 
-		if isLive {
+		if isLive == true {
 			markLive(song)
 		}
 
-		if !addPlaylistSong(guildID, song, "Error adding first song: %v") {
+		if addPlaylistSong(guildID, song, "Error adding first song: %v") == false {
 			skippedCount++
 			continue
 		}
@@ -451,7 +451,7 @@ func processPlaylistRest(s *discordgo.Session, i *discordgo.InteractionCreate, s
 	logger.Debugf("Completed: %d added, %d skipped in %dms total",
 		outcome.added, outcome.skipped, totalTime.Milliseconds())
 
-	if shutdown.IsShuttingDown() {
+	if shutdown.IsShuttingDown() == true {
 		logger.Debug("Skipping completion message - bot is shutting down")
 		return
 	}
@@ -491,7 +491,7 @@ func processPlaylist(s *discordgo.Session, i *discordgo.InteractionCreate, songs
 	totalTime := time.Since(startTime)
 	logger.Debugf("Completed: %d added, %d skipped in %dms", outcome.added, outcome.skipped, totalTime.Milliseconds())
 
-	if shutdown.IsShuttingDown() {
+	if shutdown.IsShuttingDown() == true {
 		logger.Debug("Skipping completion message - bot is shutting down")
 		return
 	}
@@ -535,7 +535,7 @@ func markLive(song *youtube.Song) {
 
 func addPlaylistSong(guildID string, song *youtube.Song, failureFormat string) bool {
 	if err := queue.AddSong(guildID, queueSongFrom(song), -1); err != nil {
-		if errors.Is(err, queue.ErrSongInQueue) {
+		if errors.Is(err, queue.ErrSongInQueue) == true {
 			logger.Debugf("Skipping duplicate: %s", song.Title)
 		} else {
 			logger.Errorf(failureFormat, err)
@@ -563,7 +563,7 @@ func enqueueAvailable(guildID string, songs []*youtube.Song, results []youtube.B
 		result := &results[i]
 		song := songs[result.Index]
 
-		if !result.Available && (result.Restriction.IsDefinitive() || ytdlpUpdater.IsDefinitiveUnavailable(result.Error)) {
+		if result.Available == false && (result.Restriction.IsDefinitive() == true || ytdlpUpdater.IsDefinitiveUnavailable(result.Error) == true) {
 			logger.Debugf("Skipping definitively unavailable: %s - %s",
 				song.Title, result.Error)
 			outcome.skipped++
@@ -573,7 +573,7 @@ func enqueueAvailable(guildID string, songs []*youtube.Song, results []youtube.B
 			continue
 		}
 
-		if result.IsLive {
+		if result.IsLive == true {
 			markLive(song)
 		}
 		candidates = append(candidates, queueSongFrom(song))

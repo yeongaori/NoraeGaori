@@ -18,13 +18,13 @@ import (
 )
 
 func respondAsDiscord(r *http.Request) (int, string) {
-	if userID, isUser := strings.CutPrefix(r.URL.Path, "/users/"); isUser {
-		if strings.HasPrefix(userID, "ghost") {
+	if userID, isUser := strings.CutPrefix(r.URL.Path, "/users/"); isUser == true {
+		if strings.HasPrefix(userID, "ghost") == true {
 			return http.StatusNotFound, `{"message":"Unknown User"}`
 		}
 		return http.StatusOK, fmt.Sprintf(`{"id":%q,"username":%q,"bot":%t}`, userID, userID, strings.HasPrefix(userID, "bot"))
 	}
-	if channelID, isChannel := strings.CutPrefix(r.URL.Path, "/channels/"); isChannel && !strings.Contains(channelID, "/") {
+	if channelID, isChannel := strings.CutPrefix(r.URL.Path, "/channels/"); isChannel == true && strings.Contains(channelID, "/") == false {
 		return http.StatusOK, fmt.Sprintf(`{"id":%q,"name":"Lounge"}`, channelID)
 	}
 	return http.StatusOK, `{"id":"sent"}`
@@ -90,7 +90,7 @@ func TestHandleVoiceStateResumesOnce(t *testing.T) {
 			resumes := countAutoResumes(t)
 
 			states := []*discordgo.VoiceState{discordtest.VoiceState(guildID, "listener", "voice", false)}
-			if isBotConnected {
+			if isBotConnected == true {
 				states = append(states, discordtest.VoiceState(guildID, "bot", "voice", true))
 			}
 			session := voiceSession(t, guildID, states...)
@@ -231,7 +231,7 @@ func TestHandleVoiceStateCountsListeners(t *testing.T) {
 
 			player.HandleVoiceState(session, joinEvent(guildID, "listener", ""))
 
-			if hasTimer := hasAutoPauseTimer(guildID); hasTimer {
+			if hasTimer := hasAutoPauseTimer(guildID); hasTimer == true {
 				t.Errorf("auto-pause timer started = %v, want %v", hasTimer, false)
 			}
 		})
@@ -264,7 +264,7 @@ func TestHandleVoiceStateCachesBotLookup(t *testing.T) {
 	if got := lookups.Load(); got != 1 {
 		t.Errorf("looked up %s %d times, want 1", "lookup-once", got)
 	}
-	if hasTimer := hasAutoPauseTimer(guildID); hasTimer {
+	if hasTimer := hasAutoPauseTimer(guildID); hasTimer == true {
 		t.Errorf("auto-pause timer started = %v, want %v", hasTimer, false)
 	}
 }
@@ -301,7 +301,7 @@ func TestHandleVoiceStateTrustsKnownBots(t *testing.T) {
 
 			player.HandleVoiceState(session, joinEvent(guildID, "listener", ""))
 
-			if hasTimer := hasAutoPauseTimer(guildID); !hasTimer {
+			if hasTimer := hasAutoPauseTimer(guildID); hasTimer == false {
 				t.Errorf("auto-pause timer started = %v, want %v", hasTimer, true)
 			}
 		})
@@ -355,7 +355,7 @@ func TestSendAutoPauseNoticeResume(t *testing.T) {
 			player.HookSendAutoPauseNotice(session, guildID, "voice")
 
 			want := fmt.Sprintf(voiceStrings.AutoPauseDesc, "Lounge")
-			if isResuming {
+			if isResuming == true {
 				want = fmt.Sprintf(voiceStrings.AutoPauseResumeDesc, "Lounge")
 			}
 			requested := requests()

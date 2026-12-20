@@ -21,13 +21,13 @@ func adderVoter(userID string, present bool) vote.HookVoter {
 func TestCastVoteCountsPresent(t *testing.T) {
 	vs := newTestVoteSession()
 
-	if !vs.HookCastVote(presentVoter("u1")) {
+	if vs.HookCastVote(presentVoter("u1")) == false {
 		t.Error("the first vote from u1 changed nothing")
 	}
-	if vs.HookCastVote(presentVoter("u1")) {
+	if vs.HookCastVote(presentVoter("u1")) == true {
 		t.Error("a repeated vote from u1 reported a change")
 	}
-	if !vs.HookCastVote(presentVoter("u2")) {
+	if vs.HookCastVote(presentVoter("u2")) == false {
 		t.Error("the vote from u2 changed nothing")
 	}
 
@@ -42,7 +42,7 @@ func TestCastVoteCountsPresent(t *testing.T) {
 func TestCastVoteAbsentAdders(t *testing.T) {
 	vs := newTestVoteSession()
 
-	if !vs.HookCastVote(adderVoter("absent", false)) {
+	if vs.HookCastVote(adderVoter("absent", false)) == false {
 		t.Fatal("the absent adder's vote changed nothing")
 	}
 
@@ -69,17 +69,17 @@ func TestWithdrawVoteClearsBothSets(t *testing.T) {
 	vs.HookCastVote(adderVoter("u1", true))
 	vs.HookCastVote(presentVoter("u2"))
 
-	if vs.HookWithdrawVote(*vote.HookCreateVoter(vote.HookVoterFields{UserID: "u3"})) {
+	if vs.HookWithdrawVote(*vote.HookCreateVoter(vote.HookVoterFields{UserID: "u3"})) == true {
 		t.Error("withdrawing a vote that was never cast reported a change")
 	}
-	if !vs.HookWithdrawVote(*vote.HookCreateVoter(vote.HookVoterFields{UserID: "u1"})) {
+	if vs.HookWithdrawVote(*vote.HookCreateVoter(vote.HookVoterFields{UserID: "u1"})) == false {
 		t.Error("withdrawing u1 reported no change")
 	}
 
 	if len(*vs.HookVotes()) != 1 || len(*vs.HookAdderVotes()) != 0 {
 		t.Errorf("votes=%d adderVotes=%d after withdrawal, want 1 and 0", len(*vs.HookVotes()), len(*vs.HookAdderVotes()))
 	}
-	if vs.HookWithdrawVote(*vote.HookCreateVoter(vote.HookVoterFields{UserID: "u1"})) {
+	if vs.HookWithdrawVote(*vote.HookCreateVoter(vote.HookVoterFields{UserID: "u1"})) == true {
 		t.Error("withdrawing u1 twice reported a change")
 	}
 }
@@ -90,10 +90,10 @@ func TestProgressPassesOnVotes(t *testing.T) {
 	vs.HookCastVote(presentVoter("u2"))
 
 	progress := vs.HookProgress(*vote.HookCreateRequirement(vote.HookRequirementFields{Required: 2}))
-	if !*progress.HookPassed() {
+	if *progress.HookPassed() == false {
 		t.Error("two of two votes did not pass")
 	}
-	if *progress.HookByAdderConsent() {
+	if *progress.HookByAdderConsent() == true {
 		t.Error("a pass by votes was attributed to adder consent")
 	}
 }
@@ -104,10 +104,10 @@ func TestProgressPassesOnConsent(t *testing.T) {
 
 	progress := vs.HookProgress(*vote.HookCreateRequirement(vote.HookRequirementFields{Required: 3, Adders: []string{"owner"}}))
 
-	if !*progress.HookPassed() {
+	if *progress.HookPassed() == false {
 		t.Error("the only requester agreeing did not pass the vote")
 	}
-	if !*progress.HookByAdderConsent() {
+	if *progress.HookByAdderConsent() == false {
 		t.Error("the pass was not attributed to adder consent")
 	}
 	if *progress.HookAdderVotes() != 1 || *progress.HookAdderTotal() != 1 {
@@ -121,7 +121,7 @@ func TestProgressWaitsForEveryAdder(t *testing.T) {
 
 	progress := vs.HookProgress(*vote.HookCreateRequirement(vote.HookRequirementFields{Required: 4, Adders: []string{"ownerA", "ownerB"}}))
 
-	if *progress.HookPassed() {
+	if *progress.HookPassed() == true {
 		t.Error("the vote passed with only one of two requesters agreeing")
 	}
 	if *progress.HookAdderVotes() != 1 || *progress.HookAdderTotal() != 2 {
@@ -135,7 +135,7 @@ func TestProgressEmptyAdderSet(t *testing.T) {
 
 	progress := vs.HookProgress(*vote.HookCreateRequirement(vote.HookRequirementFields{Required: 3}))
 
-	if *progress.HookPassed() {
+	if *progress.HookPassed() == true {
 		t.Error("an empty adder set passed the vote vacuously")
 	}
 }
@@ -149,7 +149,7 @@ func TestProgressCurrentAdders(t *testing.T) {
 	if *progress.HookAdderVotes() != 0 {
 		t.Errorf("adder votes = %d, want 0 for a requester no longer affected", *progress.HookAdderVotes())
 	}
-	if *progress.HookPassed() {
+	if *progress.HookPassed() == true {
 		t.Error("a stale adder vote passed the vote")
 	}
 }

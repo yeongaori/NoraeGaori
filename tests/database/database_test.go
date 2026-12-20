@@ -64,7 +64,7 @@ func tableColumns(t *testing.T, db *sql.DB, table string) map[string]bool {
 	defer rows.Close()
 
 	columns := make(map[string]bool)
-	for rows.Next() {
+	for rows.Next() == true {
 		var cid int
 		var name, typ string
 		var notNull, dfltValue, pk interface{}
@@ -99,7 +99,7 @@ func assertMigrated(t *testing.T, db *sql.DB) {
 	for table, wanted := range migratedColumns {
 		columns := tableColumns(t, db, table)
 		for _, column := range wanted {
-			if !columns[column] {
+			if columns[column] == false {
 				t.Errorf("%s.%s is missing after migrations", table, column)
 			}
 		}
@@ -348,7 +348,7 @@ func TestDeleteDuplicateSongs(t *testing.T) {
 	}
 	defer rows.Close()
 	titles := make([]string, 0, 3)
-	for position := 0; rows.Next(); position++ {
+	for position := 0; rows.Next() == true; position++ {
 		var title string
 		var got int
 		if err := rows.Scan(&title, &got); err != nil {
@@ -359,7 +359,7 @@ func TestDeleteDuplicateSongs(t *testing.T) {
 		}
 		titles = append(titles, title)
 	}
-	if want := []string{"first", "repeated", "last"}; !slices.Equal(titles, want) {
+	if want := []string{"first", "repeated", "last"}; slices.Equal(titles, want) == false {
 		t.Errorf("song titles = %v, want %v", titles, want)
 	}
 
@@ -441,12 +441,12 @@ func TestRunMigrationsFailure(t *testing.T) {
 	if err == nil {
 		t.Fatal("runMigrations returned nil, want an error on a read-only database")
 	}
-	if !strings.Contains(err.Error(), "guild_settings.show_started_track") {
+	if strings.Contains(err.Error(), "guild_settings.show_started_track") == false {
 		t.Errorf("error %q does not name the column that failed", err)
 	}
 
 	columns := tableColumns(t, db, "guild_settings")
-	if columns["show_started_track"] {
+	if columns["show_started_track"] == true {
 		t.Error("show_started_track exists, so the read-only database did not reject the migration")
 	}
 }

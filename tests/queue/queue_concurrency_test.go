@@ -134,7 +134,7 @@ func TestConcurrentSwapAndMove(t *testing.T) {
 		if s.Position() != i {
 			t.Errorf("Position corruption at index %d: Position %d", i, s.Position())
 		}
-		if seen[s.ID()] {
+		if seen[s.ID()] == true {
 			t.Errorf("Duplicate song ID %d after concurrent swap/move", s.ID())
 		}
 		seen[s.ID()] = true

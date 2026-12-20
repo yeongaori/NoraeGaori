@@ -70,7 +70,7 @@ func TestReloadAliasesKeepsHeld(t *testing.T) {
 	command.RegisterCommand(&command.Command{Name: "play", Description: "original"})
 
 	held, ok := command.HookLookupCommand("play")
-	if !ok {
+	if ok == false {
 		t.Fatal("the seeded command was not registered")
 	}
 
@@ -88,7 +88,7 @@ func TestReloadAliasesKeepsHeld(t *testing.T) {
 		t.Errorf("the reloaded description is %q, want the locale's %q", reloaded.Description, localized.Description)
 	}
 	for _, alias := range localized.Aliases {
-		if name, found := command.HookLookupAlias(alias); !found || name != "play" {
+		if name, found := command.HookLookupAlias(alias); found == false || name != "play" {
 			t.Errorf("the locale alias %q does not reach play", alias)
 		}
 	}
@@ -100,10 +100,10 @@ func TestRegisterCommandLookup(t *testing.T) {
 	command.RegisterCommand(&command.Command{Name: "solo", Description: "d"})
 	command.RegisterAlias("s", "solo")
 
-	if _, ok := command.HookLookupCommand("solo"); !ok {
+	if _, ok := command.HookLookupCommand("solo"); ok == false {
 		t.Error("the registered command is not visible through lookupCommand")
 	}
-	if target, ok := command.HookLookupAlias("s"); !ok || target != "solo" {
+	if target, ok := command.HookLookupAlias("s"); ok == false || target != "solo" {
 		t.Errorf("lookupAlias returned (%q, %v), want (\"solo\", true)", target, ok)
 	}
 	if snapshot := command.Snapshot(); len(snapshot) != 1 {

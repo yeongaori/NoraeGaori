@@ -58,7 +58,7 @@ func DecodeOverrides(encoded string) map[string]string {
 	var overrides map[string]string
 	for _, pair := range strings.Split(encoded, overridePairSeparator) {
 		key, value, found := strings.Cut(pair, overrideValueSeparator)
-		if !found || key == "" || value == "" || value == AutoMixStyleAuto {
+		if found == false || key == "" || value == "" || value == AutoMixStyleAuto {
 			continue
 		}
 		if overrides == nil {
@@ -100,7 +100,7 @@ func convertLegacyTable(table string, expand func(category, value string) map[st
 		if err != nil {
 			return err
 		}
-		if exists {
+		if exists == true {
 			categories = append(categories, legacy.category)
 			columns = append(columns, legacy.column)
 		}
@@ -140,7 +140,7 @@ func legacyOverrides(table string, categories, columns []string, expand func(cat
 	defer rows.Close()
 
 	updates := make(map[int64]string)
-	for rows.Next() {
+	for rows.Next() == true {
 		var rowID int64
 		var stored string
 		values := make([]string, len(categories))

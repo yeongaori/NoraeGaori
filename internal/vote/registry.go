@@ -115,13 +115,13 @@ func (r *registry) release(session *Session) {
 
 	entry.mu.Lock()
 	owned := entry.sessions[session.kind] == session
-	if owned {
+	if owned == true {
 		delete(entry.sessions, session.kind)
 	}
 	messageID := session.messageID
 	entry.mu.Unlock()
 
-	if owned {
+	if owned == true {
 		r.unindexMessage(messageID, session)
 	}
 }
@@ -179,7 +179,7 @@ func (r *registry) cancelOverlapping(guildID string, reason endReason, kind Kind
 
 	entry.mu.Lock()
 	session := entry.sessions[kind]
-	if session == nil || !targetsOverlap(&session.target, target) {
+	if session == nil || targetsOverlap(&session.target, target) == false {
 		entry.mu.Unlock()
 		return
 	}
@@ -198,7 +198,7 @@ func (r *registry) cancelPlayingSongVotes(guildID string, reason endReason) {
 	ended := make([]*Session, 0, len(entry.sessions))
 	messageIDs := make([]string, 0, len(entry.sessions))
 	for kind, session := range entry.sessions {
-		if !session.includesPlayingSong {
+		if session.includesPlayingSong == false {
 			continue
 		}
 		delete(entry.sessions, kind)
@@ -223,7 +223,7 @@ func (r *registry) recordVote(session *Session, voter voter, threshold requireme
 		return Progress{}, false
 	}
 
-	if !session.castVote(voter) {
+	if session.castVote(voter) == false {
 		return Progress{}, false
 	}
 
@@ -240,7 +240,7 @@ func (r *registry) retractVote(session *Session, voter voter, threshold requirem
 		return Progress{}, false
 	}
 
-	if !session.withdrawVote(voter) {
+	if session.withdrawVote(voter) == false {
 		return Progress{}, false
 	}
 

@@ -66,15 +66,15 @@ func TestSkipToVote(t *testing.T) {
 		testCase := &cases[i]
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := commandtest.NewFixture(t, []string{caller, other, "voter"}, testCase.songs...)
-			if testCase.isPlaying {
+			if testCase.isPlaying == true {
 				commandtest.Playing(t)
 			}
 			member := discordtest.Member(commandtest.GuildID, caller)
-			if testCase.isAdmin {
+			if testCase.isAdmin == true {
 				member.Permissions = discordgo.PermissionAdministrator
 			}
 			var openVote *vote.Session
-			if testCase.hasOpenVote {
+			if testCase.hasOpenVote == true {
 				openVote = commandtest.OpenVote(t, vote.KindSkipTo, vote.Target{Scope: vote.ScopeSongs, SongIDs: []int{fixture.Queue.SongAt(0).ID()}})
 			}
 
@@ -85,16 +85,16 @@ func TestSkipToVote(t *testing.T) {
 			commandtest.WantEditText(t, fixture.Requests(), testCase.wantText(messages.T(commandtest.GuildID)))
 			commandtest.WantTitles(testCase.wantTitles...)(t, nil)
 
-			if testCase.hasOpenVote {
+			if testCase.hasOpenVote == true {
 				commandtest.WantVoteCancelled(openVote)(t, nil)
 			}
-			if testCase.isPlaying {
+			if testCase.isPlaying == true {
 				vote.CancelSkipVotes(commandtest.GuildID)
-				if _, isLive := (*vote.HookActiveVotes).HookSnapshotOf(commandtest.GuildID, vote.KindSkipTo); isLive {
+				if _, isLive := (*vote.HookActiveVotes).HookSnapshotOf(commandtest.GuildID, vote.KindSkipTo); isLive == true {
 					t.Error("the skipto vote outlived a new song")
 				}
 			}
-			if testCase.hasVote {
+			if testCase.hasVote == true {
 				vote.CancelOnPlaybackEnd(commandtest.GuildID)
 				commandtest.WaitVoteCleared(t, fixture.Requests)
 			}
@@ -120,7 +120,7 @@ func TestApplySkipToVote(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := commandtest.NewFixture(t, nil, queuetest.SongsBy(commandtest.OtherID, 3)...)
 			target := fixture.Queue.SongAt(testCase.target)
-			if testCase.isPlaying {
+			if testCase.isPlaying == true {
 				commandtest.Playing(t)
 			}
 			if err := queue.RemoveSongsByIDs(commandtest.GuildID, []int{fixture.Queue.SongAt(testCase.removed).ID()}); err != nil {
@@ -132,7 +132,7 @@ func TestApplySkipToVote(t *testing.T) {
 
 			queuecommand.HookApplySkipToVote(commandtest.GuildID, target)(fixture.Session, &vote.Session{}, vote.Progress{})
 
-			if want := testCase.wantText(messages.T(commandtest.GuildID)); !strings.Contains(shown, want) {
+			if want := testCase.wantText(messages.T(commandtest.GuildID)); strings.Contains(shown, want) == false {
 				t.Errorf("the reply %q does not contain %q", shown, want)
 			}
 			commandtest.WantTitles(testCase.wantTitles...)(t, nil)

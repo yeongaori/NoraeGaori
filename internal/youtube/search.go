@@ -13,7 +13,7 @@ import (
 type SearchResult = ytsearch.VideoInfo
 
 func Search(guildID, query string, requesterName, requesterID string) (*Song, error) {
-	if IsYouTubeURL(query) {
+	if IsYouTubeURL(query) == true {
 
 		return GetVideoInfo(guildID, query, requesterName, requesterID)
 	}

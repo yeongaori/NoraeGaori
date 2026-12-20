@@ -39,13 +39,13 @@ func IsDeferred(i *discordgo.InteractionCreate) bool {
 }
 
 func markReplied(i *discordgo.InteractionCreate) {
-	if _, ok := answeredInteractions.Load(i.Token); ok {
+	if _, ok := answeredInteractions.Load(i.Token); ok == true {
 		answeredInteractions.Store(i.Token, answerReplied)
 	}
 }
 
 func markDeferred(i *discordgo.InteractionCreate) {
-	if _, ok := answeredInteractions.Load(i.Token); ok {
+	if _, ok := answeredInteractions.Load(i.Token); ok == true {
 		answeredInteractions.Store(i.Token, answerDeferred)
 	}
 }
@@ -56,8 +56,8 @@ func IsMessageCommand(i *discordgo.InteractionCreate) bool {
 
 func RespondEmbed(s *discordgo.Session, i *discordgo.InteractionCreate, embed *discordgo.MessageEmbed) {
 	markReplied(i)
-	if IsMessageCommand(i) {
-		if mr, ok := messageResponders.Load(i.Token); ok {
+	if IsMessageCommand(i) == true {
+		if mr, ok := messageResponders.Load(i.Token); ok == true {
 			mr.(*MessageResponse).SendEmbed(embed)
 		}
 		return
@@ -102,8 +102,8 @@ func UpdatePanel(s *discordgo.Session, i *discordgo.InteractionCreate, embed *di
 
 func SendPanel(s *discordgo.Session, i *discordgo.InteractionCreate, embed *discordgo.MessageEmbed, components []discordgo.MessageComponent) (*discordgo.Message, error) {
 	markReplied(i)
-	if IsMessageCommand(i) {
-		if mr, ok := messageResponders.Load(i.Token); ok {
+	if IsMessageCommand(i) == true {
+		if mr, ok := messageResponders.Load(i.Token); ok == true {
 			return mr.(*MessageResponse).SendPanel(embed, components)
 		}
 		return nil, fmt.Errorf("message responder not found")
@@ -120,9 +120,9 @@ func SendPanel(s *discordgo.Session, i *discordgo.InteractionCreate, embed *disc
 
 func DeferResponse(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	markDeferred(i)
-	if IsMessageCommand(i) {
+	if IsMessageCommand(i) == true {
 
-		if mr, ok := messageResponders.Load(i.Token); ok {
+		if mr, ok := messageResponders.Load(i.Token); ok == true {
 			loadingEmbed := &discordgo.MessageEmbed{
 				Color:       0xFFA500,
 				Title:       messages.T(i.GuildID).Titles.Loading,
@@ -138,8 +138,8 @@ func DeferResponse(s *discordgo.Session, i *discordgo.InteractionCreate) {
 }
 
 func FollowUpMessage(s *discordgo.Session, i *discordgo.InteractionCreate, content string) {
-	if IsMessageCommand(i) {
-		if mr, ok := messageResponders.Load(i.Token); ok {
+	if IsMessageCommand(i) == true {
+		if mr, ok := messageResponders.Load(i.Token); ok == true {
 			mr.(*MessageResponse).SendFollowUp(content)
 		}
 		return
@@ -150,8 +150,8 @@ func FollowUpMessage(s *discordgo.Session, i *discordgo.InteractionCreate, conte
 }
 
 func FollowUpEmbed(s *discordgo.Session, i *discordgo.InteractionCreate, embed *discordgo.MessageEmbed) {
-	if IsMessageCommand(i) {
-		if mr, ok := messageResponders.Load(i.Token); ok {
+	if IsMessageCommand(i) == true {
+		if mr, ok := messageResponders.Load(i.Token); ok == true {
 			mr.(*MessageResponse).SendFollowUpEmbed(embed)
 		}
 		return
@@ -163,9 +163,9 @@ func FollowUpEmbed(s *discordgo.Session, i *discordgo.InteractionCreate, embed *
 
 func UpdateResponseEmbed(s *discordgo.Session, i *discordgo.InteractionCreate, embed *discordgo.MessageEmbed) error {
 	markReplied(i)
-	if IsMessageCommand(i) {
+	if IsMessageCommand(i) == true {
 
-		if mr, ok := messageResponders.Load(i.Token); ok {
+		if mr, ok := messageResponders.Load(i.Token); ok == true {
 			responder := mr.(*MessageResponse)
 			if reply := responder.resolveReply(); reply != nil {
 				_, err := s.ChannelMessageEditEmbed(responder.ChannelID, reply.ID, embed)
@@ -191,9 +191,9 @@ func UpdateErrorEmbed(s *discordgo.Session, i *discordgo.InteractionCreate, text
 
 func UpdateResponsePanel(s *discordgo.Session, i *discordgo.InteractionCreate, embed *discordgo.MessageEmbed, components []discordgo.MessageComponent) error {
 	markReplied(i)
-	if IsMessageCommand(i) {
+	if IsMessageCommand(i) == true {
 
-		if mr, ok := messageResponders.Load(i.Token); ok {
+		if mr, ok := messageResponders.Load(i.Token); ok == true {
 			responder := mr.(*MessageResponse)
 			if reply := responder.resolveReply(); reply != nil {
 				logger.Debugf("Editing message %s in channel %s", reply.ID, responder.ChannelID)
@@ -223,8 +223,8 @@ func UpdateResponsePanel(s *discordgo.Session, i *discordgo.InteractionCreate, e
 }
 
 func GetResponseMessage(s *discordgo.Session, i *discordgo.InteractionCreate) (*discordgo.Message, error) {
-	if IsMessageCommand(i) {
-		if mr, ok := messageResponders.Load(i.Token); ok {
+	if IsMessageCommand(i) == true {
+		if mr, ok := messageResponders.Load(i.Token); ok == true {
 			if reply := mr.(*MessageResponse).resolveReply(); reply != nil {
 				return reply, nil
 			}

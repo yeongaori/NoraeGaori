@@ -150,7 +150,7 @@ func (versionmanager *VersionManager) RegisterVersion(version, path string) {
 	versionmanager.mu.Lock()
 	defer versionmanager.mu.Unlock()
 
-	if _, exists := versionmanager.state.Versions[version]; exists {
+	if _, exists := versionmanager.state.Versions[version]; exists == true {
 		logger.Debugf("Version %s already registered, skipping", version)
 		return
 	}
@@ -170,7 +170,7 @@ func (versionmanager *VersionManager) SetVersionState(version string, state Vers
 	defer versionmanager.mu.Unlock()
 
 	entry, ok := versionmanager.state.Versions[version]
-	if !ok {
+	if ok == false {
 		return
 	}
 
@@ -193,7 +193,7 @@ func (versionmanager *VersionManager) hasActiveBinary() bool {
 	entry, ok := versionmanager.state.Versions[versionmanager.state.ActiveVersion]
 	versionmanager.mu.RUnlock()
 
-	if !ok {
+	if ok == false {
 		return false
 	}
 	_, err := os.Stat(entry.Path)
@@ -205,13 +205,13 @@ func (versionmanager *VersionManager) SetActiveVersion(version string) {
 	versionmanager.mu.Lock()
 	defer versionmanager.mu.Unlock()
 
-	if old, ok := versionmanager.state.Versions[versionmanager.state.ActiveVersion]; ok && versionmanager.state.ActiveVersion != version {
+	if old, ok := versionmanager.state.Versions[versionmanager.state.ActiveVersion]; ok == true && versionmanager.state.ActiveVersion != version {
 		if old.State == StateActive {
 			old.State = StateVerified
 		}
 	}
 
-	if entry, ok := versionmanager.state.Versions[version]; ok {
+	if entry, ok := versionmanager.state.Versions[version]; ok == true {
 		entry.State = StateActive
 	}
 	versionmanager.state.ActiveVersion = version
@@ -222,7 +222,7 @@ func (versionmanager *VersionManager) GetVersionState(version string) (VersionSt
 	versionmanager.mu.RLock()
 	defer versionmanager.mu.RUnlock()
 	entry, ok := versionmanager.state.Versions[version]
-	if !ok {
+	if ok == false {
 		return "", false
 	}
 	return entry.State, true
@@ -259,7 +259,7 @@ func (versionmanager *VersionManager) ActivateProvisional(version, path string) 
 	defer versionmanager.mu.Unlock()
 
 	entry, ok := versionmanager.state.Versions[version]
-	if !ok {
+	if ok == false {
 		entry = &VersionEntry{
 			Path:         path,
 			RegisteredAt: time.Now(),
@@ -301,7 +301,7 @@ func (versionmanager *VersionManager) SaveSuccess(version, videoID string) {
 	defer versionmanager.mu.Unlock()
 
 	entry, ok := versionmanager.state.Versions[version]
-	if !ok {
+	if ok == false {
 		return
 	}
 
@@ -327,7 +327,7 @@ func (versionmanager *VersionManager) SaveSuccess(version, videoID string) {
 
 func (versionmanager *VersionManager) SaveError(version, videoID string, errMsg string) {
 
-	if IsDefinitiveUnavailable(errMsg) || IsNetworkError(errMsg) || IsRateLimitError(errMsg) || IsBotCheckError(errMsg) {
+	if IsDefinitiveUnavailable(errMsg) == true || IsNetworkError(errMsg) == true || IsRateLimitError(errMsg) == true || IsBotCheckError(errMsg) == true {
 		return
 	}
 
@@ -336,7 +336,7 @@ func (versionmanager *VersionManager) SaveError(version, videoID string, errMsg 
 	defer versionmanager.mu.Unlock()
 
 	entry, ok := versionmanager.state.Versions[version]
-	if !ok {
+	if ok == false {
 		return
 	}
 
@@ -345,7 +345,7 @@ func (versionmanager *VersionManager) SaveError(version, videoID string, errMsg 
 
 	fresh := make([]ErrorRecord, 0, len(entry.Errors))
 	for _, e := range entry.Errors {
-		if e.Time.After(cutoff) {
+		if e.Time.After(cutoff) == true {
 			fresh = append(fresh, e)
 		}
 	}
@@ -377,14 +377,14 @@ func (versionmanager *VersionManager) IsActiveFailing() bool {
 
 func (versionmanager *VersionManager) shouldRollback() bool {
 	entry, ok := versionmanager.state.Versions[versionmanager.state.ActiveVersion]
-	if !ok {
+	if ok == false {
 		return false
 	}
 
 	cutoff := time.Now().Add(-rollbackWindow)
 	recentErrors := 0
 	for _, e := range entry.Errors {
-		if e.Time.After(cutoff) {
+		if e.Time.After(cutoff) == true {
 			recentErrors++
 		}
 	}
@@ -444,19 +444,19 @@ func (versionmanager *VersionManager) ActiveBinaryPath() string {
 	versionmanager.mu.RLock()
 	shouldUpdate := versionmanager.shouldUpdateActiveVersion()
 	versionmanager.mu.RUnlock()
-	if shouldUpdate {
+	if shouldUpdate == true {
 		versionmanager.updateActiveVersion()
 	}
 
 	versionmanager.mu.RLock()
 	entry, ok := versionmanager.state.Versions[versionmanager.state.ActiveVersion]
 	path := ""
-	if ok {
+	if ok == true {
 		path = entry.Path
 	}
 	versionmanager.mu.RUnlock()
 
-	if ok {
+	if ok == true {
 		if _, err := os.Stat(path); err == nil {
 			return path
 		}
@@ -470,7 +470,7 @@ func (versionmanager *VersionManager) shouldUpdateActiveVersion() bool {
 	if bestVerified := versionmanager.findBestVerified(); bestVerified > versionmanager.state.ActiveVersion {
 		return true
 	}
-	return versionmanager.shouldRollback() && versionmanager.selectBestVersion() != versionmanager.state.ActiveVersion
+	return versionmanager.shouldRollback() == true && versionmanager.selectBestVersion() != versionmanager.state.ActiveVersion
 }
 
 func (versionmanager *VersionManager) updateActiveVersion() {
@@ -480,17 +480,17 @@ func (versionmanager *VersionManager) updateActiveVersion() {
 
 	versionmanager.tryPromoteVerified()
 
-	if versionmanager.shouldRollback() {
+	if versionmanager.shouldRollback() == true {
 		best := versionmanager.selectBestVersion()
 		if best != versionmanager.state.ActiveVersion {
 			logger.Warnf("Rolling back from %s to %s", versionmanager.state.ActiveVersion, best)
 
-			if entry, ok := versionmanager.state.Versions[versionmanager.state.ActiveVersion]; ok {
+			if entry, ok := versionmanager.state.Versions[versionmanager.state.ActiveVersion]; ok == true {
 				entry.State = StateBlacklisted
 				entry.BlacklistedAt = time.Now()
 			}
 
-			if entry, ok := versionmanager.state.Versions[best]; ok {
+			if entry, ok := versionmanager.state.Versions[best]; ok == true {
 				entry.State = StateActive
 			}
 			versionmanager.state.ActiveVersion = best
@@ -519,7 +519,7 @@ func (versionmanager *VersionManager) tryPromoteVerified() {
 
 	logger.Infof("Promoting verified version %s to active (was %s)", bestVerified, versionmanager.state.ActiveVersion)
 
-	if old, ok := versionmanager.state.Versions[versionmanager.state.ActiveVersion]; ok {
+	if old, ok := versionmanager.state.Versions[versionmanager.state.ActiveVersion]; ok == true {
 		if old.State == StateActive {
 			old.State = StateVerified
 		}
@@ -560,8 +560,8 @@ func (versionmanager *VersionManager) cleanupOldVersions() []string {
 		case StateBlacklisted:
 			_, statErr := os.Stat(entry.Path)
 			isExpired := time.Since(entry.BlacklistedAt) > blacklistRetention
-			keptRecords[ver] = !isExpired
-			shouldDelete = statErr == nil || isExpired
+			keptRecords[ver] = isExpired == false
+			shouldDelete = statErr == nil || isExpired == true
 			reason = "blacklisted"
 		case StateVerified:
 
@@ -583,7 +583,7 @@ func (versionmanager *VersionManager) cleanupOldVersions() []string {
 			}
 		}
 
-		if shouldDelete {
+		if shouldDelete == true {
 			toDelete = append(toDelete, ver)
 			logger.Debugf("Marking %s for cleanup: %s", ver, reason)
 		}
@@ -596,7 +596,7 @@ func (versionmanager *VersionManager) removeVersions(toDelete []string, keptReco
 	dirs := make([]string, 0, len(toDelete))
 	for _, ver := range toDelete {
 		dirs = append(dirs, filepath.Dir(versionmanager.state.Versions[ver].Path))
-		if !keptRecords[ver] {
+		if keptRecords[ver] == false {
 			delete(versionmanager.state.Versions, ver)
 		}
 	}

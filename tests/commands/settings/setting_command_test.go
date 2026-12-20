@@ -34,7 +34,7 @@ func storedSetting(t *testing.T, key string) string {
 	t.Helper()
 
 	value, ok := settings.HookCurrentValue(checkGuildID, specFor(t, key))
-	if !ok {
+	if ok == false {
 		t.Fatalf("failed to read %s", key)
 	}
 	return value
@@ -213,7 +213,7 @@ func TestHandleSettingSaveFailure(t *testing.T) {
 		t.Fatalf("sent %d replies, want one", len(sent))
 	}
 	want := "Could not save " + settings.HookSettingLabel(checkGuildID, "sponsorblock") + ": "
-	if text := discordtest.EmbedText(discordtest.ReplyEmbed(t, &sent[0])); !strings.Contains(text, want) {
+	if text := discordtest.EmbedText(discordtest.ReplyEmbed(t, &sent[0])); strings.Contains(text, want) == false {
 		t.Errorf("the reply %q does not contain %q", text, want)
 	}
 }

@@ -22,7 +22,7 @@ func readPlayRequest(s *discordgo.Session, i *discordgo.InteractionCreate) (quer
 	query = messages.StripMarkdown(options[0].StringValue())
 
 	voiceChannelID, ok = discord.CallerVoiceChannel(s, i)
-	if !ok {
+	if ok == false {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Errors.NotInVoiceChannel)
 		return "", "", false
 	}
@@ -38,7 +38,7 @@ func searchAndEnqueue(s *discordgo.Session, i *discordgo.InteractionCreate, quer
 	logger.Debugf("Searching for: %s", query)
 	song, err := youtube.Search(i.GuildID, query, i.Member.User.Username, i.Member.User.ID)
 	if err != nil {
-		if errors.Is(err, youtube.ErrUnsupportedYouTubeURL) {
+		if errors.Is(err, youtube.ErrUnsupportedYouTubeURL) == true {
 			discord.UpdateErrorEmbed(s, i, messages.T(i.GuildID).Music.UnsupportedURL)
 			return nil, nil
 		}
@@ -56,7 +56,7 @@ func searchAndEnqueue(s *discordgo.Session, i *discordgo.InteractionCreate, quer
 	}
 
 	if err := queue.AddSong(i.GuildID, queueSongFrom(song), position); err != nil {
-		if errors.Is(err, queue.ErrSongInQueue) {
+		if errors.Is(err, queue.ErrSongInQueue) == true {
 			_ = discord.UpdateResponseEmbed(s, i, messages.CreateWarningEmbed(messages.T(i.GuildID).Titles.Duplicate, messages.T(i.GuildID).Errors.DuplicateSong))
 		} else {
 			discord.UpdateErrorEmbed(s, i, fmt.Sprintf(messages.T(i.GuildID).Music.SongAddFailed, err))
@@ -86,7 +86,7 @@ func queueSongFrom(song *youtube.Song) *queue.Song {
 func addVideoFromPlaylist(s *discordgo.Session, i *discordgo.InteractionCreate, song *youtube.Song) (*discordgo.MessageEmbed, bool, error) {
 	isDuplicate := false
 	if err := queue.AddSong(i.GuildID, queueSongFrom(song), -1); err != nil {
-		if !errors.Is(err, queue.ErrSongInQueue) {
+		if errors.Is(err, queue.ErrSongInQueue) == false {
 			discord.UpdateErrorEmbed(s, i, fmt.Sprintf(messages.T(i.GuildID).Music.SongAddFailed, err))
 			return nil, false, err
 		}

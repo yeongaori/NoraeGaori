@@ -21,7 +21,7 @@ func TestParsePanelArgumentsCarry(t *testing.T) {
 	for i := range checks {
 		check := &checks[i]
 		got, isValid := settings.HookParsePanelArguments(check.arguments)
-		if !isValid || got != check.want {
+		if isValid == false || got != check.want {
 			t.Errorf("parsePanelArguments(%v) = (%+v, %v), want %+v", check.arguments, got, isValid, check.want)
 		}
 	}
@@ -35,7 +35,7 @@ func TestParsePanelArgumentsRejects(t *testing.T) {
 		"a hidden category":   {"member", settings.HookCategoryGeneral},
 		"too many parts":      {"admin", settings.HookCategoryMixing, "fadein", "extra"},
 	} {
-		if _, isValid := settings.HookParsePanelArguments(arguments); isValid {
+		if _, isValid := settings.HookParsePanelArguments(arguments); isValid == true {
 			t.Errorf("%s was accepted", name)
 		}
 	}

@@ -96,7 +96,7 @@ func uniqueTerms(rawTerms []string) []string {
 	terms := make([]string, 0, len(rawTerms))
 	for _, term := range rawTerms {
 		term = strings.TrimSpace(term)
-		if term == "" || seen[term] {
+		if term == "" || seen[term] == true {
 			continue
 		}
 		seen[term] = true

@@ -183,11 +183,11 @@ func estimateKey(chroma *[12]float64) (int, bool, float64) {
 		}
 	}
 
-	if math.IsInf(bestScore, -1) {
+	if math.IsInf(bestScore, -1) == true {
 		return 0, false, 0
 	}
 	confidence := bestScore
-	if !math.IsInf(secondScore, -1) {
+	if math.IsInf(secondScore, -1) == false {
 		confidence = bestScore - secondScore
 	}
 	if confidence < 0 {
@@ -245,7 +245,7 @@ func AnalyzeKey(samples []float32, sampleRate float64) (int, bool, float64) {
 
 func fifthsPosition(tonic int, minor bool) int {
 	pitch := tonic
-	if minor {
+	if minor == true {
 		pitch = (tonic + 3) % 12
 	}
 	number := (pitch*7)%12 + 8
@@ -257,7 +257,7 @@ func fifthsPosition(tonic int, minor bool) int {
 
 func FifthsCode(tonic int, minor bool) string {
 	letter := "B"
-	if minor {
+	if minor == true {
 		letter = "A"
 	}
 	return fmt.Sprintf("%d%s", fifthsPosition(tonic, minor), letter)
@@ -265,7 +265,7 @@ func FifthsCode(tonic int, minor bool) string {
 
 func KeyName(tonic int, minor bool) string {
 	quality := "major"
-	if minor {
+	if minor == true {
 		quality = "minor"
 	}
 	return fmt.Sprintf("%s %s", keyPitchNames[tonic%12], quality)
@@ -308,13 +308,13 @@ func KeyTier(a, b *TrackAnalysis) int {
 	sameLetter := a.Minor == b.Minor
 
 	switch {
-	case sameLetter && (numberA == numberB || fifthsSteps(numberA, numberB, 1)):
+	case sameLetter == true && (numberA == numberB || fifthsSteps(numberA, numberB, 1) == true):
 		return 0
 	case numberA == numberB:
 		return 1
-	case fifthsSteps(numberA, numberB, 1):
+	case fifthsSteps(numberA, numberB, 1) == true:
 		return 2
-	case sameLetter && fifthsSteps(numberA, numberB, 2):
+	case sameLetter == true && fifthsSteps(numberA, numberB, 2) == true:
 		return 3
 	}
 	return 4

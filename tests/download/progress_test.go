@@ -25,7 +25,7 @@ func TestProgressWriterEachPercent(t *testing.T) {
 	for i := range want {
 		want[i] = i + 1
 	}
-	if !slices.Equal(*reports, want) {
+	if slices.Equal(*reports, want) == false {
 		t.Errorf("got %v, want 1 through 100 once each", *reports)
 	}
 }
@@ -37,7 +37,7 @@ func TestProgressWriterBigWrite(t *testing.T) {
 	writer.Write(make([]byte, 4))
 	writer.Write(make([]byte, 1))
 
-	if !slices.Equal(*reports, []int{37, 38}) {
+	if slices.Equal(*reports, []int{37, 38}) == false {
 		t.Errorf("got %v, want 37 for the first write and 38 once the next whole percent is reached", *reports)
 	}
 }
@@ -49,7 +49,7 @@ func TestProgressWriterStopsAtFull(t *testing.T) {
 	writer.Write(make([]byte, 1))
 	writer.Write(make([]byte, 500))
 
-	if !slices.Equal(*reports, []int{99, 100}) {
+	if slices.Equal(*reports, []int{99, 100}) == false {
 		t.Errorf("got %v, want 99 then 100 and nothing past the total", *reports)
 	}
 }

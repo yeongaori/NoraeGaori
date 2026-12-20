@@ -221,7 +221,7 @@ func IsPlaybackActive(guildID string) bool {
 	player.mu.Lock()
 	defer player.mu.Unlock()
 
-	return player.Playing || player.Loading
+	return player.Playing == true || player.Loading == true
 }
 
 func GetPlayer(guildID string) *GuildPlayer {
@@ -232,8 +232,8 @@ func GetPlayer(guildID string) *GuildPlayer {
 }
 
 func ensurePlayerLocked(guildID string) *GuildPlayer {
-	if player, exists := players[guildID]; exists {
-		if player.processorRunning.CompareAndSwap(false, true) {
+	if player, exists := players[guildID]; exists == true {
+		if player.processorRunning.CompareAndSwap(false, true) == true {
 			logger.Warnf("Processor not running for guild %s, restarting", guildID)
 
 			player.CommandChan = make(chan Command, commandBufferSize)
@@ -282,7 +282,7 @@ func sendCommandToPlayer(guildID string, cmd Command) error {
 func DeletePlayer(guildID string) {
 	playersMu.Lock()
 	player, exists := players[guildID]
-	if !exists {
+	if exists == false {
 		playersMu.Unlock()
 		return
 	}

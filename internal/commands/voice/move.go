@@ -34,13 +34,13 @@ func moveToChannel(s *discordgo.Session, guildID, channelID string) error {
 		return err
 	}
 
-	if hasQueuedSongs(guildID) {
+	if hasQueuedSongs(guildID) == true {
 		if err := queue.UpdateVoiceChannel(guildID, channelID); err != nil {
 			return fmt.Errorf("%w: %v", errQueueUpdate, err)
 		}
 	}
 
-	if wasActive {
+	if wasActive == true {
 		recovery.Go("resume after move", func() {
 			if err := resumePlayback(s, guildID); err != nil {
 				logger.Errorf("Failed to resume playback after moving channels in guild %s: %v", guildID, err)

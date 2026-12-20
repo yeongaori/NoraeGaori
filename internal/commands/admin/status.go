@@ -86,7 +86,7 @@ func gatherSystemStats(s *discordgo.Session) systemStats {
 func statusEmbed(guildID, requester string, stats *systemStats) *discordgo.MessageEmbed {
 	t := messages.T(guildID)
 	botMemory := fmt.Sprintf(t.Status.BotMemoryUnknownRSSValue, stats.botHeapUsed)
-	if stats.hasBotRSS {
+	if stats.hasBotRSS == true {
 		botMemory = fmt.Sprintf(t.Status.BotMemoryValue, stats.botHeapUsed, stats.botRSS)
 	}
 	return &discordgo.MessageEmbed{
@@ -158,7 +158,7 @@ func countPlayingGuilds(s *discordgo.Session) int {
 	count := 0
 
 	for _, guild := range s.State.Guilds {
-		if player.IsPlaybackActive(guild.ID) {
+		if player.IsPlaybackActive(guild.ID) == true {
 			count++
 		}
 	}

@@ -28,7 +28,7 @@ func TestCircuitBreakerReopens(t *testing.T) {
 	breaker.HookRecordFailure(errTooManyRequests)
 
 	err := breaker.HookCanAttempt()
-	if !errors.Is(err, youtube.ErrRateLimited) {
+	if errors.Is(err, youtube.ErrRateLimited) == false {
 		t.Fatalf("canAttempt returned %v, want the circuit open again", err)
 	}
 	if cooldown := youtube.RateLimitCooldown(); cooldown < *youtube.HookCircuitCooldownPeriod-time.Second {
@@ -90,13 +90,13 @@ func TestIsRateLimitErrorOpenCircuit(t *testing.T) {
 	useCircuitBreaker(t, youtube.HookCreateCircuitBreaker(&youtube.HookCircuitBreakerFields{State: youtube.HookCircuitOpen, LastFailureTime: time.Now()}))
 
 	err := (*youtube.HookYtCircuitBreaker).HookCanAttempt()
-	if !youtube.IsRateLimitError(err) {
+	if youtube.IsRateLimitError(err) == false {
 		t.Errorf("IsRateLimitError(%v) = false, want the open circuit treated as a rate limit", err)
 	}
-	if youtube.IsRateLimitError(nil) {
+	if youtube.IsRateLimitError(nil) == true {
 		t.Error("IsRateLimitError(nil) = true, want false")
 	}
-	if youtube.IsRateLimitError(errors.New("ERROR: [youtube] ab429cd: Private video")) {
+	if youtube.IsRateLimitError(errors.New("ERROR: [youtube] ab429cd: Private video")) == true {
 		t.Error("a real error was treated as a rate limit")
 	}
 }

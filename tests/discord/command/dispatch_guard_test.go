@@ -82,7 +82,7 @@ func TestHandleInteractionGuildMember(t *testing.T) {
 
 	command.HandleInteraction(session, probeInteraction("probe", member))
 
-	if !*called {
+	if *called == false {
 		t.Error("the handler did not run for a valid guild member")
 	}
 }

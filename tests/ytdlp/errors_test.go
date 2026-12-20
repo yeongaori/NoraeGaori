@@ -75,13 +75,13 @@ func TestIsBotCheckError(t *testing.T) {
 }
 
 func TestErrorClassifiersIgnoreCase(t *testing.T) {
-	if !ytdlp.IsDefinitiveUnavailable("PRIVATE VIDEO") {
+	if ytdlp.IsDefinitiveUnavailable("PRIVATE VIDEO") == false {
 		t.Error("IsDefinitiveUnavailable missed an uppercase pattern")
 	}
-	if !ytdlp.IsNetworkError("CONNECTION REFUSED") {
+	if ytdlp.IsNetworkError("CONNECTION REFUSED") == false {
 		t.Error("IsNetworkError missed an uppercase pattern")
 	}
-	if !ytdlp.IsRateLimitError("http error 429: too many requests") {
+	if ytdlp.IsRateLimitError("http error 429: too many requests") == false {
 		t.Error("IsRateLimitError missed a lowercase pattern")
 	}
 }

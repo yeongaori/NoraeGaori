@@ -36,12 +36,12 @@ func isFFmpegUpdateDue(installed, latest string) bool {
 
 func updateFFmpeg(target *mirror.Platform) {
 	current := ffmpegSlot.current()
-	if current == nil || current.isSystem {
+	if current == nil || current.isSystem == true {
 		return
 	}
 
 	accept := func(t *tool, found *mirror.Candidate) (*Binary, error) {
-		if !isFFmpegUpdateDue(current.Version, found.Version) {
+		if isFFmpegUpdateDue(current.Version, found.Version) == false {
 			return current, nil
 		}
 		return install(t, target, found)
@@ -59,7 +59,7 @@ func updateFFmpeg(target *mirror.Platform) {
 
 func updateJsRuntime(target *mirror.Platform) {
 	current := jsRuntimeSlot.current()
-	if current != nil && current.isSystem {
+	if current != nil && current.isSystem == true {
 		return
 	}
 

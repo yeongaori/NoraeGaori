@@ -12,7 +12,7 @@ import (
 
 func SetVolume(guildID string, volume float64) error {
 
-	if math.IsNaN(volume) || math.IsInf(volume, 0) {
+	if math.IsNaN(volume) == true || math.IsInf(volume, 0) == true {
 		return fmt.Errorf("volume must be a valid number")
 	}
 
@@ -34,7 +34,7 @@ func SetVolume(guildID string, volume float64) error {
 }
 
 func rampVolumeBeforeStop(guildID string) {
-	if enabled, err := queue.GetFadeOnStop(guildID); err == nil && enabled {
+	if enabled, err := queue.GetFadeOnStop(guildID); err == nil && enabled == true {
 		rampVolumeDown(guildID, 1)
 		return
 	}
@@ -43,10 +43,10 @@ func rampVolumeBeforeStop(guildID string) {
 	player.mu.Lock()
 	fadingIn := player.FadingIn
 	player.mu.Unlock()
-	if !fadingIn {
+	if fadingIn == false {
 		return
 	}
-	if fadeOut, err := queue.GetFadeOut(guildID); err == nil && fadeOut {
+	if fadeOut, err := queue.GetFadeOut(guildID); err == nil && fadeOut == true {
 		rampVolumeDown(guildID, 1)
 	}
 }
@@ -55,14 +55,14 @@ func rampVolumeDown(guildID string, seconds float64) {
 	player := GetPlayer(guildID)
 
 	player.mu.Lock()
-	if player.Ramping {
+	if player.Ramping == true {
 		player.mu.Unlock()
 		for {
 			time.Sleep(20 * time.Millisecond)
 			player.mu.Lock()
 			ramping := player.Ramping
 			player.mu.Unlock()
-			if !ramping {
+			if ramping == false {
 				return
 			}
 		}
@@ -70,7 +70,7 @@ func rampVolumeDown(guildID string, seconds float64) {
 	playing := player.Playing
 	paused := player.Paused
 	start := player.Volume
-	if !playing || paused || start <= 0 {
+	if playing == false || paused == true || start <= 0 {
 		player.mu.Unlock()
 		return
 	}

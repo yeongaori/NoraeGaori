@@ -28,7 +28,7 @@ func SetRepeatMode(guildID string, mode int) error {
 }
 
 func SetVolume(guildID string, volume float64) error {
-	if math.IsNaN(volume) || math.IsInf(volume, 0) {
+	if math.IsNaN(volume) == true || math.IsInf(volume, 0) == true {
 		return fmt.Errorf("volume must be a valid number, got: %g", volume)
 	}
 	if volume < 0 || volume > 1000 {
@@ -94,7 +94,7 @@ func SetAutoResume(guildID string, enabled bool) error {
 }
 
 func boolToInt(enabled bool) int {
-	if enabled {
+	if enabled == true {
 		return 1
 	}
 	return 0

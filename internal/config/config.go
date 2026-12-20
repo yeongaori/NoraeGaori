@@ -103,7 +103,7 @@ func Initialize() error {
 }
 
 func ensureConfigFile() error {
-	if _, err := os.Stat(configPath); os.IsNotExist(err) {
+	if _, err := os.Stat(configPath); os.IsNotExist(err) == true {
 		defaultConfig := &Config{
 			Prefix:               "!",
 			Language:             defaultLanguage,
@@ -122,7 +122,7 @@ func ensureConfigFile() error {
 }
 
 func normalizeConfig(cfg *Config) {
-	if cfg.MaxDownloadSpeedMbps <= 0 || math.IsNaN(cfg.MaxDownloadSpeedMbps) || math.IsInf(cfg.MaxDownloadSpeedMbps, 0) {
+	if cfg.MaxDownloadSpeedMbps <= 0 || math.IsNaN(cfg.MaxDownloadSpeedMbps) == true || math.IsInf(cfg.MaxDownloadSpeedMbps, 0) == true {
 		logger.Warnf("Invalid max_download_speed_mbps=%.2f, falling back to default (%.1f Mbps)", cfg.MaxDownloadSpeedMbps, DefaultMaxDownloadSpeedMbps)
 		cfg.MaxDownloadSpeedMbps = DefaultMaxDownloadSpeedMbps
 	}
@@ -179,7 +179,7 @@ func loadConfig() error {
 
 func loadAdmins() error {
 
-	if _, err := os.Stat(adminsPath); os.IsNotExist(err) {
+	if _, err := os.Stat(adminsPath); os.IsNotExist(err) == true {
 		defaultAdmins := &AdminsConfig{
 			Admins: []string{},
 		}
@@ -249,7 +249,7 @@ func isDuplicateWrite(absPath string, contents []byte) bool {
 	hashesMux.Lock()
 	defer hashesMux.Unlock()
 
-	if lastHash, exists := lastHashes[absPath]; exists && lastHash == hash {
+	if lastHash, exists := lastHashes[absPath]; exists == true && lastHash == hash {
 		return true
 	}
 	lastHashes[absPath] = hash
@@ -298,7 +298,7 @@ func handleWatchEvent(event fsnotify.Event) {
 			event.String(), event.Op.String(), event.Name, err)
 	}
 
-	if !event.Has(fsnotify.Write) && !event.Has(fsnotify.Create) {
+	if event.Has(fsnotify.Write) == false && event.Has(fsnotify.Create) == false {
 		return
 	}
 
@@ -316,7 +316,7 @@ func scheduleReload(absPath string) {
 	pendingReloadsMux.Lock()
 	defer pendingReloadsMux.Unlock()
 
-	if timer, exists := pendingReloads[absPath]; exists {
+	if timer, exists := pendingReloads[absPath]; exists == true {
 		timer.Reset(reloadDelay)
 		return
 	}
@@ -330,7 +330,7 @@ func scheduleReload(absPath string) {
 		pendingReloadsMux.Unlock()
 
 		contents, _ := os.ReadFile(absPath) // #nosec G304
-		if isDuplicateWrite(absPath, contents) {
+		if isDuplicateWrite(absPath, contents) == true {
 			logger.Debugf("Skipping duplicate event for %s (same content)", absPath)
 			return
 		}
@@ -343,12 +343,12 @@ func watchFiles(fileWatcher *fsnotify.Watcher) {
 	for {
 		select {
 		case event, ok := <-fileWatcher.Events:
-			if !ok {
+			if ok == false {
 				return
 			}
 			handleWatchEvent(event)
 		case err, ok := <-fileWatcher.Errors:
-			if !ok {
+			if ok == false {
 				return
 			}
 			logger.Errorf("File watcher error: %v", err)

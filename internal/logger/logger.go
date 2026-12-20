@@ -142,7 +142,7 @@ func Close() {
 	queued, isQueued := console.(*queuedWriter)
 	outMu.Unlock()
 
-	if isQueued {
+	if isQueued == true {
 		queued.flush()
 	}
 
@@ -199,7 +199,7 @@ func Error(message string) {
 }
 
 func Debug(message string) {
-	if !debugMode.Load() {
+	if debugMode.Load() == false {
 		return
 	}
 	emit(debugBadge, "", callerTag(1), message)
@@ -222,7 +222,7 @@ func Errorf(format string, args ...interface{}) {
 }
 
 func Debugf(format string, args ...interface{}) {
-	if !debugMode.Load() {
+	if debugMode.Load() == false {
 		return
 	}
 	emit(debugBadge, "", callerTag(1), fmt.Sprintf(format, args...))

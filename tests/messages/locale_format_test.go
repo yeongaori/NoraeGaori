@@ -68,7 +68,7 @@ func TestFormatVerbsPositions(t *testing.T) {
 		"range %[2]d-%[3]d: %[1]d": {1: "d", 2: "d", 3: "d"},
 		"no verbs, 100%%":          {},
 	} {
-		if got := formatVerbs(format); !maps.Equal(got, want) {
+		if got := formatVerbs(format); maps.Equal(got, want) == false {
 			t.Errorf("formatVerbs(%q) = %v, want %v", format, got, want)
 		}
 	}
@@ -83,10 +83,10 @@ func TestLocalesMatchFormatVerbs(t *testing.T) {
 		}
 		for key, translated := range localeStrings(t, code) {
 			original, isShared := english[key]
-			if !isShared {
+			if isShared == false {
 				continue
 			}
-			if want, got := formatVerbs(original), formatVerbs(translated); !maps.Equal(got, want) {
+			if want, got := formatVerbs(original), formatVerbs(translated); maps.Equal(got, want) == false {
 				t.Errorf("%s%s uses verbs %v, English uses %v", code, key, got, want)
 			}
 		}

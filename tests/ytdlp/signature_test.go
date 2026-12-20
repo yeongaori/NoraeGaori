@@ -37,7 +37,7 @@ func TestSigningKeyIsEmbedded(t *testing.T) {
 	if len(*ytdlp.HookSigningKey) == 0 {
 		t.Fatal("signingKey is empty, so the //go:embed directive above it was lost")
 	}
-	if !bytes.Contains(*ytdlp.HookSigningKey, []byte("BEGIN PGP PUBLIC KEY BLOCK")) {
+	if bytes.Contains(*ytdlp.HookSigningKey, []byte("BEGIN PGP PUBLIC KEY BLOCK")) == false {
 		t.Error("the embedded key is not an armored PGP public key block")
 	}
 }
@@ -56,7 +56,7 @@ func TestVerifySignatureTampered(t *testing.T) {
 	tampered := bytes.Replace(checksums,
 		[]byte("495be29ff4d9d4e9be7eabdfef225221e5d5282e77f2f505abc6dca80349f3fd"),
 		[]byte("0000000000000000000000000000000000000000000000000000000000000000"), 1)
-	if bytes.Equal(tampered, checksums) {
+	if bytes.Equal(tampered, checksums) == true {
 		t.Fatal("the fixture was not modified, so this test would pass vacuously")
 	}
 
@@ -115,7 +115,7 @@ func TestFixtureChecksumsComplete(t *testing.T) {
 
 	for _, asset := range []string{"yt-dlp", "yt-dlp.exe", "yt-dlp_macos", "yt-dlp_linux_aarch64"} {
 		sum, ok := parsed[asset]
-		if !ok {
+		if ok == false {
 			t.Errorf("the signed checksum file has no entry for %s", asset)
 			continue
 		}

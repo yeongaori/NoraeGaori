@@ -42,7 +42,7 @@ func PreCacheNext(guildID string, bitrate int) {
 
 	nextSong := q.SongAt(1)
 
-	if nextSong.IsLive() {
+	if nextSong.IsLive() == true {
 		logger.Debugf("Skipping pre-cache for live stream: %s", nextSong.Title())
 		startAnalysisBackfill(guildID, bitrate)
 		return
@@ -56,7 +56,7 @@ func PreCacheNext(guildID string, bitrate int) {
 
 	cacheKey := preCacheKey(guildID, nextSong.ID())
 	ctx, cancel, claim, ok := claimPreCache(cacheKey, nextSong)
-	if !ok {
+	if ok == false {
 		return
 	}
 
@@ -80,7 +80,7 @@ func preCacheSong(ctx context.Context, guildID string, song *queue.Song, sponsor
 
 	fetchStart := time.Now()
 	streamURL, err := fetchStreamURL(ctx, song.URL(), sponsorBlock, bitrate)
-	if err != nil && !errors.Is(ctx.Err(), context.Canceled) {
+	if err != nil && errors.Is(ctx.Err(), context.Canceled) == false {
 		return fmt.Errorf("failed to get stream URL: %w", err)
 	}
 
@@ -88,7 +88,7 @@ func preCacheSong(ctx context.Context, guildID string, song *queue.Song, sponsor
 
 	preCacheStoreMu.Lock()
 	cache, exists := preCacheStore[cacheKey]
-	if !exists || errors.Is(ctx.Err(), context.Canceled) {
+	if exists == false || errors.Is(ctx.Err(), context.Canceled) == true {
 		preCacheStoreMu.Unlock()
 		logger.Debugf("Dropped the stream URL for: %s (pre-cache cancelled while fetching)", song.Title())
 		return nil
@@ -98,7 +98,7 @@ func preCacheSong(ctx context.Context, guildID string, song *queue.Song, sponsor
 
 	logger.Debugf("Cached stream URL for: %s (fetched in %.1fs)", song.Title(), time.Since(fetchStart).Seconds())
 
-	if automix, err := queue.GetAutoMix(guildID); err == nil && automix {
+	if automix, err := queue.GetAutoMix(guildID); err == nil && automix == true {
 		analyzeCacheHead(ctx, guildID, song, streamURL, cacheKey)
 	}
 
@@ -110,8 +110,8 @@ func preCacheSong(ctx context.Context, guildID string, song *queue.Song, sponsor
 func claimPreCache(cacheKey string, nextSong *queue.Song) (context.Context, context.CancelFunc, *PreCache, bool) {
 	preCacheStoreMu.Lock()
 	isRetry := false
-	if cached, exists := preCacheStore[cacheKey]; exists && time.Since(cached.Timestamp) < preCacheTTL {
-		if cached.FailedAt.IsZero() {
+	if cached, exists := preCacheStore[cacheKey]; exists == true && time.Since(cached.Timestamp) < preCacheTTL {
+		if cached.FailedAt.IsZero() == true {
 			preCacheStoreMu.Unlock()
 			logger.Debugf("Song already cached: %s", nextSong.Title())
 			return nil, nil, nil, false
@@ -132,7 +132,7 @@ func claimPreCache(cacheKey string, nextSong *queue.Song) (context.Context, cont
 	preCacheStore[cacheKey] = claim
 	preCacheStoreMu.Unlock()
 
-	if isRetry {
+	if isRetry == true {
 		logger.Debugf("Retrying pre-cache for: %s", nextSong.Title())
 	} else {
 		logger.Debugf("Starting pre-cache for: %s", nextSong.Title())
@@ -162,12 +162,12 @@ func analyzeCacheHead(ctx context.Context, guildID string, song *queue.Song, str
 
 	if analyzeErr == nil && head != nil {
 		preCacheStoreMu.Lock()
-		if entry, exists := preCacheStore[cacheKey]; exists {
+		if entry, exists := preCacheStore[cacheKey]; exists == true {
 			entry.Analysis = head
 		}
 		preCacheStoreMu.Unlock()
 
-		if !reused {
+		if reused == false {
 			if saveErr := analysis.SaveTrackAnalysis(song.URL(), analysis.SegmentHead, head); saveErr != nil {
 				logger.Warnf("Failed to save head analysis for %s: %v", song.Title(), saveErr)
 			}
@@ -183,7 +183,7 @@ func analyzeCacheHead(ctx context.Context, guildID string, song *queue.Song, str
 func scheduleCacheExpiry(cacheKey string, cache *PreCache, song *queue.Song) {
 	time.AfterFunc(preCacheTTL, func() {
 		preCacheStoreMu.Lock()
-		if cached, exists := preCacheStore[cacheKey]; exists && cached.Timestamp.Equal(cache.Timestamp) {
+		if cached, exists := preCacheStore[cacheKey]; exists == true && cached.Timestamp.Equal(cache.Timestamp) == true {
 			delete(preCacheStore, cacheKey)
 			logger.Debugf("Expired cache for: %s", song.Title())
 		}
@@ -197,7 +197,7 @@ func preCacheKey(guildID string, songID int) string {
 
 func lookupPreCacheLocked(guildID string, songID int) *PreCache {
 	cached, exists := preCacheStore[preCacheKey(guildID, songID)]
-	if !exists {
+	if exists == false {
 		return nil
 	}
 
@@ -340,7 +340,7 @@ func invalidatePreCache(guildID string, songID int) {
 	preCacheStoreMu.Lock()
 	defer preCacheStoreMu.Unlock()
 
-	if cache, exists := preCacheStore[cacheKey]; exists {
+	if cache, exists := preCacheStore[cacheKey]; exists == true {
 		if cache.CancelFunc != nil {
 			cache.CancelFunc()
 		}

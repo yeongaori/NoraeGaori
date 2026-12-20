@@ -41,7 +41,7 @@ func (m *FFmpegGitHub) Find(target *Platform, accepts func(string) bool) (*Candi
 	version := published.UTC().Format(FFmpegVersionLayout)
 
 	name, ok := ffmpegPlatforms[target.String()]
-	if !ok || !accepts(version) {
+	if ok == false || accepts(version) == false {
 		return nil, ErrNoBuild
 	}
 
@@ -53,7 +53,7 @@ func (m *FFmpegGitHub) Find(target *Platform, accepts func(string) bool) (*Candi
 	assetName := folder + extension
 
 	asset, ok := release.FindAsset(assetName)
-	if !ok {
+	if ok == false {
 		return nil, ErrNoBuild
 	}
 	sum, err := fetchChecksum(release, "checksums.sha256", assetName, checksumFor)

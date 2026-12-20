@@ -23,7 +23,7 @@ func TestStderrTailKeepsTail(t *testing.T) {
 	if len(got) > ffmpeg.HookStderrTailBytes {
 		t.Errorf("kept %d bytes, want at most %d", len(got), ffmpeg.HookStderrTailBytes)
 	}
-	if !strings.HasSuffix(got, "THE-LAST-LINE") {
+	if strings.HasSuffix(got, "THE-LAST-LINE") == false {
 		t.Error("the most recent output was dropped, which is the part that names the failure")
 	}
 }
@@ -50,10 +50,10 @@ func TestStartReportsDiagnostics(t *testing.T) {
 		if produceErr == nil {
 			t.Fatal("got nil, want a failure for a missing input file")
 		}
-		if !strings.Contains(produceErr.Error(), "ffmpeg produced no audio") {
+		if strings.Contains(produceErr.Error(), "ffmpeg produced no audio") == false {
 			t.Fatalf("got %v, want the no-audio classification", produceErr)
 		}
-		if !strings.Contains(produceErr.Error(), "definitely-not-a-media-file") {
+		if strings.Contains(produceErr.Error(), "definitely-not-a-media-file") == false {
 			t.Errorf("error %q does not carry ffmpeg's own explanation, so the cause stays invisible in the log", produceErr)
 		}
 	case <-time.After(15 * time.Second):

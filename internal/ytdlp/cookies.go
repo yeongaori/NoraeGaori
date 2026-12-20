@@ -18,7 +18,7 @@ var (
 )
 
 func WarnInvalidYouTubeCookies(stderr string) {
-	if !strings.Contains(stderr, "cookies are no longer valid") {
+	if strings.Contains(stderr, "cookies are no longer valid") == false {
 		return
 	}
 	contents, err := ReadYouTubeCookies()
@@ -51,7 +51,7 @@ func ReadYouTubeCookies() ([]byte, error) {
 	}
 
 	source := cfg.YouTubeCookiesFile
-	if homePath, isInHome := strings.CutPrefix(source, "~/"); isInHome {
+	if homePath, isInHome := strings.CutPrefix(source, "~/"); isInHome == true {
 		if home, err := os.UserHomeDir(); err == nil {
 			source = filepath.Join(home, homePath)
 		}

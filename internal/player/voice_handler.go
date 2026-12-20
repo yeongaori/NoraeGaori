@@ -60,13 +60,13 @@ func HandleVoiceState(session *discordgo.Session, vsu *discordgo.VoiceStateUpdat
 
 	humanCount := 0
 	for _, vs := range guild.VoiceStates {
-		if vs.ChannelID == botVoiceChannelID && isHumanListener(session, vs) {
+		if vs.ChannelID == botVoiceChannelID && isHumanListener(session, vs) == true {
 			humanCount++
 		}
 	}
 
 	if humanCount == 0 {
-		if !shouldAutoPause(vsu.GuildID) {
+		if shouldAutoPause(vsu.GuildID) == false {
 			logger.Debugf("Voice channel empty for guild: %s, auto-pause is off", vsu.GuildID)
 			return
 		}
@@ -84,20 +84,20 @@ func isHumanListener(session *discordgo.Session, voiceState *discordgo.VoiceStat
 		return false
 	}
 	if voiceState.Member != nil && voiceState.Member.User != nil {
-		return !voiceState.Member.User.Bot
+		return voiceState.Member.User.Bot == false
 	}
 	if member, err := session.State.Member(voiceState.GuildID, voiceState.UserID); err == nil && member.User != nil {
-		return !member.User.Bot
+		return member.User.Bot == false
 	}
-	if isBot, ok := botFlags.Load(voiceState.UserID); ok {
-		return !isBot.(bool)
+	if isBot, ok := botFlags.Load(voiceState.UserID); ok == true {
+		return isBot.(bool) == false
 	}
 	user, err := session.User(voiceState.UserID)
 	if err != nil {
 		return true
 	}
 	botFlags.Store(voiceState.UserID, user.Bot)
-	return !user.Bot
+	return user.Bot == false
 }
 
 func resumeForListener(session *discordgo.Session, vsu *discordgo.VoiceStateUpdate) {
@@ -105,10 +105,10 @@ func resumeForListener(session *discordgo.Session, vsu *discordgo.VoiceStateUpda
 	if vsu.ChannelID == "" || autoPausedChannel(guildID) != vsu.ChannelID {
 		return
 	}
-	if !isHumanListener(session, vsu.VoiceState) || !shouldAutoResume(guildID) {
+	if isHumanListener(session, vsu.VoiceState) == false || shouldAutoResume(guildID) == false {
 		return
 	}
-	if !claimAutoPause(guildID, vsu.ChannelID) || !hasPausedSongs(guildID) {
+	if claimAutoPause(guildID, vsu.ChannelID) == false || hasPausedSongs(guildID) == false {
 		return
 	}
 
@@ -122,9 +122,9 @@ func resumeForListener(session *discordgo.Session, vsu *discordgo.VoiceStateUpda
 func hasPausedSongs(guildID string) bool {
 	player := GetPlayer(guildID)
 	player.mu.Lock()
-	isPaused := player.Paused && !player.Playing && !player.Loading
+	isPaused := player.Paused == true && player.Playing == false && player.Loading == false
 	player.mu.Unlock()
-	if !isPaused {
+	if isPaused == false {
 		return false
 	}
 
@@ -156,7 +156,7 @@ func forgetAutoPause(guildID string) {
 }
 
 func pauseForEmptyChannel(session *discordgo.Session, guildID, channelID string) {
-	if !shouldAutoPause(guildID) {
+	if shouldAutoPause(guildID) == false {
 		logger.Debugf("Auto-pause was turned off before the timer fired for guild: %s", guildID)
 		return
 	}
@@ -170,7 +170,7 @@ func pauseForEmptyChannel(session *discordgo.Session, guildID, channelID string)
 	player.mu.Lock()
 	isPlaying := player.Playing
 	player.mu.Unlock()
-	if !isPlaying {
+	if isPlaying == false {
 		return
 	}
 
@@ -193,7 +193,7 @@ func startAutoPauseTimer(session *discordgo.Session, guildID, channelID string) 
 	autoPauseTimersMu.Lock()
 	defer autoPauseTimersMu.Unlock()
 
-	if timer, exists := autoPauseTimers[guildID]; exists {
+	if timer, exists := autoPauseTimers[guildID]; exists == true {
 		timer.Stop()
 	}
 
@@ -208,7 +208,7 @@ func cancelAutoPauseTimer(guildID string) {
 	autoPauseTimersMu.Lock()
 	defer autoPauseTimersMu.Unlock()
 
-	if timer, exists := autoPauseTimers[guildID]; exists {
+	if timer, exists := autoPauseTimers[guildID]; exists == true {
 		timer.Stop()
 		delete(autoPauseTimers, guildID)
 		logger.Debugf("Canceled auto-pause timer for guild: %s", guildID)
@@ -239,7 +239,7 @@ func sendAutoPauseNotice(session *discordgo.Session, guildID, voiceChannelID str
 func autoPauseEmbed(guildID, channelName string, isResumingAutomatically bool) *discordgo.MessageEmbed {
 	voiceStrings := &messages.T(guildID).VoiceHandler
 	description := voiceStrings.AutoPauseDesc
-	if isResumingAutomatically {
+	if isResumingAutomatically == true {
 		description = voiceStrings.AutoPauseResumeDesc
 	}
 

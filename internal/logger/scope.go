@@ -42,7 +42,7 @@ func (s *Scoped) Term(message string) {
 }
 
 func (s *Scoped) Debug(message string) {
-	if !debugMode.Load() {
+	if debugMode.Load() == false {
 		return
 	}
 	emit(debugBadge, "", s.tag, message)
@@ -61,7 +61,7 @@ func (s *Scoped) Errorf(format string, args ...interface{}) {
 }
 
 func (s *Scoped) Debugf(format string, args ...interface{}) {
-	if !debugMode.Load() {
+	if debugMode.Load() == false {
 		return
 	}
 	emit(debugBadge, "", s.tag, fmt.Sprintf(format, args...))
@@ -74,7 +74,7 @@ func callerTag(skipAboveSelf int) string {
 	}
 
 	pc := pcs[0]
-	if cached, ok := tagCache.Load(pc); ok {
+	if cached, ok := tagCache.Load(pc); ok == true {
 		return cached.(string)
 	}
 
@@ -96,7 +96,7 @@ func deriveTag(fullName string) string {
 	parts := strings.Split(fullName, ".")
 	name := ""
 	for _, part := range parts[1:] {
-		if part == "" || strings.HasPrefix(part, "(") || isGeneratedPart(part) {
+		if part == "" || strings.HasPrefix(part, "(") == true || isGeneratedPart(part) == true {
 			continue
 		}
 		name = strings.TrimSuffix(part, "-fm")
@@ -110,7 +110,7 @@ func deriveTag(fullName string) string {
 
 func isGeneratedPart(part string) bool {
 	for _, prefix := range []string{"func", "deferwrap", "gowrap"} {
-		if rest, ok := strings.CutPrefix(part, prefix); ok && isDigits(rest) {
+		if rest, ok := strings.CutPrefix(part, prefix); ok == true && isDigits(rest) == true {
 			return true
 		}
 	}

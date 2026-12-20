@@ -23,10 +23,10 @@ func TestFindAsset(t *testing.T) {
 	release := sampleRelease()
 
 	asset, ok := release.FindAsset("deno-x86_64-pc-windows-msvc.zip")
-	if !ok || asset.BrowserDownloadURL != "https://example.invalid/windows" {
+	if ok == false || asset.BrowserDownloadURL != "https://example.invalid/windows" {
 		t.Errorf("got %v, %v, want the windows asset", asset, ok)
 	}
-	if _, ok := release.FindAsset("deno-i686-unknown-linux-gnu.zip"); ok {
+	if _, ok := release.FindAsset("deno-i686-unknown-linux-gnu.zip"); ok == true {
 		t.Error("got ok for an asset the release does not publish")
 	}
 }
@@ -103,16 +103,16 @@ func TestFetchBytesHTTPStatus(t *testing.T) {
 
 	_, err := download.FetchBytes(url)
 	var statusErr *download.StatusError
-	if !errors.As(err, &statusErr) || statusErr.Code != http.StatusNotFound {
+	if errors.As(err, &statusErr) == false || statusErr.Code != http.StatusNotFound {
 		t.Fatalf("got %v, want a StatusError with 404", err)
 	}
 	if got := statusErr.Error(); got != url+" returned status 404" {
 		t.Errorf("got %q, want the URL and status named", got)
 	}
-	if _, err := download.FetchRelease(url); !errors.As(err, &statusErr) {
+	if _, err := download.FetchRelease(url); errors.As(err, &statusErr) == false {
 		t.Errorf("got %v from FetchRelease, want a StatusError", err)
 	}
-	if _, err := download.FetchReleases(url); !errors.As(err, &statusErr) {
+	if _, err := download.FetchReleases(url); errors.As(err, &statusErr) == false {
 		t.Errorf("got %v from FetchReleases, want a StatusError", err)
 	}
 }
@@ -123,7 +123,7 @@ func TestFetchJSONMalformed(t *testing.T) {
 	var target map[string]string
 	err := download.FetchJSON(url, &target)
 	var statusErr *download.StatusError
-	if err == nil || errors.As(err, &statusErr) {
+	if err == nil || errors.As(err, &statusErr) == true {
 		t.Errorf("got %v, want a parse error", err)
 	}
 }
@@ -150,7 +150,7 @@ func TestFetchBytesUnreachable(t *testing.T) {
 
 	_, err := download.FetchBytes(url)
 	var statusErr *download.StatusError
-	if err == nil || errors.As(err, &statusErr) {
+	if err == nil || errors.As(err, &statusErr) == true {
 		t.Errorf("got %v, want a connection error rather than a status", err)
 	}
 }

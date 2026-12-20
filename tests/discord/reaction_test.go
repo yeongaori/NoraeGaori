@@ -48,7 +48,7 @@ func TestClearPromptReactionsSkips(t *testing.T) {
 
 	got := requestLines(requests())
 	want := []string{"DELETE " + reactionsPath + "/⬇️/@me"}
-	if !reflect.DeepEqual(got, want) {
+	if reflect.DeepEqual(got, want) == false {
 		t.Errorf("got requests %v, want %v", got, want)
 	}
 }
@@ -61,7 +61,7 @@ func TestClearPromptReactionsAll(t *testing.T) {
 
 	got := requestLines(requests())
 	want := []string{"DELETE " + reactionsPath}
-	if !reflect.DeepEqual(got, want) {
+	if reflect.DeepEqual(got, want) == false {
 		t.Errorf("got requests %v, want %v", got, want)
 	}
 }
@@ -74,7 +74,7 @@ func TestClearPromptReactionsUncached(t *testing.T) {
 
 	got := requestLines(requests())
 	want := []string{"DELETE " + reactionsPath}
-	if !reflect.DeepEqual(got, want) {
+	if reflect.DeepEqual(got, want) == false {
 		t.Errorf("got requests %v, want %v", got, want)
 	}
 }
@@ -98,7 +98,7 @@ func TestRemoveUserReactionRemoves(t *testing.T) {
 
 	got := requestLines(requests())
 	want := []string{"DELETE " + reactionsPath + "/⬇️/bystander"}
-	if !reflect.DeepEqual(got, want) {
+	if reflect.DeepEqual(got, want) == false {
 		t.Errorf("got requests %v, want %v", got, want)
 	}
 }
@@ -115,7 +115,7 @@ func TestClearPromptReactionsOwn(t *testing.T) {
 
 	got := requestLines(requests())
 	want := []string{"DELETE " + reactionsPath, "DELETE " + reactionsPath + "/⬇️/@me"}
-	if !reflect.DeepEqual(got, want) {
+	if reflect.DeepEqual(got, want) == false {
 		t.Errorf("got requests %v, want %v", got, want)
 	}
 }
@@ -127,7 +127,7 @@ func TestClearPromptReactionsKeepsBot(t *testing.T) {
 
 	got := requestLines(requests())
 	want := []string{"DELETE " + reactionsPath}
-	if !reflect.DeepEqual(got, want) {
+	if reflect.DeepEqual(got, want) == false {
 		t.Errorf("got requests %v, want %v", got, want)
 	}
 }

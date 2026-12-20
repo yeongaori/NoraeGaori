@@ -93,7 +93,7 @@ func TestExtractMembersTarXzFull(t *testing.T) {
 	}
 
 	requireClimbToFull(t, reports)
-	if !lastMemberAtFull {
+	if lastMemberAtFull == false {
 		t.Error("100% was reported before the last member was reached, so progress is not measured on the compressed archive")
 	}
 }
@@ -119,7 +119,7 @@ func readSyscalls(t *testing.T) int {
 		t.Fatalf("failed to read /proc/self/io: %v", err)
 	}
 	for _, line := range strings.Split(string(data), "\n") {
-		if value, found := strings.CutPrefix(line, "syscr: "); found {
+		if value, found := strings.CutPrefix(line, "syscr: "); found == true {
 			count, err := strconv.Atoi(value)
 			if err != nil {
 				t.Fatalf("malformed syscr line %q", line)
@@ -190,7 +190,7 @@ func TestExtractWithProgressSteps(t *testing.T) {
 		t.Errorf("ended the progress line %d times, want once", *ended)
 	}
 	log := read()
-	if !strings.Contains(log, "Extracting deno-x86_64-unknown-linux-gnu.zip") || !strings.Contains(log, "Extracted deno-x86_64-unknown-linux-gnu.zip") {
+	if strings.Contains(log, "Extracting deno-x86_64-unknown-linux-gnu.zip") == false || strings.Contains(log, "Extracted deno-x86_64-unknown-linux-gnu.zip") == false {
 		t.Errorf("got log %q, want the start and finish lines", log)
 	}
 }
@@ -209,7 +209,7 @@ func TestExtractWithProgressFailure(t *testing.T) {
 	if *ended != 1 {
 		t.Errorf("ended the progress line %d times, want once even when extraction fails", *ended)
 	}
-	if strings.Contains(read(), "Extracted deno.zip") {
+	if strings.Contains(read(), "Extracted deno.zip") == true {
 		t.Error("a failed extraction was logged as finished")
 	}
 }

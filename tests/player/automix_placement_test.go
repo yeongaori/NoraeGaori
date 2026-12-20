@@ -70,7 +70,7 @@ func planAutoMixWith(t *testing.T, guildID string, incoming *analysis.TrackAnaly
 	fade := autoMixFade(64)
 
 	cs := player.HookNewCrossfadeState()
-	if !cs.HookPlan(player.GetPlayer(guildID), endState, 100, 0, fade, false, 128000) {
+	if cs.HookPlan(player.GetPlayer(guildID), endState, 100, 0, fade, false, 128000) == false {
 		t.Fatal("plan returned false, want an armed transition")
 	}
 	t.Cleanup(cs.HookAbort)
@@ -99,10 +99,10 @@ func TestPlaceTransitionLastBar(t *testing.T) {
 	if seek := argumentAfter(args, "-ss"); seek != "0.295" {
 		t.Errorf("incoming seek %q, want 0.295: the first downbeat at 0.3s pulled back by the 5ms the outgoing downbeat sits into its frame", seek)
 	}
-	if filter := argumentAfter(args, "-af"); !strings.Contains(filter, "atempo=1.0240") {
+	if filter := argumentAfter(args, "-af"); strings.Contains(filter, "atempo=1.0240") == false {
 		t.Errorf("filter %q, want the incoming song sped to 128/125", filter)
 	}
-	if *cs.HookTrimBLead() {
+	if *cs.HookTrimBLead() == true {
 		t.Error("a beatmatched plan trims the incoming lead silence, which would push its downbeats off the grid")
 	}
 }
@@ -138,7 +138,7 @@ func TestPlaceTransitionUnmatchable(t *testing.T) {
 	if filter := argumentAfter(args, "-af"); filter != "" {
 		t.Errorf("filter %q, want no tempo change", filter)
 	}
-	if !*cs.HookTrimBLead() {
+	if *cs.HookTrimBLead() == false {
 		t.Error("a fade from the top of the song keeps its lead silence, want it trimmed")
 	}
 }
@@ -182,7 +182,7 @@ func TestCrossfadePlanNamesSide(t *testing.T) {
 	planAutoMix(t, "placemissing", nil)
 
 	want := "analysis unavailable (outgoing tail present, next head missing)"
-	if !strings.Contains(readLog(), want) {
+	if strings.Contains(readLog(), want) == false {
 		t.Errorf("got plan inputs without %q", want)
 	}
 }
@@ -197,7 +197,7 @@ func TestCrossfadePlanLogsMissingURL(t *testing.T) {
 	cs := player.HookNewCrossfadeState()
 	t.Cleanup(cs.HookAbort)
 	for attempt := range 3 {
-		if cs.HookPlan(player.GetPlayer(guildID), endState, 100, 0, fade, false, 128000) {
+		if cs.HookPlan(player.GetPlayer(guildID), endState, 100, 0, fade, false, 128000) == true {
 			t.Fatalf("got plan %d armed, want no plan without a cached stream URL", attempt)
 		}
 	}
@@ -237,7 +237,7 @@ func checkPlanOnAnalysis(t *testing.T) {
 	readLog := logtest.Capture(t)
 	cs, endState, fade, next := setupPendingHeadPlan(t, guildID, 1, 64)
 
-	if cs.HookPlan(player.GetPlayer(guildID), endState, 100, 0, fade, false, 128000) {
+	if cs.HookPlan(player.GetPlayer(guildID), endState, 100, 0, fade, false, 128000) == true {
 		t.Fatalf("got a plan with %.1fs left and the head analysis pending, want a wait", float64(9000-100)/50)
 	}
 	player.HookPreCacheStoreMu.Lock()
@@ -248,11 +248,11 @@ func checkPlanOnAnalysis(t *testing.T) {
 	cs.HookPlan(player.GetPlayer(guildID), endState, 150, 0, fade, false, 128000)
 	inputs := ""
 	for _, line := range strings.Split(readLog(), "\n") {
-		if strings.Contains(line, "recipe") {
+		if strings.Contains(line, "recipe") == true {
 			inputs = line
 		}
 	}
-	if !strings.Contains(inputs, "bpmA=128.0 bpmB=125.0") {
+	if strings.Contains(inputs, "bpmA=128.0 bpmB=125.0") == false {
 		t.Errorf("got plan inputs %q, want both BPMs once the analysis arrived", inputs)
 	}
 }
@@ -283,7 +283,7 @@ func TestCrossfadePlanWaitsForHead(t *testing.T) {
 		const guildID = "placewait"
 		cs, endState, fade, _ := setupPendingHeadPlan(t, guildID, 1, 64)
 
-		if cs.HookPlan(player.GetPlayer(guildID), endState, 100, 0, fade, false, 128000) {
+		if cs.HookPlan(player.GetPlayer(guildID), endState, 100, 0, fade, false, 128000) == true {
 			t.Errorf("got a plan with %.1fs left and the head analysis pending, want a wait", float64(9000-100)/50)
 		}
 	})
@@ -293,10 +293,10 @@ func TestCrossfadePlanWaitsForHead(t *testing.T) {
 		readLog := logtest.Capture(t)
 		cs, endState, fade, _ := setupPendingHeadPlan(t, guildID, 1, 64)
 
-		if !cs.HookPlan(player.GetPlayer(guildID), endState, 7400, 0, fade, false, 128000) {
+		if cs.HookPlan(player.GetPlayer(guildID), endState, 7400, 0, fade, false, 128000) == false {
 			t.Fatal("got no plan at the deadline, want one without the head analysis")
 		}
-		if want := "analysis unavailable (outgoing tail present, next head missing)"; !strings.Contains(readLog(), want) {
+		if want := "analysis unavailable (outgoing tail present, next head missing)"; strings.Contains(readLog(), want) == false {
 			t.Errorf("got plan inputs without %q", want)
 		}
 	})
@@ -307,7 +307,7 @@ func TestCrossfadePlanWaitsForHead(t *testing.T) {
 		const guildID = "placewaitother"
 		cs, endState, fade, _ := setupPendingHeadPlan(t, guildID, 0, 64)
 
-		if !cs.HookPlan(player.GetPlayer(guildID), endState, 100, 0, fade, false, 128000) {
+		if cs.HookPlan(player.GetPlayer(guildID), endState, 100, 0, fade, false, 128000) == false {
 			t.Error("got no plan with only the playing song's analysis pending, want one")
 		}
 	})
@@ -318,10 +318,10 @@ func TestCrossfadePlanWaitsForHead(t *testing.T) {
 		const guildID = "placewaitoutro"
 		cs, endState, fade, _ := setupPendingHeadPlan(t, guildID, 1, 48)
 
-		if cs.HookPlan(player.GetPlayer(guildID), endState, 7850, 0, fade, false, 128000) {
+		if cs.HookPlan(player.GetPlayer(guildID), endState, 7850, 0, fade, false, 128000) == true {
 			t.Error("got a plan with 23.0s left before the outro deadline, want a wait")
 		}
-		if !cs.HookPlan(player.GetPlayer(guildID), endState, 7900, 0, fade, false, 128000) {
+		if cs.HookPlan(player.GetPlayer(guildID), endState, 7900, 0, fade, false, 128000) == false {
 			t.Error("got no plan at the outro deadline, want one")
 		}
 	})

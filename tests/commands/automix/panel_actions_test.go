@@ -79,13 +79,13 @@ func TestPanelRoutesMixingSettings(t *testing.T) {
 	automix.HookRegisterPanelRoutes()
 	fixture := panelFixture(t, 3)
 
-	if !discord.HandleComponentRoute(fixture.Session, fixture.Component(automix.HookMixingSettingsRoute)) {
+	if discord.HandleComponentRoute(fixture.Session, fixture.Component(automix.HookMixingSettingsRoute)) == false {
 		t.Fatalf("the custom ID %q is not routed", automix.HookMixingSettingsRoute)
 	}
 
 	sent := fixture.Requests()
 	commandtest.WantSingleResponse(t, sent, discordgo.InteractionResponseChannelMessageWithSource)
-	if !discordtest.IsEphemeral(&sent[0]) {
+	if discordtest.IsEphemeral(&sent[0]) == false {
 		t.Error("the mixing settings were not sent privately")
 	}
 	commandtest.WantReplyText(t, sent, messages.T(commandtest.GuildID).SettingsPanel.Categories["mixing"])
@@ -139,14 +139,14 @@ func TestPickTransitionOpensEditor(t *testing.T) {
 			if len(sent) != 2 {
 				t.Fatalf("sent %d requests, want the editor reply and the panel refresh", len(sent))
 			}
-			if !discordtest.IsEphemeral(&sent[0]) {
+			if discordtest.IsEphemeral(&sent[0]) == false {
 				t.Error("the editor reply was not private")
 			}
 			if sent[1].Method != http.MethodPatch || sent[1].Path != panelEditPath {
 				t.Errorf("the second request is %s %s, want PATCH %s", sent[1].Method, sent[1].Path, panelEditPath)
 			}
 
-			if !check.wantEditor {
+			if check.wantEditor == false {
 				commandtest.WantReplyText(t, sent[:1], messages.T(commandtest.GuildID).AutoMixPanel.SongGone)
 				return
 			}
@@ -189,7 +189,7 @@ func checkStylePick(t *testing.T, check *transitionStyleCheck) {
 	if components, _ := discordtest.JSONAt(t, sent[0].Body, "data", "components").([]any); (len(components) == 0) != check.wantClosed {
 		t.Errorf("the editor kept %d component rows, want closed=%v", len(components), check.wantClosed)
 	}
-	if !check.wantSaved {
+	if check.wantSaved == false {
 		return
 	}
 	if refresh := &sent[1]; refresh.Method != http.MethodPatch || refresh.Path != "/channels/"+discordtest.ChannelID+"/messages/"+discordtest.PanelMessageID {
@@ -216,7 +216,7 @@ func TestChooseStyleChecksRequester(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := panelFixture(t, 3)
 			presser := discordtest.Member(commandtest.GuildID, commandtest.OtherID)
-			if testCase.isAdmin {
+			if testCase.isAdmin == true {
 				presser.Permissions = discordgo.PermissionAdministrator
 			}
 			ic := discordtest.ComponentInteraction(commandtest.GuildID, automix.HookTransitionStyleRoute, presser, volumeStyle)
@@ -230,12 +230,12 @@ func TestChooseStyleChecksRequester(t *testing.T) {
 			if isSaved := maps.Collect(saved.SongAt(0).AutoMixOverrides().All())[string(transition.CategoryVolumeOut)] == volumeStyle; isSaved != testCase.wantSaved {
 				t.Errorf("the saved song style is wrong (err %v)", err)
 			}
-			if testCase.wantSaved {
+			if testCase.wantSaved == true {
 				return
 			}
 			sent := fixture.Requests()
 			commandtest.WantReplyText(t, sent, messages.T(commandtest.GuildID).AutoMixPanel.OnlyRequesterOrAdmin)
-			if isEphemeral := discordtest.IsEphemeral(commandtest.LastRequest(t, sent)); !isEphemeral {
+			if isEphemeral := discordtest.IsEphemeral(commandtest.LastRequest(t, sent)); isEphemeral == false {
 				t.Errorf("reply ephemeral = %v, want %v", isEphemeral, true)
 			}
 		})
@@ -319,7 +319,7 @@ func TestPanelOpenButtons(t *testing.T) {
 		t.Fatalf("built %d buttons, want one", len(buttons))
 	}
 	button, ok := buttons[0].(discordgo.Button)
-	if !ok {
+	if ok == false {
 		t.Fatalf("built %T, want a discordgo.Button", buttons[0])
 	}
 	if want := messages.T(commandtest.GuildID).AutoMixPanel.OpenButton; button.Label != want {
@@ -340,14 +340,14 @@ func TestPanelOpenButtons(t *testing.T) {
 		t.Run(check.name, func(t *testing.T) {
 			fixture := panelFixture(t, check.songCount)
 
-			if !discord.HandleComponentRoute(fixture.Session, fixture.Component(button.CustomID)) {
+			if discord.HandleComponentRoute(fixture.Session, fixture.Component(button.CustomID)) == false {
 				t.Fatalf("the button custom ID %q is not routed", button.CustomID)
 			}
 
 			sent := fixture.Requests()
 			commandtest.WantSingleResponse(t, sent, discordgo.InteractionResponseChannelMessageWithSource)
 			if discordtest.IsEphemeral(&sent[0]) != check.wantEphemeral {
-				t.Errorf("reply ephemeral = %v, want %v", !check.wantEphemeral, check.wantEphemeral)
+				t.Errorf("reply ephemeral = %v, want %v", check.wantEphemeral == false, check.wantEphemeral)
 			}
 			commandtest.WantReplyText(t, sent, check.wantText(messages.T(commandtest.GuildID)))
 		})

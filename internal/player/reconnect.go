@@ -23,11 +23,11 @@ func isDiscordUnreachable(err error) bool {
 	if err == nil {
 		return false
 	}
-	if errors.Is(err, discordgo.ErrWSNotFound) || errors.Is(err, context.DeadlineExceeded) {
+	if errors.Is(err, discordgo.ErrWSNotFound) == true || errors.Is(err, context.DeadlineExceeded) == true {
 		return true
 	}
 	errMsg := err.Error()
-	return strings.Contains(errMsg, "timeout waiting for voice") || isVoiceError(errMsg)
+	return strings.Contains(errMsg, "timeout waiting for voice") == true || isVoiceError(errMsg) == true
 }
 
 func markAwaitingDiscord(guildID string) {
@@ -56,7 +56,7 @@ func takeAwaitingDiscord() []string {
 
 func ResumeAfterReconnect(session *discordgo.Session) {
 	for _, guildID := range takeAwaitingDiscord() {
-		if !canResumeAfterOutage(guildID) {
+		if canResumeAfterOutage(guildID) == false {
 			continue
 		}
 		logger.Infof("Resuming playback for guild %s after reconnecting to Discord", guildID)
@@ -69,7 +69,7 @@ func canResumeAfterOutage(guildID string) bool {
 	player.mu.Lock()
 	isPaused := player.Paused
 	player.mu.Unlock()
-	if isPaused {
+	if isPaused == true {
 		return false
 	}
 

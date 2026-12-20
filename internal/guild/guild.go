@@ -34,7 +34,7 @@ func (cache *settingCache) load(guildID string) (string, error) {
 	}
 
 	cache.mu.RLock()
-	if cache.isLoaded[guildID] {
+	if cache.isLoaded[guildID] == true {
 		val := cache.values[guildID]
 		cache.mu.RUnlock()
 		return val, nil
@@ -48,7 +48,7 @@ func (cache *settingCache) load(guildID string) (string, error) {
 	).Scan(&stored)
 
 	value := ""
-	if err == nil && stored.Valid {
+	if err == nil && stored.Valid == true {
 		value = stored.String
 	} else if err != nil && err != sql.ErrNoRows {
 		return "", fmt.Errorf("failed to get guild %s: %w", cache.column, err)

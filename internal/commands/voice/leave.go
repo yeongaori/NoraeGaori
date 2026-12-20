@@ -17,7 +17,7 @@ func HandleLeave(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Voice.BotNotInVoice)
 		return nil
 	}
-	if !guardVoiceAccess(s, i, leaveAction, "", botChannelID) {
+	if guardVoiceAccess(s, i, leaveAction, "", botChannelID) == false {
 		return nil
 	}
 
@@ -36,7 +36,7 @@ func leaveVoice(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	}
 
 	description := messages.T(i.GuildID).Voice.LeaveSuccessDesc
-	if hasQueuedSongs(i.GuildID) {
+	if hasQueuedSongs(i.GuildID) == true {
 		description = messages.T(i.GuildID).Voice.LeavePausedDesc
 	}
 	_ = discord.UpdateResponseEmbed(s, i, messages.CreateSuccessEmbed(messages.T(i.GuildID).Voice.LeaveSuccessTitle, description))

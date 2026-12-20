@@ -62,7 +62,7 @@ func deliverNowPlaying(sender embedSender, guildID string, song *queue.Song, q *
 		_, err := sender.ChannelMessageEditEmbed(loadingMsg.ChannelID, loadingMsg.ID, nowPlayingEmbed)
 		if err != nil {
 			logger.Warnf("Failed to update loading message: %v", err)
-			if q.Settings().ShowStartedTrack {
+			if q.Settings().ShowStartedTrack == true {
 				if _, sendErr := sender.ChannelMessageSendEmbed(q.TextChannelID(), nowPlayingEmbed); sendErr != nil {
 					logger.Warnf("Failed to send the now playing message: %v", sendErr)
 				}
@@ -70,7 +70,7 @@ func deliverNowPlaying(sender embedSender, guildID string, song *queue.Song, q *
 		}
 
 		DeleteLoadingMessage(guildID)
-	} else if q.Settings().ShowStartedTrack {
+	} else if q.Settings().ShowStartedTrack == true {
 		embed := songEmbed(guildID, messages.ColorSuccess, messages.T(guildID).Player.NowPlaying, "", song)
 		if _, err := sender.ChannelMessageSendEmbed(q.TextChannelID(), embed); err != nil {
 			logger.Warnf("Failed to send the now playing message: %v", err)
@@ -123,7 +123,7 @@ func (notices *guildMessages) remove(guildID string) {
 
 func sendReconnectMessage(session *discordgo.Session, guildID string, song *queue.Song) {
 	textChannelID, ok := textChannelOf(guildID)
-	if !ok {
+	if ok == false {
 		return
 	}
 
@@ -143,7 +143,7 @@ func postRateLimitNotice(sender embedSender, guildID string, song *queue.Song) {
 		return
 	}
 	textChannelID, ok := textChannelOf(guildID)
-	if !ok {
+	if ok == false {
 		return
 	}
 
@@ -158,7 +158,7 @@ func postRateLimitNotice(sender embedSender, guildID string, song *queue.Song) {
 
 func sendSongErrorMessage(session *discordgo.Session, guildID string, song *queue.Song, reason string) {
 	textChannelID, ok := textChannelOf(guildID)
-	if !ok {
+	if ok == false {
 		logger.Warnf("Cannot send error message - no text channel for guild: %s", guildID)
 		return
 	}
@@ -173,7 +173,7 @@ func sendCrashMessage(session *discordgo.Session, guildID string, song *queue.So
 
 func sendEndMessage(session *discordgo.Session, guildID, reason string, isLeaving bool) {
 	textChannelID, ok := textChannelOf(guildID)
-	if !ok {
+	if ok == false {
 		logger.Debugf("Cannot send playback end message: no queue or text channel")
 		return
 	}
@@ -190,12 +190,12 @@ func playbackEndEmbed(guildID, reason string, isLeaving bool) *discordgo.Message
 	switch reason {
 	case "empty":
 		description, footer = playerStrings.LeavingEmptyDesc, playerStrings.LeavingEmptyFooter
-		if !isLeaving {
+		if isLeaving == false {
 			description, footer = playerStrings.QueueFinishedDesc, playerStrings.StayingFooter
 		}
 	case "error":
 		description, footer, color = playerStrings.LeavingErrorDesc, playerStrings.LeavingErrorFooter, messages.ColorError
-		if !isLeaving {
+		if isLeaving == false {
 			footer = playerStrings.StayingFooter
 		}
 	}

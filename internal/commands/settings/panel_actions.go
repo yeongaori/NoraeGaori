@@ -11,7 +11,7 @@ import (
 
 func switchCategory(s *discordgo.Session, ic *discordgo.InteractionCreate, target *panelTarget) {
 	category, isSelected := discord.SelectedValue(ic)
-	if !isSelected || !isVisibleCategory(category, target.isAdmin) {
+	if isSelected == false || isVisibleCategory(category, target.isAdmin) == false {
 		return
 	}
 	refreshPanel(s, ic, &panelTarget{isAdmin: target.isAdmin, category: category})
@@ -19,12 +19,12 @@ func switchCategory(s *discordgo.Session, ic *discordgo.InteractionCreate, targe
 
 func pickSetting(s *discordgo.Session, ic *discordgo.InteractionCreate, target *panelTarget) {
 	key, isSelected := discord.SelectedValue(ic)
-	if !isSelected {
+	if isSelected == false {
 		return
 	}
 
 	spec, found := findSetting(key)
-	if !found || !allowedToEdit(s, ic, spec) {
+	if found == false || allowedToEdit(s, ic, spec) == false {
 		return
 	}
 
@@ -37,7 +37,7 @@ func pickSetting(s *discordgo.Session, ic *discordgo.InteractionCreate, target *
 
 func toggleSetting(s *discordgo.Session, ic *discordgo.InteractionCreate, target *panelTarget, spec *settingSpec) {
 	current, isRead := currentValue(ic.GuildID, spec)
-	if !isRead {
+	if isRead == false {
 		respondPanelError(s, ic, panelStrings(ic.GuildID).ReadFailed)
 		return
 	}
@@ -53,16 +53,16 @@ func openSettingModal(s *discordgo.Session, ic *discordgo.InteractionCreate, tar
 
 func submitSettingModal(s *discordgo.Session, ic *discordgo.InteractionCreate, target *panelTarget) {
 	components, isModal := discord.ModalComponents(ic)
-	if !isModal {
+	if isModal == false {
 		return
 	}
 
 	spec, found := findSetting(target.key)
-	if !found || !allowedToEdit(s, ic, spec) {
+	if found == false || allowedToEdit(s, ic, spec) == false {
 		return
 	}
 
-	if value, found := findModalValue(components); found {
+	if value, found := findModalValue(components); found == true {
 		writeSetting(s, ic, target, spec, value)
 	}
 }
@@ -76,7 +76,7 @@ func writeSetting(s *discordgo.Session, ic *discordgo.InteractionCreate, target 
 }
 
 func allowedToEdit(s *discordgo.Session, ic *discordgo.InteractionCreate, spec *settingSpec) bool {
-	if !spec.adminOnly || discord.IsAdminMember(s, ic.GuildID, ic.Member) {
+	if spec.adminOnly == false || discord.IsAdminMember(s, ic.GuildID, ic.Member) == true {
 		return true
 	}
 	respondPanelError(s, ic, panelStrings(ic.GuildID).NotAdmin)

@@ -63,7 +63,7 @@ func JoinVoice(session *discordgo.Session, guildID, channelID string) (voiceConn
 	conn := player.VoiceConn
 	isJoined := conn != nil && player.VoiceChannelID == channelID
 	player.mu.Unlock()
-	if isJoined {
+	if isJoined == true {
 		return conn, nil
 	}
 	player.setVoice(nil, "")
@@ -71,7 +71,7 @@ func JoinVoice(session *discordgo.Session, guildID, channelID string) (voiceConn
 	session.RLock()
 	existingVC, exists := session.VoiceConnections[guildID]
 	session.RUnlock()
-	if exists && existingVC != nil {
+	if exists == true && existingVC != nil {
 		logger.Infof("Found stale session voice connection, disconnecting for guild: %s", guildID)
 		_ = disconnectVoice(wrapVoiceConn(existingVC), 5*time.Second)
 	}

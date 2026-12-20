@@ -193,7 +193,7 @@ func AnalyzeTrackSamples(samples []float32, sampleRate float64) (*TrackAnalysis,
 	}
 
 	_, periodFrames := estimateTempo(novelty, frameRate)
-	if periodFrames <= 0 || math.IsNaN(periodFrames) || math.IsInf(periodFrames, 0) {
+	if periodFrames <= 0 || math.IsNaN(periodFrames) == true || math.IsInf(periodFrames, 0) == true {
 		return nil, fmt.Errorf("degenerate tempo estimate")
 	}
 

@@ -36,7 +36,7 @@ func TestAcquireFFmpegHoldsBuild(t *testing.T) {
 
 	dependency.HookFfmpegSlot.HookReplace(next)
 	dependency.HookRemoveRetired()
-	if !exists(old.Path) {
+	if exists(old.Path) == false {
 		t.Fatal("a build still held by a stream was removed")
 	}
 	if dependency.AcquireFFmpeg() != next {
@@ -44,10 +44,10 @@ func TestAcquireFFmpegHoldsBuild(t *testing.T) {
 	}
 
 	held.Release()
-	if exists(old.Path) {
+	if exists(old.Path) == true {
 		t.Error("the retired build was kept after its last holder released it")
 	}
-	if !exists(next.Path) {
+	if exists(next.Path) == false {
 		t.Error("the active build was removed")
 	}
 }
@@ -67,7 +67,7 @@ func TestRemoveRetiredRetries(t *testing.T) {
 
 	*dependency.HookRemoveDirectory = os.RemoveAll
 	dependency.HookRemoveRetired()
-	if exists(old.Path) || len(*dependency.HookRetiredBinaries) != 0 {
+	if exists(old.Path) == true || len(*dependency.HookRetiredBinaries) != 0 {
 		t.Error("the retry did not remove the retired build")
 	}
 }
@@ -100,7 +100,7 @@ func TestRemoveRetiredKeepsActive(t *testing.T) {
 	dependency.HookFfmpegSlot.HookReplace(&dependency.Binary{Tool: "ffmpeg", Version: old.Version, Path: old.Path})
 	dependency.HookRemoveRetired()
 
-	if !exists(old.Path) {
+	if exists(old.Path) == false {
 		t.Error("the reactivated build was removed")
 	}
 	for _, binary := range *dependency.HookRetiredBinaries {
@@ -115,7 +115,7 @@ func TestAcquireFFmpegPathFallback(t *testing.T) {
 
 	binary := dependency.AcquireFFmpeg()
 	defer binary.Release()
-	if binary.Path != "ffmpeg" || !*binary.HookIsSystem() {
+	if binary.Path != "ffmpeg" || *binary.HookIsSystem() == false {
 		t.Errorf("got %+v, want ffmpeg from PATH before anything is prepared", binary)
 	}
 }

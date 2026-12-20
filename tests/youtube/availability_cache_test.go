@@ -19,12 +19,12 @@ func TestSaveAvailabilityEvictsOldest(t *testing.T) {
 		youtube.HookSaveAvailability(fmt.Sprintf("https://www.youtube.com/watch?v=filler%d", index), &youtube.AvailabilityResult{Available: true})
 	}
 
-	if _, ok := youtube.HookLoadAvailability(oldest); ok {
+	if _, ok := youtube.HookLoadAvailability(oldest); ok == true {
 		t.Error("the oldest entry survived, so the cache is not bounded")
 	}
 
 	newest := fmt.Sprintf("https://www.youtube.com/watch?v=filler%d", youtube.HookAvailabilityCacheCapacity-1)
-	if _, ok := youtube.HookLoadAvailability(newest); !ok {
+	if _, ok := youtube.HookLoadAvailability(newest); ok == false {
 		t.Error("the newest entry was evicted, want it kept")
 	}
 
@@ -42,7 +42,7 @@ func TestLoadAvailabilityKeepsAlive(t *testing.T) {
 
 	for index := 0; index < youtube.HookAvailabilityCacheCapacity-1; index++ {
 		youtube.HookSaveAvailability(fmt.Sprintf("https://www.youtube.com/watch?v=filler%d", index), &youtube.AvailabilityResult{Available: true})
-		if _, ok := youtube.HookLoadAvailability(kept); !ok {
+		if _, ok := youtube.HookLoadAvailability(kept); ok == false {
 			t.Fatalf("the entry was evicted after %d insertions despite being read", index+1)
 		}
 	}
@@ -59,11 +59,11 @@ func TestLoadAvailabilityExpired(t *testing.T) {
 	*(*youtube.HookAvailabilityCacheEntries)[expired].HookTimestamp() = time.Now().Add(-youtube.HookAvailabilityCacheTTL - time.Second)
 	youtube.HookAvailabilityCacheMutex.Unlock()
 
-	if _, ok := youtube.HookLoadAvailability(expired); ok {
+	if _, ok := youtube.HookLoadAvailability(expired); ok == true {
 		t.Error("an expired entry was served, want a miss")
 	}
 
-	if _, exists := (*youtube.HookAvailabilityCacheEntries)[expired]; exists {
+	if _, exists := (*youtube.HookAvailabilityCacheEntries)[expired]; exists == true {
 		t.Error("the expired entry was left behind, want it dropped on read")
 	}
 }
@@ -81,10 +81,10 @@ func TestSaveAvailabilityRefreshes(t *testing.T) {
 	}
 
 	cached, ok := youtube.HookLoadAvailability(refreshed)
-	if !ok {
+	if ok == false {
 		t.Fatal("the refreshed entry is missing")
 	}
-	if !cached.Available || !cached.IsLive || cached.Error != "" {
+	if cached.Available == false || cached.IsLive == false || cached.Error != "" {
 		t.Errorf("cached = %+v, want the newer result", cached)
 	}
 }

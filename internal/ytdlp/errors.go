@@ -4,7 +4,7 @@ import "strings"
 
 func IsDefinitiveUnavailable(errorMsg string) bool {
 	errorLower := strings.ToLower(errorMsg)
-	if strings.Contains(errorLower, "requested format is not available") {
+	if strings.Contains(errorLower, "requested format is not available") == true {
 		return false
 	}
 	definitivePatterns := []string{
@@ -27,7 +27,7 @@ func IsDefinitiveUnavailable(errorMsg string) bool {
 		"account associated with this video has been terminated",
 	}
 	for _, pattern := range definitivePatterns {
-		if strings.Contains(errorLower, pattern) {
+		if strings.Contains(errorLower, pattern) == true {
 			return true
 		}
 	}
@@ -42,7 +42,7 @@ func IsRateLimitError(errorMsg string) bool {
 		"rate-limited by youtube",
 	}
 	for _, pattern := range rateLimitPatterns {
-		if strings.Contains(errorLower, pattern) {
+		if strings.Contains(errorLower, pattern) == true {
 			return true
 		}
 	}
@@ -69,7 +69,7 @@ func IsNetworkError(errorMsg string) bool {
 		"broken pipe",
 	}
 	for _, pattern := range networkPatterns {
-		if strings.Contains(errorLower, pattern) {
+		if strings.Contains(errorLower, pattern) == true {
 			return true
 		}
 	}

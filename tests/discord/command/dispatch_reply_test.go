@@ -58,7 +58,7 @@ func TestHandleInteractionRefusals(t *testing.T) {
 				}
 			}
 			sent := requests()
-			if check.wantNoReply {
+			if check.wantNoReply == true {
 				if len(sent) != 0 {
 					t.Errorf("sent %v, want no reply", sent)
 				}
@@ -67,7 +67,7 @@ func TestHandleInteractionRefusals(t *testing.T) {
 			if len(sent) != 1 {
 				t.Fatalf("sent %d replies, want one", len(sent))
 			}
-			if text := discordtest.EmbedText(discordtest.ReplyEmbed(t, &sent[0])); !strings.Contains(text, check.wantReply) {
+			if text := discordtest.EmbedText(discordtest.ReplyEmbed(t, &sent[0])); strings.Contains(text, check.wantReply) == false {
 				t.Errorf("the reply %q does not contain %q", text, check.wantReply)
 			}
 		})

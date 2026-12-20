@@ -25,7 +25,7 @@ func registeredToggle(t *testing.T, name string) *command.Command {
 
 	settings.RegisterToggle(toggleCommandStrings, name)
 	registered, found := command.Snapshot()[name]
-	if !found {
+	if found == false {
 		t.Fatalf("%s was not registered", name)
 	}
 	return registered
@@ -40,7 +40,7 @@ func wantToggleOption(t *testing.T, name string, option *discordgo.ApplicationCo
 	if len(option.Choices) != 2 || option.Choices[0].Value != settings.HookValueOn || option.Choices[1].Value != settings.HookValueOff {
 		t.Errorf("%s offers choices %+v, want on and off", name, option.Choices)
 	}
-	if option.Required {
+	if option.Required == true {
 		t.Errorf("%s requires its setting option, want it optional so the bare command opens the menu", name)
 	}
 }
@@ -53,7 +53,7 @@ func TestRegisterTogglePlain(t *testing.T) {
 			t.Fatalf("%s has %d options, want 1", name, len(registered.Options))
 		}
 		wantToggleOption(t, name, registered.Options[0])
-		if registered.Description != name+" description" || registered.TextOnly || registered.Handler == nil {
+		if registered.Description != name+" description" || registered.TextOnly == true || registered.Handler == nil {
 			t.Errorf("%s registered as %+v, want a described slash command with a handler", name, registered)
 		}
 	}
@@ -88,7 +88,7 @@ func TestRegisterToggleNumberLimits(t *testing.T) {
 		if number.Description != testCase.name+" "+testCase.option {
 			t.Errorf("%s %s description is %q", testCase.name, testCase.option, number.Description)
 		}
-		if number.Required {
+		if number.Required == true {
 			t.Errorf("%s requires its %s option, want it optional", testCase.name, testCase.option)
 		}
 		if number.MinValue == nil || *number.MinValue != testCase.min || number.MaxValue != testCase.max {
@@ -106,10 +106,10 @@ func TestRegisterToggleOnlyToggles(t *testing.T) {
 	settings.Register(toggleCommandStrings)
 
 	for name, registered := range command.Snapshot() {
-		if len(registered.Options) == 0 || !isToggleOption(registered.Options[0]) {
+		if len(registered.Options) == 0 || isToggleOption(registered.Options[0]) == false {
 			continue
 		}
-		if spec, found := settings.HookFindSetting(name); !found || *spec.HookKind() != settings.HookSettingToggle {
+		if spec, found := settings.HookFindSetting(name); found == false || *spec.HookKind() != settings.HookSettingToggle {
 			t.Errorf("%s is registered as an on/off command, but it is not a toggle setting", name)
 		}
 	}

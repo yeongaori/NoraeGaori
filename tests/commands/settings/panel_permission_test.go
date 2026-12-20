@@ -51,7 +51,7 @@ func componentInteraction(customID string, member *discordgo.Member, values ...s
 func TestCanEditAdminSettingsAdmin(t *testing.T) {
 	session := guildSession(t)
 
-	if !discord.IsAdminMember(session, checkGuildID, memberWithRoles("boss", adminRoleID)) {
+	if discord.IsAdminMember(session, checkGuildID, memberWithRoles("boss", adminRoleID)) == false {
 		t.Error("a member holding the Administrator role was refused")
 	}
 }
@@ -59,10 +59,10 @@ func TestCanEditAdminSettingsAdmin(t *testing.T) {
 func TestCanEditAdminSettingsMember(t *testing.T) {
 	session := guildSession(t)
 
-	if discord.IsAdminMember(session, checkGuildID, memberWithRoles("regular", memberRoleID)) {
+	if discord.IsAdminMember(session, checkGuildID, memberWithRoles("regular", memberRoleID)) == true {
 		t.Error("a member without the Administrator role was allowed")
 	}
-	if discord.IsAdminMember(session, checkGuildID, memberWithRoles("roleless")) {
+	if discord.IsAdminMember(session, checkGuildID, memberWithRoles("roleless")) == true {
 		t.Error("a member with no roles at all was allowed")
 	}
 }
@@ -70,7 +70,7 @@ func TestCanEditAdminSettingsMember(t *testing.T) {
 func TestAllowedToEditOpen(t *testing.T) {
 	session := guildSession(t)
 
-	if !settings.HookAllowedToEdit(session, componentInteraction("", memberWithRoles("regular", memberRoleID)), specFor(t, "sponsorblock")) {
+	if settings.HookAllowedToEdit(session, componentInteraction("", memberWithRoles("regular", memberRoleID)), specFor(t, "sponsorblock")) == false {
 		t.Error("a plain member was refused a non-admin setting")
 	}
 }
@@ -78,7 +78,7 @@ func TestAllowedToEditOpen(t *testing.T) {
 func TestAllowedToEditAdminOnly(t *testing.T) {
 	session := guildSession(t)
 
-	if !settings.HookAllowedToEdit(session, componentInteraction("", memberWithRoles("boss", adminRoleID)), specFor(t, "prefix")) {
+	if settings.HookAllowedToEdit(session, componentInteraction("", memberWithRoles("boss", adminRoleID)), specFor(t, "prefix")) == false {
 		t.Error("an administrator was refused an admin-only setting")
 	}
 }
@@ -94,7 +94,7 @@ func assertSponsorBlockKept(t *testing.T, fire func()) {
 	fire()
 
 	after, ok := settings.HookCurrentValue(checkGuildID, spec)
-	if !ok {
+	if ok == false {
 		t.Fatal("could not read sponsorblock back")
 	}
 	if after != settings.HookValueOn {
@@ -153,7 +153,7 @@ func TestCreateLanguageChoicesAll(t *testing.T) {
 		}
 		values = append(values, value)
 	}
-	if want := messages.AvailableLocales(); !slices.Equal(values, want) || !slices.Contains(values, "ko") {
+	if want := messages.AvailableLocales(); slices.Equal(values, want) == false || slices.Contains(values, "ko") == false {
 		t.Errorf("language choices = %v, want every locale file %v including ko", values, want)
 	}
 }

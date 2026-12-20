@@ -39,7 +39,7 @@ func MissingLabels(panel *messages.AutoMixPanelMessages) []string {
 			missing = append(missing, string(category))
 		}
 		for _, style := range transition.StyleValues(category)[1:] {
-			if key := styleLabelKey(category, style); panel.StyleLabels[key] == "" && !slices.Contains(missing, key) {
+			if key := styleLabelKey(category, style); panel.StyleLabels[key] == "" && slices.Contains(missing, key) == false {
 				missing = append(missing, key)
 			}
 		}
@@ -67,7 +67,7 @@ func tabLabel(guildID, tab string) string {
 }
 
 func autoValueLabel(guildID string, row *transitionRow, category transition.Category) string {
-	if category.IsStyle() {
+	if category.IsStyle() == true {
 		return styleLabel(guildID, category, transition.StyleOf(row.auto, category))
 	}
 	if row.overlap == nil {
@@ -79,14 +79,14 @@ func autoValueLabel(guildID string, row *transitionRow, category transition.Cate
 	case transition.CategoryLength:
 		return lengthLabel(guildID, row.overlap)
 	}
-	if row.overlap.Beatmatched {
+	if row.overlap.Beatmatched == true {
 		return styleLabel(guildID, category, "on")
 	}
 	return styleLabel(guildID, category, "off")
 }
 
 func effectiveValueLabel(guildID string, row *transitionRow, category transition.Category) string {
-	if category.IsStyle() {
+	if category.IsStyle() == true {
 		return styleLabel(guildID, category, transition.StyleOf(&row.resolved.Recipe, category))
 	}
 	if value := row.override(category); value != transition.StyleAuto {

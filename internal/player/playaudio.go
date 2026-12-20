@@ -24,8 +24,8 @@ func readFadeSettings(q *queue.Queue) fadeSettings {
 		fadeIn:         q.Settings().FadeIn,
 		fadeOut:        q.Settings().FadeOut,
 		autoMix:        q.Settings().AutoMix,
-		crossfade:      q.Settings().Crossfade || q.Settings().AutoMix,
-		trimSilence:    q.Settings().TrimSilence || q.Settings().AutoMix,
+		crossfade:      q.Settings().Crossfade == true || q.Settings().AutoMix == true,
+		trimSilence:    q.Settings().TrimSilence == true || q.Settings().AutoMix == true,
 		fadeInSec:      q.Settings().FadeInDuration,
 		fadeOutSec:     q.Settings().FadeOutDuration,
 		crossfadeSec:   q.Settings().CrossfadeDuration,
@@ -89,7 +89,7 @@ func opusBitrateFor(channelBitrate int) int {
 }
 
 func bufSizeFor(fade *fadeSettings) int {
-	if fade.fadeOut || fade.crossfade || fade.autoMix || fade.trimSilence {
+	if fade.fadeOut == true || fade.crossfade == true || fade.autoMix == true || fade.trimSilence == true {
 		return ffmpeg.BufSize
 	}
 	return ffmpeg.ShortBufSize
@@ -110,7 +110,7 @@ func fadeOutGainAt(frame, startFrame, frames int) (float64, bool) {
 }
 
 func openPlaybackStream(player *GuildPlayer, song *queue.Song, streamURL string, seekTime, bitrate int, normalization, collectTail bool, bufSize int) (audioStream, error) {
-	if song.IsLive() {
+	if song.IsLive() == true {
 		logger.Debugf("Opening live yt-dlp pipe for guild: %s", player.GuildID)
 		return player.startLiveStream(song.URL(), bitrate, normalization, collectTail)
 	}
@@ -133,7 +133,7 @@ func openPlaybackStream(player *GuildPlayer, song *queue.Song, streamURL string,
 
 	args = append(args, "-i", streamURL)
 
-	if normalization {
+	if normalization == true {
 		args = append(args, "-af", "dynaudnorm=framelen=500:gausssize=31:peak=0.95")
 	}
 
@@ -148,7 +148,7 @@ func openPlaybackStream(player *GuildPlayer, song *queue.Song, streamURL string,
 }
 
 func acquireOpusEncoder(resumeMode bool, pending *PendingStream, bitrate int, guildID string) (*opus.Encoder, error) {
-	if resumeMode && pending != nil && pending.Encoder != nil {
+	if resumeMode == true && pending != nil && pending.Encoder != nil {
 		logger.Debugf("Reusing Opus encoder from handoff for guild: %s", guildID)
 		return pending.Encoder, nil
 	}
@@ -177,14 +177,14 @@ func classifyDrain(stream audioStream, song *queue.Song, sentFrames, frameOffset
 	}
 
 	if sentFrames == 0 {
-		if resumeMode && frameOffset > 0 && stream.EndState() != nil {
+		if resumeMode == true && frameOffset > 0 && stream.EndState() != nil {
 			return nil
 		}
 		return fmt.Errorf("playback completed with no audio frames sent")
 	}
 
-	if song.IsLive() {
-		if active, _ := youtube.IsLiveStreamActive(song.URL()); active {
+	if song.IsLive() == true {
+		if active, _ := youtube.IsLiveStreamActive(song.URL()); active == true {
 			return fmt.Errorf("stream stalled: live stream interrupted")
 		}
 	}
@@ -217,7 +217,7 @@ func playAudio(player *GuildPlayer, song *queue.Song, streamURL string, seekTime
 
 	retries := notifySongStart(guildID, song)
 
-	collectTail := (fade.autoMix || fade.trimSilence) && !song.IsLive()
+	collectTail := (fade.autoMix == true || fade.trimSilence == true) && song.IsLive() == false
 
 	stream, resumed := adoptPendingStream(player, song, seekTime, fade)
 
@@ -251,7 +251,7 @@ func playAudio(player *GuildPlayer, song *queue.Song, streamURL string, seekTime
 		if session != nil {
 			conn = session.voice
 		}
-		if !handingOff {
+		if handingOff == false {
 			_ = conn.Speaking(false)
 		}
 	}()
@@ -337,7 +337,7 @@ func adoptPendingStream(player *GuildPlayer, song *queue.Song, seekTime int, fad
 	if pending == nil {
 		return nil, nil
 	}
-	if song.IsLive() || pending.SongID != song.ID() || seekTime != 0 {
+	if song.IsLive() == true || pending.SongID != song.ID() || seekTime != 0 {
 		pending.Stream.Stop()
 		return nil, nil
 	}
@@ -346,7 +346,7 @@ func adoptPendingStream(player *GuildPlayer, song *queue.Song, seekTime int, fad
 		time.Duration(pending.StartOffsetSec*float64(time.Second))
 	player.mu.Lock()
 	player.PlaybackStart = time.Now().Add(-offset)
-	if fade.trimSilence {
+	if fade.trimSilence == true {
 		player.TrimStartMs = int(pending.StartOffsetSec*1000) + pending.LeadingSkipFrames*20
 	}
 	player.mu.Unlock()
@@ -358,7 +358,7 @@ func createPlaybackSession(player *GuildPlayer, song *queue.Song, stopCh chan st
 	resumeMode := resumed != nil
 	frameOffset := 0
 	baseOffsetMs := seekTime
-	if resumeMode {
+	if resumeMode == true {
 		frameOffset = resumed.FramesConsumed
 		baseOffsetMs = int(resumed.StartOffsetSec * 1000)
 	}
@@ -385,17 +385,17 @@ func createPlaybackSession(player *GuildPlayer, song *queue.Song, stopCh chan st
 		fade:           *fade,
 		volumeBuf:      make([]int16, frameSize*channels),
 		opusScratch:    make([]byte, maxOpusFrameBytes),
-		skipLeading:    fade.trimSilence && !resumeMode && seekTime == 0,
+		skipLeading:    fade.trimSilence == true && resumeMode == false && seekTime == 0,
 		heldFadeInGain: 1.0,
 		replanAllowed:  true,
 	}
 
-	if resumeMode && resumed.Tail != nil {
+	if resumeMode == true && resumed.Tail != nil {
 		session.activeTail = resumed.Tail
 		logger.Debugf("Carrying transition tail into song ID %d for guild: %s", song.ID(), player.GuildID)
 	}
 
-	if fade.fadeIn && !resumeMode && (seekTime == 0 || fadeInNext) {
+	if fade.fadeIn == true && resumeMode == false && (seekTime == 0 || fadeInNext == true) {
 		session.fadeInFrames = int(fade.fadeInSec * dsp.FramesPerSecond)
 	}
 	return session

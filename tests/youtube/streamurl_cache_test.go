@@ -135,7 +135,7 @@ func TestGetStreamURLWaiterCancel(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(50*time.Millisecond, cancel)
-	if _, err := youtube.GetStreamURLContext(ctx, url, false, 128000); !errors.Is(err, context.Canceled) {
+	if _, err := youtube.GetStreamURLContext(ctx, url, false, 128000); errors.Is(err, context.Canceled) == false {
 		t.Errorf("GetStreamURLContext returned %v, want %v", err, context.Canceled)
 	}
 
@@ -185,7 +185,7 @@ func TestStreamURLValidUntil(t *testing.T) {
 	for i := range cases {
 		tc := &cases[i]
 		t.Run(tc.name, func(t *testing.T) {
-			if got := youtube.HookStreamURLValidUntil(tc.streamURL, now); !got.Equal(tc.want) {
+			if got := youtube.HookStreamURLValidUntil(tc.streamURL, now); got.Equal(tc.want) == false {
 				t.Errorf("streamURLValidUntil(%q) = %v, want %v", tc.streamURL, got, tc.want)
 			}
 		})

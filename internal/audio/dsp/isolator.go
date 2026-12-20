@@ -102,7 +102,7 @@ func (iso *Isolator) Process(buf []float64, levels *[3]float64) {
 	for band, level := range levels {
 		gains[band] = EQGain(level)
 	}
-	if !iso.ready {
+	if iso.ready == false {
 		iso.prepare(&gains)
 	}
 

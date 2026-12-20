@@ -33,7 +33,7 @@ func Commands() []*command.Command {
 	registered := command.Snapshot()
 	commands := make([]*command.Command, 0, len(registered))
 	for name, cmd := range registered {
-		if _, isAudio := audioCommands[name]; !isAudio {
+		if _, isAudio := audioCommands[name]; isAudio == false {
 			commands = append(commands, cmd)
 		}
 	}

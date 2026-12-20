@@ -13,7 +13,7 @@ func TestSessionForReactionOwnMessage(t *testing.T) {
 	session := discordtest.Session(t, "bot")
 
 	voteSession := vote.HookCreateSession("guild1", vote.KindSkip, "Skip", "⏭", "voice1", 2)
-	if _, claimed := (*vote.HookActiveVotes).HookClaim(voteSession); !claimed {
+	if _, claimed := (*vote.HookActiveVotes).HookClaim(voteSession); claimed == false {
 		t.Fatal("failed to seed the vote")
 	}
 	t.Cleanup(func() { (*vote.HookActiveVotes).HookRelease(voteSession) })

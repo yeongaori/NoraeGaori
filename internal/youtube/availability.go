@@ -38,7 +38,7 @@ func handleYtDlpError(url, cacheKey string, startTime time.Time, err error) (*Av
 	checkTime := time.Since(startTime)
 	logger.Debugf("yt-dlp error after %v: %v", checkTime, err)
 
-	if isBlockedVideoError(err) {
+	if isBlockedVideoError(err) == true {
 		logger.Debugf("Video blocked by error: %v (%v)", err, checkTime)
 		unavailResult := &AvailabilityResult{
 			Available: false,
@@ -54,12 +54,12 @@ func handleYtDlpError(url, cacheKey string, startTime time.Time, err error) (*Av
 
 func isBlockedVideoError(err error) bool {
 	errorMsg := strings.ToLower(err.Error())
-	return strings.Contains(errorMsg, "video unavailable") ||
-		strings.Contains(errorMsg, "private video") ||
-		strings.Contains(errorMsg, "deleted video") ||
-		strings.Contains(errorMsg, "age-restricted") ||
-		strings.Contains(errorMsg, "not available in your country") ||
-		strings.Contains(errorMsg, "geo")
+	return strings.Contains(errorMsg, "video unavailable") == true ||
+		strings.Contains(errorMsg, "private video") == true ||
+		strings.Contains(errorMsg, "deleted video") == true ||
+		strings.Contains(errorMsg, "age-restricted") == true ||
+		strings.Contains(errorMsg, "not available in your country") == true ||
+		strings.Contains(errorMsg, "geo") == true
 }
 
 func collectReasons(guildID string, info *ytdlp.ExtractedInfo, unavailableReasons []string) []string {
@@ -74,10 +74,10 @@ func collectReasons(guildID string, info *ytdlp.ExtractedInfo, unavailableReason
 
 	if info.Title != nil {
 		title := strings.ToLower(*info.Title)
-		if strings.Contains(title, "[private video]") ||
-			strings.Contains(title, "[deleted video]") ||
-			strings.Contains(title, "private video") ||
-			strings.Contains(title, "deleted video") {
+		if strings.Contains(title, "[private video]") == true ||
+			strings.Contains(title, "[deleted video]") == true ||
+			strings.Contains(title, "private video") == true ||
+			strings.Contains(title, "deleted video") == true {
 			unavailableReasons = append(unavailableReasons, messages.T(guildID).YouTube.ErrorPrivateOrDeleted)
 			logger.Debugf("title_indicates_unavailable: true")
 		}
@@ -120,8 +120,8 @@ func checkWithYtDlp(guildID, url, cacheKey string, startTime time.Time) (*Availa
 		logger.Debugf("age_limit: %g", *info.AgeLimit)
 	}
 
-	isLive := info.IsLive != nil && *info.IsLive || isLiveOrUpcoming(info)
-	if isLive {
+	isLive := info.IsLive != nil && *info.IsLive == true || isLiveOrUpcoming(info) == true
+	if isLive == true {
 		logger.Debugf("\"%s\" is a LIVE stream", getStringValue(info.Title))
 	}
 
@@ -149,7 +149,7 @@ func checkWithYtDlp(guildID, url, cacheKey string, startTime time.Time) (*Availa
 func CheckVideoAvailability(guildID, url string) (*AvailabilityResult, error) {
 	cacheKey := guildID + "|" + url
 
-	if cached, ok := loadAvailability(cacheKey); ok {
+	if cached, ok := loadAvailability(cacheKey); ok == true {
 		logger.Debugf("Cache hit for: %s", url)
 		return cached, nil
 	}
@@ -169,7 +169,7 @@ func CheckVideoAvailability(guildID, url string) (*AvailabilityResult, error) {
 		logger.Warnf("Innertube failed, falling back to yt-dlp: %v", innertubeErr)
 
 		fallbackResult, done, fallbackErr := checkWithYtDlp(guildID, url, cacheKey, startTime)
-		if done {
+		if done == true {
 			return fallbackResult, fallbackErr
 		}
 		availResult = fallbackResult
@@ -192,11 +192,11 @@ func IsLiveStreamActive(url string) (bool, error) {
 
 	if err == nil {
 
-		if !available {
+		if available == false {
 			logger.Debugf("Live stream is not available: %s", url)
 			return false, nil
 		}
-		if isLive {
+		if isLive == true {
 			logger.Debugf("Live stream is active: %s", url)
 			return true, nil
 		}
@@ -279,10 +279,10 @@ func HasLiveStreamEnded(url string) (bool, error) {
 		return false, retryErr
 	}
 
-	isStillLive := info.IsLive != nil && *info.IsLive ||
+	isStillLive := info.IsLive != nil && *info.IsLive == true ||
 		(info.LiveStatus != nil && *info.LiveStatus == ytdlp.ExtractedLiveStatusIsLive)
 
-	if !isStillLive {
+	if isStillLive == false {
 		logger.Debugf("Live stream has ended: %s", url)
 		return true, nil
 	}
@@ -330,7 +330,7 @@ func checkFallback(url string, startTime time.Time) (bool, bool, error) {
 
 func CheckAvailability(url string) (available bool, isLive bool, err error) {
 
-	if cached, ok := loadAvailability(url); ok {
+	if cached, ok := loadAvailability(url); ok == true {
 		logger.Debugf("Cache hit for: %s", url)
 		return cached.Available, cached.IsLive, nil
 	}
@@ -347,7 +347,7 @@ func CheckAvailability(url string) (available bool, isLive bool, err error) {
 
 	if err != nil {
 		var videoErr *VideoError
-		if errors.As(err, &videoErr) && videoErr.Restriction.IsDefinitive() {
+		if errors.As(err, &videoErr) == true && videoErr.Restriction.IsDefinitive() == true {
 			return false, false, videoErr
 		}
 
@@ -362,7 +362,7 @@ func CheckAvailability(url string) (available bool, isLive bool, err error) {
 	checkTime := time.Since(startTime)
 	logger.Debugf("Check completed in %v for: %s (available: %v, isLive: %v)", checkTime, url, available, isLive)
 
-	if available {
+	if available == true {
 		saveAvailability(url, &AvailabilityResult{
 			Available: true,
 			IsLive:    isLive,

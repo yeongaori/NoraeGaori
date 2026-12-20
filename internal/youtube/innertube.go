@@ -143,7 +143,7 @@ func getInnertubeClient() *InnertubeClient {
 
 func extractVideoID(url string) string {
 	parsed, ok := parseYouTubeURL(url)
-	if !ok {
+	if ok == false {
 		return ""
 	}
 	return parsed.VideoID
@@ -201,7 +201,7 @@ func (c *InnertubeClient) callPlayerEndpoint(ctx context.Context, videoID string
 		return nil, fmt.Errorf("video ID mismatch: requested %s but got %s (possible API tampering)", videoID, innertubeResp.VideoDetails.VideoID)
 	}
 
-	if reason := innertubeResp.PlayabilityStatus.Reason; strings.Contains(reason, "page needs to be reloaded") {
+	if reason := innertubeResp.PlayabilityStatus.Reason; strings.Contains(reason, "page needs to be reloaded") == true {
 		return nil, fmt.Errorf("request refused: %s", reason)
 	}
 
@@ -229,7 +229,7 @@ func (c *InnertubeClient) CheckAvailability(url string) (bool, bool, error) {
 	status := resp.PlayabilityStatus.Status
 	if status == "OK" {
 
-		isLive := resp.VideoDetails.IsLiveContent || resp.VideoDetails.IsLive
+		isLive := resp.VideoDetails.IsLiveContent == true || resp.VideoDetails.IsLive == true
 		return true, isLive, nil
 	}
 
@@ -275,7 +275,7 @@ func (c *InnertubeClient) GetVideoInfo(guildID, url, requesterName, requesterID 
 	var durationStr string
 	var isLive bool
 
-	if vd.IsLiveContent || vd.IsLive {
+	if vd.IsLiveContent == true || vd.IsLive == true {
 		durationStr = LiveDuration
 		isLive = true
 	} else if seconds, parseErr := strconv.Atoi(vd.LengthSeconds); vd.LengthSeconds != "" && parseErr == nil {
@@ -324,7 +324,7 @@ func (c *InnertubeClient) CheckVideoAvailability(guildID, url string) (*Availabi
 	status := resp.PlayabilityStatus.Status
 	if status == "OK" {
 
-		isLive := resp.VideoDetails.IsLiveContent || resp.VideoDetails.IsLive
+		isLive := resp.VideoDetails.IsLiveContent == true || resp.VideoDetails.IsLive == true
 		logger.Debugf("\"%s\" is available (%v)", resp.VideoDetails.Title, duration)
 		return &AvailabilityResult{
 			Available: true,

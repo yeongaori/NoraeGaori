@@ -87,7 +87,7 @@ func TestStatusShowsUnknownRSS(t *testing.T) {
 
 	want := messages.T(commandtest.GuildID).Status.BotMemoryUnknownRSSValue
 	want = want[strings.Index(want, "RSS:"):]
-	if !strings.Contains(text, want) {
+	if strings.Contains(text, want) == false {
 		t.Errorf("bot memory = %q, want %q", text, want)
 	}
 }

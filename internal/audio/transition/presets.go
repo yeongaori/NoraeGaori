@@ -51,7 +51,7 @@ func createPresetRecipes() map[int]*Recipe {
 }
 
 func PresetRecipe(preset int) *Recipe {
-	if recipe, ok := presetRecipes[preset]; ok {
+	if recipe, ok := presetRecipes[preset]; ok == true {
 		return recipe
 	}
 	return &defaultRecipe

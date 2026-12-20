@@ -47,7 +47,7 @@ func GetStreamURLContext(ctx context.Context, url string, sponsorBlock bool, bit
 	var pending *pendingStreamURL
 	for pending == nil {
 		streamURLCacheMutex.Lock()
-		if entry, exists := streamURLCacheEntries[key]; exists && time.Now().Before(entry.validUntil) {
+		if entry, exists := streamURLCacheEntries[key]; exists == true && time.Now().Before(entry.validUntil) == true {
 			streamURLCacheMutex.Unlock()
 			if release != nil {
 				release()
@@ -55,7 +55,7 @@ func GetStreamURLContext(ctx context.Context, url string, sponsorBlock bool, bit
 			return entry.streamURL, nil
 		}
 		pending = pendingStreamURLs[key]
-		if pending == nil && (release != nil || hasPlaybackPriority(ctx)) {
+		if pending == nil && (release != nil || hasPlaybackPriority(ctx) == true) {
 			pending = &pendingStreamURL{done: make(chan struct{})}
 			pendingStreamURLs[key] = pending
 			go fetchPendingStreamURL(key, pending, release, fetch)
@@ -110,7 +110,7 @@ func fetchPendingStreamURL(key string, pending *pendingStreamURL, release func()
 	}
 	now := time.Now()
 	for cachedKey, entry := range streamURLCacheEntries {
-		if !now.Before(entry.validUntil) {
+		if now.Before(entry.validUntil) == false {
 			delete(streamURLCacheEntries, cachedKey)
 		}
 	}

@@ -111,7 +111,7 @@ func armLoopTransition(t *testing.T, guildID string, periodSec float64) (*player
 
 	guildPlayer := player.GetPlayer(guildID)
 	cs := player.HookNewCrossfadeState()
-	if !cs.HookPlan(guildPlayer, endState, 100, 0, fade, false, 128000) {
+	if cs.HookPlan(guildPlayer, endState, 100, 0, fade, false, 128000) == false {
 		t.Fatal("plan returned false, want an armed loop transition")
 	}
 	defer func() {
@@ -133,11 +133,11 @@ func TestCrossfadePlanLoopLength(t *testing.T) {
 	for i := 0; i < 93; i++ {
 		(*cs.HookBeatLoop()).Next(frame)
 	}
-	if (*cs.HookBeatLoop()).IsReady() {
+	if (*cs.HookBeatLoop()).IsReady() == true {
 		t.Error("ready after 89280 samples, want 90000 plus the seam before the loop can replay")
 	}
 	(*cs.HookBeatLoop()).Next(frame)
-	if !(*cs.HookBeatLoop()).IsReady() {
+	if (*cs.HookBeatLoop()).IsReady() == false {
 		t.Error("not ready after 90240 samples, want ready once 90000 plus the 240-sample seam are captured")
 	}
 }

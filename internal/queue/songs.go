@@ -132,7 +132,7 @@ func insertSongs(tx *sql.Tx, guildID string, songs []*Song, position int) (int, 
 		return 0, fmt.Errorf("failed to check for duplicate: %w", err)
 	}
 	queued := make(map[string]struct{}, len(songs))
-	for rows.Next() {
+	for rows.Next() == true {
 		var url string
 		if err := rows.Scan(&url); err != nil {
 			_ = rows.Close()
@@ -147,7 +147,7 @@ func insertSongs(tx *sql.Tx, guildID string, songs []*Song, position int) (int, 
 
 	fresh := make([]*Song, 0, len(songs))
 	for _, song := range songs {
-		if _, isQueued := queued[song.url]; isQueued {
+		if _, isQueued := queued[song.url]; isQueued == true {
 			continue
 		}
 		queued[song.url] = struct{}{}
@@ -191,7 +191,7 @@ func insertSongs(tx *sql.Tx, guildID string, songs []*Song, position int) (int, 
 
 func scanSongIDs(rows *sql.Rows) ([]int, error) {
 	var songIDs []int
-	for rows.Next() {
+	for rows.Next() == true {
 		var id int
 		if err := rows.Scan(&id); err != nil {
 			return nil, err

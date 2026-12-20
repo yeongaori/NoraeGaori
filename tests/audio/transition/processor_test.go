@@ -128,7 +128,7 @@ func steadyLevel(processor *transition.Processor, outgoing bool, frequency, prog
 	var output []float64
 	for i := 0; i < 25; i++ {
 		tone.Fill(frame)
-		if outgoing {
+		if outgoing == true {
 			output = processor.Mix(frame, silent, progress, 1)
 		} else {
 			output = processor.Mix(silent, frame, progress, 1)
@@ -152,10 +152,10 @@ func TestProcessorBassSwap(t *testing.T) {
 	for i := range cases {
 		c := &cases[i]
 		level := steadyLevel(shaped(eqStyle("center_bass_swap")), c.outgoing, 50, c.progress)
-		if c.killed && level > -30 {
+		if c.killed == true && level > -30 {
 			t.Errorf("outgoing=%t at %.1f keeps 50Hz at %+.1f dB, want it killed", c.outgoing, c.progress, level)
 		}
-		if !c.killed && math.Abs(level) > 0.5 {
+		if c.killed == false && math.Abs(level) > 0.5 {
 			t.Errorf("outgoing=%t at %.1f plays 50Hz at %+.1f dB, want it untouched", c.outgoing, c.progress, level)
 		}
 		if mid := steadyLevel(shaped(eqStyle("center_bass_swap")), c.outgoing, 1000, c.progress); math.Abs(mid) > 0.5 {
@@ -227,7 +227,7 @@ func dryThroughout(t *testing.T, recipe *transition.Recipe, outgoing bool) {
 	for i := 1; i < 99; i++ {
 		tone.Fill(frame)
 		a, b := silent, frame
-		if outgoing {
+		if outgoing == true {
 			a, b = frame, silent
 		}
 		mixed := processor.Mix(a, b, float64(i)/100, 1)
@@ -365,7 +365,7 @@ func TestProcessorJogwheelFinite(t *testing.T) {
 		frame := make([]int16, dsp.FrameSize*dsp.Channels)
 		for i := 0; i < 230; i++ {
 			tone.Fill(frame)
-			if out := processor.Fade(frame, math.Min(float64(i)/200, 0.999), 1); !audiotest.IsBufferFinite(out) {
+			if out := processor.Fade(frame, math.Min(float64(i)/200, 0.999), 1); audiotest.IsBufferFinite(out) == false {
 				t.Fatalf("%s frame %d is not finite once the record has stopped", loop, i)
 			}
 		}
@@ -482,7 +482,7 @@ func runTransitionWindow(recipe *transition.Recipe, window *transition.Window) (
 		aTone.Fill(aFrame)
 		bTone.Fill(bFrame)
 		mixed := processor.Mix(aFrame, bFrame, float64(frame)/float64(window.Frames), 1)
-		if !audiotest.IsBufferFinite(mixed) {
+		if audiotest.IsBufferFinite(mixed) == false {
 			return false, maxJump
 		}
 		for i := 0; i < len(mixed); i += dsp.Channels {
@@ -499,7 +499,7 @@ func TestProcessorShapesClickFree(t *testing.T) {
 			for _, filter := range legacyNames(transition.ShortcutFilter) {
 				recipe := combinedRecipe(volumeStyle(volume), eqStyle(eq), filterStyle(filter))
 				finite, jump := runTransitionWindow(recipe, eightBarWindow(12))
-				if !finite {
+				if finite == false {
 					t.Errorf("%s produced non-finite audio", recipe)
 				}
 				if jump > 8000 {
@@ -515,7 +515,7 @@ func TestProcessorSidesClickFree(t *testing.T) {
 		for _, style := range legacyNames(category) {
 			recipe := combinedRecipe(volumeStyle("crossfade"), sideStyle(category, style))
 			finite, jump := runTransitionWindow(recipe, eightBarWindow(150))
-			if !finite {
+			if finite == false {
 				t.Errorf("%s %s produced non-finite audio", category, style)
 			}
 			if jump > 8000 {
@@ -530,7 +530,7 @@ func TestProcessorEffectsClickFree(t *testing.T) {
 		for _, effect := range legacyNames(transition.ShortcutEffect) {
 			recipe := combinedRecipe(volumeStyle(volume), effectStyle(effect))
 			finite, jump := runTransitionWindow(recipe, eightBarWindow(150))
-			if !finite {
+			if finite == false {
 				t.Errorf("%s produced non-finite audio", recipe)
 			}
 			if jump > 8000 {
@@ -552,7 +552,7 @@ func TestProcessorDegenerateWindows(t *testing.T) {
 		{Frames: 200, PeriodSec: 30, Bars: 16},
 		{Frames: 200, PeriodSec: 0.01, Bars: 1},
 	} {
-		if finite, _ := runTransitionWindow(recipe, window); !finite {
+		if finite, _ := runTransitionWindow(recipe, window); finite == false {
 			t.Errorf("window %+v produced non-finite audio", window)
 		}
 	}

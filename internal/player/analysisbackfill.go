@@ -76,7 +76,7 @@ func analysisFailed(url, segment string) bool {
 
 	key := analysisFailureKey(url, segment)
 	failedAt, exists := analysisFailures[key]
-	if !exists {
+	if exists == false {
 		return false
 	}
 	if time.Since(failedAt) > analysisFailureTTL {
@@ -94,12 +94,12 @@ func isActive(guildID string) bool {
 }
 
 func StartBackfill(guildID string, bitrate int) {
-	if automix, err := queue.GetAutoMix(guildID); err != nil || !automix {
+	if automix, err := queue.GetAutoMix(guildID); err != nil || automix == false {
 		return
 	}
 
 	backfillWorkersMu.Lock()
-	if _, running := backfillWorkers[guildID]; running {
+	if _, running := backfillWorkers[guildID]; running == true {
 		backfillWorkersMu.Unlock()
 		return
 	}
@@ -112,7 +112,7 @@ func StartBackfill(guildID string, bitrate int) {
 	recovery.Go("analysis backfill", func() {
 		defer func() {
 			backfillWorkersMu.Lock()
-			if current, exists := backfillWorkers[guildID]; exists && current.generation == worker.generation {
+			if current, exists := backfillWorkers[guildID]; exists == true && current.generation == worker.generation {
 				delete(backfillWorkers, guildID)
 			}
 			backfillWorkersMu.Unlock()
@@ -125,12 +125,12 @@ func StartBackfill(guildID string, bitrate int) {
 func StopAnalysisBackfill(guildID string) {
 	backfillWorkersMu.Lock()
 	worker, running := backfillWorkers[guildID]
-	if running {
+	if running == true {
 		delete(backfillWorkers, guildID)
 	}
 	backfillWorkersMu.Unlock()
 
-	if running {
+	if running == true {
 		worker.cancel()
 		logger.Debugf("Stopped analysis backfill for guild: %s", guildID)
 	}
@@ -182,7 +182,7 @@ func runBackfillPass(ctx context.Context, guildID string, bitrate int) (int, err
 		if ctx.Err() != nil {
 			return analyzed, ctx.Err()
 		}
-		if TransitionPending(guildID) {
+		if TransitionPending(guildID) == true {
 			logger.Debugf("Deferring pass, transition pending for guild: %s", guildID)
 			return analyzed, nil
 		}
@@ -190,7 +190,7 @@ func runBackfillPass(ctx context.Context, guildID string, bitrate int) (int, err
 		isAnalyzed := analyzeBackfillItem(ctx, guildID, item, bitrate)
 		clearAnalysisPending(guildID, item.song.ID())
 		finished++
-		if !isAnalyzed {
+		if isAnalyzed == false {
 			if ctx.Err() != nil {
 				return analyzed, ctx.Err()
 			}
@@ -215,10 +215,10 @@ func planBackfillWork(guildID string, songs []*queue.Song, isPlaying bool) []bac
 			break
 		}
 		segment := analysis.SegmentHead
-		if index == 0 && isPlaying {
+		if index == 0 && isPlaying == true {
 			segment = analysis.SegmentTail
 		}
-		if needsBackfill(guildID, song, segment) {
+		if needsBackfill(guildID, song, segment) == true {
 			items = append(items, backfillItem{song: song, segment: segment})
 		}
 	}
@@ -226,7 +226,7 @@ func planBackfillWork(guildID string, songs []*queue.Song, isPlaying bool) []bac
 }
 
 func needsBackfill(guildID string, song *queue.Song, segment string) bool {
-	if song.IsLive() || analysisFailed(song.URL(), segment) {
+	if song.IsLive() == true || analysisFailed(song.URL(), segment) == true {
 		return false
 	}
 	if analysis.LoadTrackAnalysis(song.URL(), segment) != nil {
@@ -257,7 +257,7 @@ func analyzeBackfillItem(ctx context.Context, guildID string, item *backfillItem
 	song := item.song
 	analyzed := false
 	if slotErr := withAnalysisSlot(ctx, func() error {
-		if ctx.Err() != nil || !needsBackfill(guildID, song, item.segment) {
+		if ctx.Err() != nil || needsBackfill(guildID, song, item.segment) == false {
 			return nil
 		}
 

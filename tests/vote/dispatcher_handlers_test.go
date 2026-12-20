@@ -27,10 +27,10 @@ func votingVote(t *testing.T, guildID string, requiredVotes int, onPassed func(*
 
 	session := vote.HookCreateSession(guildID, vote.KindSkip, "Skip", "⏭", "voice1", requiredVotes)
 	*session.HookOnPassed() = onPassed
-	if _, claimed := (*vote.HookActiveVotes).HookClaim(session); !claimed {
+	if _, claimed := (*vote.HookActiveVotes).HookClaim(session); claimed == false {
 		t.Fatalf("failed to seed a vote for guild %s", guildID)
 	}
-	if !(*vote.HookActiveVotes).HookAttachMessage(session, "msg-"+guildID, "chan-"+guildID) {
+	if (*vote.HookActiveVotes).HookAttachMessage(session, "msg-"+guildID, "chan-"+guildID) == false {
 		t.Fatalf("failed to attach a message for guild %s", guildID)
 	}
 	t.Cleanup(func() { (*vote.HookActiveVotes).HookRelease(session) })
@@ -66,7 +66,7 @@ func TestOnVoteReactionAddProgress(t *testing.T) {
 
 	vote.HookOnVoteReactionAdd(discord, discordtest.ReactionAdd("dispatch-progress", "u1", *voteSession.HookMessageID(), "⏭"))
 
-	if passed {
+	if passed == true {
 		t.Error("onPassed ran before enough votes were cast")
 	}
 
@@ -96,13 +96,13 @@ func TestOnVoteReactionAddPasses(t *testing.T) {
 	if passes.Load() != 1 {
 		t.Fatalf("onPassed ran %d times, want exactly 1", passes.Load())
 	}
-	if !*seen.HookPassed() || *seen.HookCurrent() != 2 || *seen.HookRequired() != 2 {
+	if *seen.HookPassed() == false || *seen.HookCurrent() != 2 || *seen.HookRequired() != 2 {
 		t.Errorf("passing progress = %+v, want 2 of 2 passed", seen)
 	}
 	if reason := <-*voteSession.HookDone(); reason != vote.HookEndPassed {
 		t.Errorf("done delivered %v, want endPassed", reason)
 	}
-	if _, live := (*vote.HookActiveVotes).HookSnapshotOf("dispatch-pass", vote.KindSkip); live {
+	if _, live := (*vote.HookActiveVotes).HookSnapshotOf("dispatch-pass", vote.KindSkip); live == true {
 		t.Error("the passed vote is still registered")
 	}
 	if (*vote.HookActiveVotes).HookSessionForMessage(*voteSession.HookMessageID()) != nil {
@@ -292,7 +292,7 @@ func TestOnVoteReactionAddPresent(t *testing.T) {
 	if *seen.HookCurrent() != 1 {
 		t.Errorf("vote count = %d, want 1 because the requester is in the channel", *seen.HookCurrent())
 	}
-	if !*seen.HookByAdderConsent() {
+	if *seen.HookByAdderConsent() == false {
 		t.Error("the present requester's consent did not pass the vote")
 	}
 }
@@ -389,7 +389,7 @@ func TestOnVoteVoiceStateUpdateAdderLeaves(t *testing.T) {
 	if passes.Load() != 1 {
 		t.Fatalf("onPassed ran %d times, want exactly 1", passes.Load())
 	}
-	if !*seen.HookByAdderConsent() {
+	if *seen.HookByAdderConsent() == false {
 		t.Error("the pass was not attributed to requester consent")
 	}
 }
@@ -475,7 +475,7 @@ func TestOnVoteVoiceStateUpdateUnattached(t *testing.T) {
 	session := vote.HookCreateSession("voice-unattached", vote.KindSkip, "Skip", "⏭", "voice1", 2)
 	*session.HookOnPassed() = func(*discordgo.Session, *vote.Session, vote.Progress) { passes.Add(1) }
 	session.HookCastVote(presentVoter("u1"))
-	if _, claimed := (*vote.HookActiveVotes).HookClaim(session); !claimed {
+	if _, claimed := (*vote.HookActiveVotes).HookClaim(session); claimed == false {
 		t.Fatalf("failed to seed a vote for guild %s", "voice-unattached")
 	}
 	t.Cleanup(func() { (*vote.HookActiveVotes).HookRelease(session) })

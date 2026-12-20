@@ -29,7 +29,7 @@ func registeredJSON(t *testing.T) string {
 	guildContexts := []discordgo.InteractionContextType{discordgo.InteractionContextGuild}
 	registered := make([]*discordgo.ApplicationCommand, 0, 2)
 	for _, cmd := range syncCommands() {
-		if cmd.TextOnly {
+		if cmd.TextOnly == true {
 			continue
 		}
 		registered = append(registered, &discordgo.ApplicationCommand{Name: cmd.Name, Description: cmd.Description, Options: cmd.Options, Contexts: &guildContexts})
@@ -75,7 +75,7 @@ func TestSyncSlashCommandsOverwrites(t *testing.T) {
 	}
 
 	sent := requests()
-	if len(sent) != 2 || sent[1].Method != http.MethodPut || !strings.HasSuffix(sent[1].Path, "/applications/"+syncAppID+"/commands") {
+	if len(sent) != 2 || sent[1].Method != http.MethodPut || strings.HasSuffix(sent[1].Path, "/applications/"+syncAppID+"/commands") == false {
 		t.Fatalf("sent %v, want the lookup followed by an overwrite", sent)
 	}
 
@@ -88,7 +88,7 @@ func TestSyncSlashCommandsOverwrites(t *testing.T) {
 		names = append(names, overwritten[index].Name)
 	}
 	slices.Sort(names)
-	if !slices.Equal(names, []string{"test1", "test2"}) {
+	if slices.Equal(names, []string{"test1", "test2"}) == false {
 		t.Errorf("overwrote %v, want test1 and test2 without the text-only test3", names)
 	}
 }
@@ -129,7 +129,7 @@ func TestSyncSlashCommandsSkipsEmpty(t *testing.T) {
 			if err := command.SyncSlashCommands(session); err != nil {
 				t.Fatalf("SyncSlashCommands returned %v", err)
 			}
-			if logged := read(); !strings.Contains(logged, "Slash command changes detected — "+check.want+"\n") {
+			if logged := read(); strings.Contains(logged, "Slash command changes detected — "+check.want+"\n") == false {
 				t.Errorf("got %q, want a line ending in %q", logged, check.want)
 			}
 		})
@@ -148,7 +148,7 @@ func TestSyncSlashCommandsFailure(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			session, _ := syncSession(t, "[]", check.fetchStatus, check.overwriteStatus)
 
-			if err := command.SyncSlashCommands(session); err == nil || !strings.Contains(err.Error(), check.want) {
+			if err := command.SyncSlashCommands(session); err == nil || strings.Contains(err.Error(), check.want) == false {
 				t.Errorf("SyncSlashCommands returned %v, want an error containing %q", err, check.want)
 			}
 		})

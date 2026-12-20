@@ -57,7 +57,7 @@ func extractMembers(archivePath string, kind mirror.ArchiveKind, members []strin
 	}
 
 	for member, missing := range wanted {
-		if missing {
+		if missing == true {
 			return fmt.Errorf("the archive has no %s", member)
 		}
 	}
@@ -91,13 +91,13 @@ func extractZip(archivePath string, wanted map[string]bool, destination string, 
 
 	progress := &download.ProgressWriter{Report: report}
 	for _, file := range reader.File {
-		if wanted[file.Name] {
+		if wanted[file.Name] == true {
 			progress.Total += int64(file.UncompressedSize64) // #nosec G115
 		}
 	}
 
 	for _, file := range reader.File {
-		if !wanted[file.Name] {
+		if wanted[file.Name] == false {
 			continue
 		}
 
@@ -136,14 +136,14 @@ func extractTarXz(archivePath string, wanted map[string]bool, destination string
 	reader := tar.NewReader(decompressed)
 	for {
 		header, err := reader.Next()
-		if errors.Is(err, io.EOF) {
+		if errors.Is(err, io.EOF) == true {
 			_, _ = io.Copy(io.Discard, buffered)
 			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("failed to read the tar archive: %w", err)
 		}
-		if header.Typeflag != tar.TypeReg || !wanted[header.Name] {
+		if header.Typeflag != tar.TypeReg || wanted[header.Name] == false {
 			continue
 		}
 		if err := writeMember(reader, header.Name, destination, wanted); err != nil {

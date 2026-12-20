@@ -50,7 +50,7 @@ func TestGetCanaryIDsFixedVideos(t *testing.T) {
 		present[id] = true
 	}
 	for _, fixed := range *ytdlp.HookFixedCanaryIDs {
-		if !present[fixed] {
+		if present[fixed] == false {
 			t.Errorf("fixed id %q is missing from %v", fixed, ids)
 		}
 	}
@@ -68,10 +68,10 @@ func TestRunCanaryFirstSuccess(t *testing.T) {
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: path, State: ytdlp.StatePending})
 
 	passed, networkError := versionmanager.RunCanary("2026.07.04")
-	if !passed {
+	if passed == false {
 		t.Error("got passed=false, want a passing canary for a working binary")
 	}
-	if networkError {
+	if networkError == true {
 		t.Error("got networkError=true, want false")
 	}
 }
@@ -83,10 +83,10 @@ func TestRunCanaryBrokenExtractor(t *testing.T) {
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: path, State: ytdlp.StatePending})
 
 	passed, networkError := versionmanager.RunCanary("2026.07.04")
-	if passed {
+	if passed == true {
 		t.Error("got passed=true, want a failing canary for a broken extractor")
 	}
-	if networkError {
+	if networkError == true {
 		t.Error("got networkError=true, want the failure attributed to the binary")
 	}
 }
@@ -98,10 +98,10 @@ func TestRunCanaryNetworkFailure(t *testing.T) {
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: path, State: ytdlp.StatePending})
 
 	passed, networkError := versionmanager.RunCanary("2026.07.04")
-	if passed {
+	if passed == true {
 		t.Error("got passed=true, want false while the network is unreachable")
 	}
-	if !networkError {
+	if networkError == false {
 		t.Error("got networkError=false, want network failures reported so the version stays pending")
 	}
 }
@@ -112,7 +112,7 @@ func TestRunCanaryBotCheck(t *testing.T) {
 	path := writeFakeBinary(t, filepath.Join("lib", "yt-dlp-2026.07.04"), `echo "ERROR: [youtube] abc: Sign in to confirm you’re not a bot" >&2; exit 1`)
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: path, State: ytdlp.StatePending})
 
-	if _, networkError := versionmanager.RunCanary("2026.07.04"); !networkError {
+	if _, networkError := versionmanager.RunCanary("2026.07.04"); networkError == false {
 		t.Error("got networkError=false, want network failures reported so the version stays pending")
 	}
 }
@@ -150,10 +150,10 @@ func TestRunCanaryUnavailableVideos(t *testing.T) {
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: path, State: ytdlp.StatePending})
 
 	passed, networkError := versionmanager.RunCanary("2026.07.04")
-	if !passed {
+	if passed == false {
 		t.Error("got passed=false, want an unavailable video not to condemn the binary")
 	}
-	if networkError {
+	if networkError == true {
 		t.Error("got networkError=true, want false")
 	}
 }
@@ -188,7 +188,7 @@ func TestCanaryUnusableTarget(t *testing.T) {
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: path, State: ytdlp.StatePending})
 
 	result := versionmanager.HookTestExtraction(path, "https://youtu.be/xjbleyEIFyA")
-	if !*result.HookInconclusive() {
+	if *result.HookInconclusive() == false {
 		t.Errorf("got %+v, want inconclusive: a target that is not a video ID says nothing about the binary", result)
 	}
 }
@@ -210,10 +210,10 @@ esac`
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: path, State: ytdlp.StatePending})
 
 	passed, networkError := versionmanager.RunCanary("2026.07.04")
-	if !passed {
+	if passed == false {
 		t.Error("got passed=false, want the fixed videos to clear a binary that only one played video breaks")
 	}
-	if networkError {
+	if networkError == true {
 		t.Error("got networkError=true, want false")
 	}
 }
@@ -237,10 +237,10 @@ esac`
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: path, State: ytdlp.StatePending})
 
 	passed, networkError := versionmanager.RunCanary("2026.07.04")
-	if passed {
+	if passed == true {
 		t.Error("got passed=true, want two failing played videos to condemn the binary even though the fixed videos still work")
 	}
-	if networkError {
+	if networkError == true {
 		t.Error("got networkError=true, want the failure attributed to the binary")
 	}
 
@@ -249,7 +249,7 @@ esac`
 		t.Fatalf("the fake binary recorded no arguments: %v", err)
 	}
 	for _, fixed := range *ytdlp.HookFixedCanaryIDs {
-		if strings.Contains(string(recorded), fixed) {
+		if strings.Contains(string(recorded), fixed) == true {
 			t.Errorf("fixed video %q was probed; the canary should stop once enough played videos have failed", fixed)
 		}
 	}
@@ -272,10 +272,10 @@ esac`
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: path, State: ytdlp.StatePending})
 
 	passed, networkError := versionmanager.RunCanary("2026.07.04")
-	if !passed {
+	if passed == false {
 		t.Error("got passed=false, want one broken played video not to condemn a binary that still extracts")
 	}
-	if networkError {
+	if networkError == true {
 		t.Error("got networkError=true, want false")
 	}
 }
@@ -288,10 +288,10 @@ func TestRunCanaryFixedVideosBreak(t *testing.T) {
 	addVersion(versionmanager, "2026.07.04", &ytdlp.VersionEntry{Path: path, State: ytdlp.StatePending})
 
 	passed, networkError := versionmanager.RunCanary("2026.07.04")
-	if passed {
+	if passed == true {
 		t.Error("got passed=true, want a binary that breaks every video to still be condemned")
 	}
-	if networkError {
+	if networkError == true {
 		t.Error("got networkError=true, want the failure attributed to the binary")
 	}
 }
@@ -299,7 +299,7 @@ func TestRunCanaryFixedVideosBreak(t *testing.T) {
 func TestRunCanaryUnknownVersion(t *testing.T) {
 	versionmanager := createVersionManager(t)
 
-	if passed, networkError := versionmanager.RunCanary("2026.07.04"); passed || networkError {
+	if passed, networkError := versionmanager.RunCanary("2026.07.04"); passed == true || networkError == true {
 		t.Errorf("got (%v, %v), want (false, false) for an untracked version", passed, networkError)
 	}
 }

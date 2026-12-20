@@ -27,7 +27,7 @@ func readStyleOption(options []*discordgo.ApplicationCommandInteractionDataOptio
 		return ""
 	}
 	value, ok := opt.Value.(string)
-	if !ok {
+	if ok == false {
 		return ""
 	}
 	return strings.ToLower(strings.TrimSpace(value))
@@ -51,7 +51,7 @@ func currentGuildStyle(overrides queue.Overrides, category transition.Category) 
 	values := make([]string, 0, len(targets))
 	for _, target := range targets {
 		value, ok := overrides.Lookup(string(target))
-		if !ok {
+		if ok == false {
 			value = transition.StyleAuto
 		}
 		values = append(values, value)
@@ -91,7 +91,7 @@ func HandleAutoMixStyle(s *discordgo.Session, i *discordgo.InteractionCreate) er
 	}
 
 	category, _ := transition.ParseCategory(categoryName)
-	if !slices.Contains(commandCategories, category) {
+	if slices.Contains(commandCategories, category) == false {
 		discord.RespondEmbed(s, i, messages.CreateErrorEmbed(t.Titles.Error,
 			fmt.Sprintf(t.Settings.AutoMixStyleInvalidCategory, categoryName, joinCategories(commandCategories))))
 		return nil
@@ -107,14 +107,14 @@ func HandleAutoMixStyle(s *discordgo.Session, i *discordgo.InteractionCreate) er
 		return nil
 	}
 
-	if !transition.ValidStyle(category, style) {
+	if transition.ValidStyle(category, style) == false {
 		discord.RespondEmbed(s, i, messages.CreateErrorEmbed(t.Titles.Error,
 			fmt.Sprintf(t.Settings.AutoMixStyleInvalidValue, style, category,
 				strings.Join(transition.StyleValues(category), ", "))))
 		return nil
 	}
 
-	if !discord.IsAdminMember(s, guildID, i.Member) {
+	if discord.IsAdminMember(s, guildID, i.Member) == false {
 		discord.RespondEmbed(s, i, messages.CreateErrorEmbed(t.Titles.NoPermission, t.Errors.AdminOnly))
 		return nil
 	}

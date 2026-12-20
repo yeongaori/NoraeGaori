@@ -1,7 +1,7 @@
 package localesync
 
 func mergeLocale(shipped, baseline, user *node) *node {
-	if !shipped.isObject() || !user.isObject() {
+	if shipped.isObject() == false || user.isObject() == false {
 		return mergeLeaf(shipped, baseline, user)
 	}
 
@@ -25,7 +25,7 @@ func mergeLocale(shipped, baseline, user *node) *node {
 			continue
 		}
 		userChild := user.children[key]
-		if equalNodes(userChild, baseline.child(key)) {
+		if equalNodes(userChild, baseline.child(key)) == true {
 			continue
 		}
 		merged.add(key, userChild, user.spaced[key])
@@ -37,7 +37,7 @@ func mergeLeaf(shipped, baseline, user *node) *node {
 	if shipped.isObject() != user.isObject() {
 		return user
 	}
-	if baseline != nil && !baseline.isObject() && equalLeaves(user.raw, baseline.raw) {
+	if baseline != nil && baseline.isObject() == false && equalLeaves(user.raw, baseline.raw) == true {
 		return shipped
 	}
 	return user

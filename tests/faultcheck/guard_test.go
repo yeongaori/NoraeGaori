@@ -42,7 +42,7 @@ func (outcome Outcome) Crash() string {
 	switch {
 	case outcome.Panic != nil:
 		return fmt.Sprintf("panicked: %v at %s", outcome.Panic, outcome.Location)
-	case outcome.IsTimeout:
+	case outcome.IsTimeout == true:
 		return "did not finish in time"
 	}
 	return ""
@@ -52,7 +52,7 @@ func panicLocation(stack []byte) string {
 	lines := strings.Split(string(stack), "\n")
 	for index := 0; index+1 < len(lines); index++ {
 		function := lines[index]
-		if strings.Contains(function, "noraegaori/internal/") {
+		if strings.Contains(function, "noraegaori/internal/") == true {
 			return strings.TrimSpace(lines[index+1])
 		}
 	}

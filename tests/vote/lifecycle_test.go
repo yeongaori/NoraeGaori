@@ -84,10 +84,10 @@ func liveVote(t *testing.T, guildID string, kind vote.Kind) *vote.Session {
 	t.Helper()
 
 	session := vote.HookCreateSession(guildID, kind, "Vote", "⏭", "voice1", 2)
-	if _, claimed := (*vote.HookActiveVotes).HookClaim(session); !claimed {
+	if _, claimed := (*vote.HookActiveVotes).HookClaim(session); claimed == false {
 		t.Fatalf("failed to seed a vote for guild %s", guildID)
 	}
-	if !(*vote.HookActiveVotes).HookAttachMessage(session, "msg-"+guildID, "chan-"+guildID) {
+	if (*vote.HookActiveVotes).HookAttachMessage(session, "msg-"+guildID, "chan-"+guildID) == false {
 		t.Fatalf("failed to attach a message for guild %s", guildID)
 	}
 	t.Cleanup(func() { (*vote.HookActiveVotes).HookRelease(session) })
@@ -180,7 +180,7 @@ func TestAwaitVoteOutcomeExpires(t *testing.T) {
 	if want := vote.HookEndDescription("", vote.HookEndExpired); edits[0].embed.Description != want {
 		t.Errorf("expiry description = %q, want %q", edits[0].embed.Description, want)
 	}
-	if _, live := (*vote.HookActiveVotes).HookSnapshotOf("lifecycle-expiry", vote.KindStop); live {
+	if _, live := (*vote.HookActiveVotes).HookSnapshotOf("lifecycle-expiry", vote.KindStop); live == true {
 		t.Error("the expired vote is still registered")
 	}
 }
@@ -205,7 +205,7 @@ func TestAwaitVoteOutcomeResolved(t *testing.T) {
 	stubs.shortenExpiry(t, 10*time.Millisecond)
 
 	session := liveVote(t, "lifecycle-resolved", vote.KindSkip)
-	if !(*vote.HookActiveVotes).HookResolve(session) {
+	if (*vote.HookActiveVotes).HookResolve(session) == false {
 		t.Fatal("failed to resolve the vote before the timer fired")
 	}
 

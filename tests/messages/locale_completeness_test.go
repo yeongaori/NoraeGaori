@@ -23,7 +23,7 @@ func TestLocalesTranslateEveryKey(t *testing.T) {
 		}
 		translated := localeStrings(t, code)
 		for key := range english {
-			if _, isTranslated := translated[key]; !isTranslated && !isListIndex(key) {
+			if _, isTranslated := translated[key]; isTranslated == false && isListIndex(key) == false {
 				t.Errorf("%s is missing %s", code, key)
 			}
 		}
@@ -66,7 +66,7 @@ func TestStayingTextsNoLeaving(t *testing.T) {
 			"player.staying_footer":          locale.Player.StayingFooter,
 		} {
 			for _, word := range words {
-				if strings.Contains(strings.ToLower(text), word) {
+				if strings.Contains(strings.ToLower(text), word) == true {
 					t.Errorf("%s %s = %q mentions leaving", code, name, text)
 				}
 			}

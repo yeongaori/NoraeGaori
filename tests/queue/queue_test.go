@@ -36,10 +36,10 @@ func TestAddSong(t *testing.T) {
 		tc := &testCases[i]
 		t.Run(tc.name, func(t *testing.T) {
 			err := queue.AddSong(tc.guildID, tc.song, tc.position)
-			if tc.expectErr && err == nil {
+			if tc.expectErr == true && err == nil {
 				t.Error("Expected error but got none")
 			}
-			if !tc.expectErr && err != nil {
+			if tc.expectErr == false && err != nil {
 				t.Errorf("Unexpected error: %v", err)
 			}
 		})
@@ -127,10 +127,10 @@ func TestRemoveSong(t *testing.T) {
 		tc := &testCases[i]
 		t.Run(tc.name, func(t *testing.T) {
 			err := queue.RemoveSong(guildID, tc.position)
-			if tc.expectErr && err == nil {
+			if tc.expectErr == true && err == nil {
 				t.Error("Expected error but got none")
 			}
-			if !tc.expectErr && err != nil {
+			if tc.expectErr == false && err != nil {
 				t.Errorf("Unexpected error: %v", err)
 			}
 		})
@@ -171,7 +171,7 @@ func TestSongsCopies(t *testing.T) {
 
 	slices.Reverse(q.Songs())
 
-	if got := []int{q.SongAt(0).ID(), q.SongAt(1).ID()}; !slices.Equal(got, want) {
+	if got := []int{q.SongAt(0).ID(), q.SongAt(1).ID()}; slices.Equal(got, want) == false {
 		t.Errorf("song IDs = %v after the returned slice changed, want %v", got, want)
 	}
 }
@@ -205,22 +205,22 @@ func TestSwapSongsByIDs(t *testing.T) {
 			for i, song := range seeded.Songs() {
 				ids[i] = song.ID()
 			}
-			if testCase.isPlaying {
+			if testCase.isPlaying == true {
 				if err := queue.SetPlaying(guildID, true); err != nil {
 					t.Fatalf("failed to update the queue state: %v", err)
 				}
 			}
-			if testCase.isLoading {
+			if testCase.isLoading == true {
 				if err := queue.SetLoading(guildID, true); err != nil {
 					t.Fatalf("failed to update the queue state: %v", err)
 				}
 			}
 
-			if err := queue.SwapSongsByIDs(guildID, ids[testCase.first], ids[testCase.second]); !errors.Is(err, testCase.wantErr) {
+			if err := queue.SwapSongsByIDs(guildID, ids[testCase.first], ids[testCase.second]); errors.Is(err, testCase.wantErr) == false {
 				t.Errorf("SwapSongsByIDs returned %v, want %v", err, testCase.wantErr)
 			}
 
-			if got := queueTitles(t, guildID); !slices.Equal(got, testCase.wantTitles) {
+			if got := queueTitles(t, guildID); slices.Equal(got, testCase.wantTitles) == false {
 				t.Errorf("queue = %v, want %v", got, testCase.wantTitles)
 			}
 		})
@@ -247,10 +247,10 @@ func TestMoveSong(t *testing.T) {
 		tc := &testCases[i]
 		t.Run(tc.name, func(t *testing.T) {
 			err := queue.MoveSong(guildID, tc.from, tc.to)
-			if tc.expectErr && err == nil {
+			if tc.expectErr == true && err == nil {
 				t.Error("Expected error but got none")
 			}
-			if !tc.expectErr && err != nil {
+			if tc.expectErr == false && err != nil {
 				t.Errorf("Unexpected error: %v", err)
 			}
 		})
@@ -278,14 +278,14 @@ func TestSetVolume(t *testing.T) {
 		tc := &testCases[i]
 		t.Run(tc.name, func(t *testing.T) {
 			err := queue.SetVolume(guildID, tc.volume)
-			if tc.expectErr && err == nil {
+			if tc.expectErr == true && err == nil {
 				t.Error("Expected error but got none")
 			}
-			if !tc.expectErr && err != nil {
+			if tc.expectErr == false && err != nil {
 				t.Errorf("Unexpected error: %v", err)
 			}
 
-			if !tc.expectErr {
+			if tc.expectErr == false {
 				q, _ := queue.GetQueue(guildID, false)
 				if q.Settings().Volume != tc.volume {
 					t.Errorf("Expected volume %.0f, got %.0f", tc.volume, q.Settings().Volume)
@@ -337,7 +337,7 @@ func checkToggle(t *testing.T, name string, set func(guildID string, enabled boo
 	}
 
 	q, _ := queue.GetQueue(guildID, false)
-	if !get(q) {
+	if get(q) == false {
 		t.Errorf("%s should be enabled", name)
 	}
 
@@ -346,7 +346,7 @@ func checkToggle(t *testing.T, name string, set func(guildID string, enabled boo
 	}
 
 	q, _ = queue.GetQueue(guildID, false)
-	if get(q) {
+	if get(q) == true {
 		t.Errorf("%s should be disabled", name)
 	}
 }
@@ -473,7 +473,7 @@ func TestRepeatFirstSong(t *testing.T) {
 					t.Errorf("seek time = %d, want 0", song.SeekTime())
 				}
 			}
-			if got, want := queueSongIDs(t, "guild1"), testCase.wantIDs(ids); !slices.Equal(got, want) {
+			if got, want := queueSongIDs(t, "guild1"), testCase.wantIDs(ids); slices.Equal(got, want) == false {
 				t.Errorf("song IDs = %v, want %v", got, want)
 			}
 		})

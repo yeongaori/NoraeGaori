@@ -137,7 +137,7 @@ func TestStartStreamFailedSpawn(t *testing.T) {
 	})
 	guildPlayer := &player.GuildPlayer{GuildID: "pinfail"}
 
-	if _, err := guildPlayer.HookStartStream(nil, false, 1); !errors.Is(err, errFakeStream) {
+	if _, err := guildPlayer.HookStartStream(nil, false, 1); errors.Is(err, errFakeStream) == false {
 		t.Fatalf("got %v, want the spawn error", err)
 	}
 	if *guildPlayer.HookFfmpeg().HookLiveStreams() != 0 || len(builds.released) != 1 {
@@ -179,7 +179,7 @@ func TestStartLiveStreamFailure(t *testing.T) {
 		return nil, errFakeStream
 	})
 
-	if _, err := guildPlayer.HookStartLiveStream("https://example.invalid/live", 128000, false, false); !errors.Is(err, errFakeStream) {
+	if _, err := guildPlayer.HookStartLiveStream("https://example.invalid/live", 128000, false, false); errors.Is(err, errFakeStream) == false {
 		t.Fatalf("got %v, want the pipe error", err)
 	}
 
@@ -189,7 +189,7 @@ func TestStartLiveStreamFailure(t *testing.T) {
 	testutil.Swap(t, player.HookNewAudioStreamPipe, func(string, []string, io.ReadCloser, bool, func()) (player.HookAudioStream, error) {
 		return nil, errFakeStream
 	})
-	if _, err := guildPlayer.HookStartLiveStream("https://example.invalid/live", 128000, false, false); !errors.Is(err, errFakeStream) {
+	if _, err := guildPlayer.HookStartLiveStream("https://example.invalid/live", 128000, false, false); errors.Is(err, errFakeStream) == false {
 		t.Fatalf("got %v, want the spawn error", err)
 	}
 
@@ -223,7 +223,7 @@ func TestCrossfadeKeepsOutgoingBuild(t *testing.T) {
 
 	builds.current = ffmpegBuild("2026.09.25.1845")
 	cs := player.HookNewCrossfadeState()
-	if planned := cs.HookPlan(guildPlayer, crossfadeEndState(), 100, 0, crossfadeFade(), false, 128000); !planned {
+	if planned := cs.HookPlan(guildPlayer, crossfadeEndState(), 100, 0, crossfadeFade(), false, 128000); planned == false {
 		t.Fatal("plan returned false, want an armed crossfade")
 	}
 	if _, err := cs.HookConsume(guildPlayer, 8200); err != nil {

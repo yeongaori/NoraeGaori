@@ -64,7 +64,7 @@ func editorTab(key string) *automix.HookEditorTab {
 func inspectComponents(components []discordgo.MessageComponent) (rows int, selects []discordgo.SelectMenu, buttons []discordgo.Button) {
 	for _, component := range components {
 		row, ok := component.(discordgo.ActionsRow)
-		if !ok {
+		if ok == false {
 			continue
 		}
 		rows++
@@ -109,11 +109,11 @@ func checkSelectMenu(context string, menu *discordgo.SelectMenu) []string {
 		if value := []rune(option.Value); len(value) > automix.HookDiscordLabelLimit || len(value) == 0 {
 			violations = append(violations, fmt.Sprintf("%s: value %d chars", context, len(value)))
 		}
-		if seen[option.Value] {
+		if seen[option.Value] == true {
 			violations = append(violations, fmt.Sprintf("%s: duplicate value %q", context, option.Value))
 		}
 		seen[option.Value] = true
-		if option.Default {
+		if option.Default == true {
 			defaults++
 		}
 	}
@@ -284,7 +284,7 @@ func TestCreateEditorControlsIDs(t *testing.T) {
 				continue
 			}
 			category, ok := transition.ParseCategory(parts[1])
-			if !ok {
+			if ok == false {
 				t.Errorf("custom id %q yielded the unknown category %q", menu.CustomID, parts[1])
 				continue
 			}
@@ -317,20 +317,20 @@ func TestCreateEditorControlsTabs(t *testing.T) {
 
 func TestCreateEditorControlsOutro(t *testing.T) {
 	rows := checkRowsFor(checkSongs(1, "Solo"))
-	if len(rows) != 1 || !rows[0].HookIsOutro() {
+	if len(rows) != 1 || rows[0].HookIsOutro() == false {
 		t.Fatalf("a single song gave %d rows, want one outro row", len(rows))
 	}
 
 	_, _, buttons := inspectComponents(automix.HookCreateEditorControls("check-guild", rows[0], editorTab("outgoing"), checkLocation))
 	for i := range buttons {
 		button := &buttons[i]
-		if key := (*automix.HookEditorTabs)[i].HookKey(); key == "incoming" && !button.Disabled {
+		if key := (*automix.HookEditorTabs)[i].HookKey(); key == "incoming" && button.Disabled == false {
 			t.Error("the outro editor lets the incoming tab open, want it disabled")
 		}
 	}
 
 	_, selects, _ := inspectComponents(automix.HookCreateEditorControls("check-guild", rows[0], editorTab("settings"), checkLocation))
-	if len(selects) != 1 || !strings.Contains(selects[0].CustomID, ":"+string(transition.CategoryLoop)+":") {
+	if len(selects) != 1 || strings.Contains(selects[0].CustomID, ":"+string(transition.CategoryLoop)+":") == false {
 		t.Errorf("outro settings tab has %d dropdowns, want only the loop", len(selects))
 	}
 }

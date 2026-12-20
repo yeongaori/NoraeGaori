@@ -111,7 +111,7 @@ func TestDispatchPanicRecovery(t *testing.T) {
 		t.Fatal("processor died after panic - next command never ran")
 	}
 
-	if !p.HookProcessorRunning().Load() {
+	if p.HookProcessorRunning().Load() == false {
 		t.Error("processor should still be running after a recovered panic")
 	}
 }
@@ -177,7 +177,7 @@ func TestSkipSpam(t *testing.T) {
 		t.Errorf("expected empty queue after 5 skips on 2 songs, got %v", q)
 	}
 
-	if !p.HookProcessorRunning().Load() {
+	if p.HookProcessorRunning().Load() == false {
 		t.Error("processor should survive command spam")
 	}
 }
@@ -254,7 +254,7 @@ func TestResumeOrStartResumed(t *testing.T) {
 		t.Fatal("paused player was never resumed")
 	}
 
-	if !player.HookMarkAnnounced(guildID, 7) {
+	if player.HookMarkAnnounced(guildID, 7) == false {
 		t.Error("resumed song is still marked announced, so no now playing message would be sent")
 	}
 }
@@ -282,7 +282,7 @@ func TestResumeOrStartActive(t *testing.T) {
 	case <-time.After(200 * time.Millisecond):
 	}
 
-	if player.HookMarkAnnounced(guildID, 7) {
+	if player.HookMarkAnnounced(guildID, 7) == true {
 		t.Error("announcement state was cleared while the song was still playing")
 	}
 }
@@ -309,7 +309,7 @@ func TestResumeOrStartFirstSong(t *testing.T) {
 		t.Fatal("idle player never started playback")
 	}
 
-	if !player.HookMarkAnnounced(guildID, 7) {
+	if player.HookMarkAnnounced(guildID, 7) == false {
 		t.Error("started song is still marked announced, so no now playing message would be sent")
 	}
 }
@@ -345,14 +345,14 @@ func TestGetPlayerRestartsProcessor(t *testing.T) {
 	guildPlayer := player.GetPlayer(guildID)
 	t.Cleanup(func() { player.DeletePlayer(guildID) })
 
-	if !guildPlayer.HookProcessorRunning().Load() {
+	if guildPlayer.HookProcessorRunning().Load() == false {
 		t.Fatal("a new player has no running processor")
 	}
 
 	stopTestProcessor(guildPlayer)
 	deadline := time.Now().Add(2 * time.Second)
-	for guildPlayer.HookProcessorRunning().Load() {
-		if time.Now().After(deadline) {
+	for guildPlayer.HookProcessorRunning().Load() == true {
+		if time.Now().After(deadline) == true {
 			t.Fatal("the processor never stopped")
 		}
 		time.Sleep(time.Millisecond)
@@ -398,13 +398,13 @@ func TestConcurrentSendAndDelete(t *testing.T) {
 		go func(shouldDelete bool) {
 			defer waitGroup.Done()
 
-			if shouldDelete {
+			if shouldDelete == true {
 				player.DeletePlayer(guildID)
 				return
 			}
 
 			err := player.HookSendCommandToPlayer(guildID, player.Command{Type: inertCommandType, GuildID: guildID})
-			if err != nil && !errors.Is(err, player.ErrCommandQueueFull) {
+			if err != nil && errors.Is(err, player.ErrCommandQueueFull) == false {
 				t.Errorf("send returned an undeclared error: %v", err)
 			}
 		}(index%2 == 0)
@@ -434,7 +434,7 @@ func TestAdvanceAfterSongKeepsID(t *testing.T) {
 	for _, song := range after.Songs() {
 		got = append(got, song.ID())
 	}
-	if want := []int{before.SongAt(1).ID(), before.SongAt(2).ID(), before.SongAt(0).ID()}; !slices.Equal(got, want) {
+	if want := []int{before.SongAt(1).ID(), before.SongAt(2).ID(), before.SongAt(0).ID()}; slices.Equal(got, want) == false {
 		t.Errorf("song IDs = %v, want %v", got, want)
 	}
 }
@@ -461,7 +461,7 @@ func TestAdvanceAfterSongDropsLive(t *testing.T) {
 	for _, song := range after.Songs() {
 		got = append(got, song.ID())
 	}
-	if want := []int{before.SongAt(1).ID(), before.SongAt(2).ID()}; !slices.Equal(got, want) {
+	if want := []int{before.SongAt(1).ID(), before.SongAt(2).ID()}; slices.Equal(got, want) == false {
 		t.Errorf("song IDs = %v, want %v", got, want)
 	}
 }

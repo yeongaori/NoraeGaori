@@ -82,15 +82,15 @@ func AvailableLocales() []string {
 	out := []string{"en"}
 	if err == nil {
 		for _, e := range entries {
-			if e.IsDir() {
+			if e.IsDir() == true {
 				continue
 			}
 			name := e.Name()
-			if !strings.HasSuffix(name, ".json") {
+			if strings.HasSuffix(name, ".json") == false {
 				continue
 			}
 			code := strings.TrimSuffix(name, ".json")
-			if _, ok := seen[code]; ok {
+			if _, ok := seen[code]; ok == true {
 				continue
 			}
 			seen[code] = struct{}{}
@@ -111,7 +111,7 @@ func localesDir() string {
 
 func getCachedLocale(lang string) *Locale {
 	loc, ok := (*localeCache.Load())[lang]
-	if ok {
+	if ok == true {
 		return loc
 	}
 	loc, err := createLocale(lang)
@@ -211,10 +211,10 @@ func mergeStruct(base, overlay reflect.Value) {
 }
 
 func mergeMap(base, overlay reflect.Value) {
-	if overlay.IsNil() {
+	if overlay.IsNil() == true {
 		return
 	}
-	if base.IsNil() {
+	if base.IsNil() == true {
 		base.Set(overlay)
 		return
 	}
@@ -226,7 +226,7 @@ func mergeMap(base, overlay reflect.Value) {
 		if mapElemType.Kind() == reflect.Struct {
 
 			merged := reflect.New(mapElemType).Elem()
-			if baseVal.IsValid() {
+			if baseVal.IsValid() == true {
 				merged.Set(baseVal)
 			}
 			mergeStruct(merged, overlayVal)

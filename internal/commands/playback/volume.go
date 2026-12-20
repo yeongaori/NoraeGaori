@@ -32,7 +32,7 @@ func HandleVolume(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	case string:
 		var err error
 		volume, err = strconv.ParseFloat(v, 64)
-		if err != nil || math.IsNaN(volume) {
+		if err != nil || math.IsNaN(volume) == true {
 			discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Music.VolumeNotNumber)
 			return nil
 		}

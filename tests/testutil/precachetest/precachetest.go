@@ -55,7 +55,7 @@ func (tracker *Tracker) WantCached(want ...string) func(t *testing.T, reply map[
 			}
 		}
 		slices.Sort(cached)
-		if !slices.Equal(cached, slices.Sorted(slices.Values(want))) {
+		if slices.Equal(cached, slices.Sorted(slices.Values(want))) == false {
 			t.Errorf("cached songs = %v, want %v", cached, want)
 		}
 	}

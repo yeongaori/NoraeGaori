@@ -37,7 +37,7 @@ func AffectedSongs(q *queue.Queue, target *Target) []*queue.Song {
 
 		songs := make([]*queue.Song, 0, len(target.SongIDs))
 		for _, song := range q.Songs() {
-			if _, ok := wanted[song.ID()]; ok {
+			if _, ok := wanted[song.ID()]; ok == true {
 				songs = append(songs, song)
 			}
 		}
@@ -50,7 +50,7 @@ func targetsOverlap(a, b *Target) bool {
 		return true
 	}
 	for _, songID := range a.SongIDs {
-		if slices.Contains(b.SongIDs, songID) {
+		if slices.Contains(b.SongIDs, songID) == true {
 			return true
 		}
 	}
@@ -70,7 +70,7 @@ var addersFor = func(guildID string, target *Target) []string {
 		if song.RequestedByID() == "" {
 			continue
 		}
-		if _, known := seen[song.RequestedByID()]; known {
+		if _, known := seen[song.RequestedByID()]; known == true {
 			continue
 		}
 		seen[song.RequestedByID()] = struct{}{}
@@ -86,7 +86,7 @@ func everyAdderVoted(adderVotes map[string]struct{}, adders []string) bool {
 	}
 
 	for _, adder := range adders {
-		if _, voted := adderVotes[adder]; !voted {
+		if _, voted := adderVotes[adder]; voted == false {
 			return false
 		}
 	}

@@ -18,9 +18,9 @@ func Pause(guildID string) error {
 	player.noteCommand("pause")
 
 	player.mu.Lock()
-	isActive := player.Playing || player.Loading
+	isActive := player.Playing == true || player.Loading == true
 	player.mu.Unlock()
-	if !isActive {
+	if isActive == false {
 		return ErrNotPlaying
 	}
 
@@ -51,7 +51,7 @@ func suspendPlayback(player *GuildPlayer) error {
 }
 
 func pausePlayback(player *GuildPlayer) error {
-	if ShouldLeaveVoice(player.GuildID) {
+	if ShouldLeaveVoice(player.GuildID) == true {
 		return suspendPlayback(player)
 	}
 
@@ -65,10 +65,10 @@ func haltPlayback(player *GuildPlayer) int {
 
 	player.mu.Lock()
 	wasPlaying := player.Playing
-	isActive := wasPlaying || player.Loading
+	isActive := wasPlaying == true || player.Loading == true
 	seekTime := int(time.Since(player.PlaybackStart).Milliseconds())
 	player.haltLocked()
-	if isActive {
+	if isActive == true {
 		player.Paused = true
 	}
 	pending := player.PendingStream
@@ -80,10 +80,10 @@ func haltPlayback(player *GuildPlayer) int {
 	}
 	player.waitForSession(sessionExitWait)
 
-	if wasPlaying {
+	if wasPlaying == true {
 		saveCurrentSeekTime(guildID, seekTime)
 	}
-	if isActive {
+	if isActive == true {
 		persistIdleState(guildID, true)
 	}
 	return seekTime
@@ -127,23 +127,23 @@ func Seek(guildID string, positionMs int) error {
 		return fmt.Errorf("no current song")
 	}
 	song := q.SongAt(0)
-	if song.IsLive() {
+	if song.IsLive() == true {
 		return fmt.Errorf("cannot seek a live stream")
 	}
 
 	player.mu.Lock()
-	if !player.Playing {
+	if player.Playing == false {
 		player.mu.Unlock()
 		return ErrNotPlaying
 	}
 	fadingOut := player.FadingOut
 	player.mu.Unlock()
-	if fadingOut {
+	if fadingOut == true {
 		logger.Debugf("Fade-out in progress, letting it finish for guild: %s", guildID)
 		return nil
 	}
 
-	if fadeOut, err := queue.GetFadeOut(guildID); err == nil && fadeOut {
+	if fadeOut, err := queue.GetFadeOut(guildID); err == nil && fadeOut == true {
 		seconds, err := queue.GetFadeOutDuration(guildID)
 		if err != nil || seconds <= 0 {
 			seconds = 1
@@ -152,7 +152,7 @@ func Seek(guildID string, positionMs int) error {
 	}
 
 	player.mu.Lock()
-	if !player.Playing {
+	if player.Playing == false {
 		player.mu.Unlock()
 		return ErrNotPlaying
 	}
@@ -174,7 +174,7 @@ func RestartToNormalize(guildID string) {
 	player.mu.Lock()
 	defer player.mu.Unlock()
 
-	if !player.Playing {
+	if player.Playing == false {
 		return
 	}
 
@@ -192,16 +192,16 @@ func ResumeOrStart(session *discordgo.Session, guildID string) {
 
 	player.mu.Lock()
 	paused := player.Paused
-	active := player.Playing || player.Loading
+	active := player.Playing == true || player.Loading == true
 	player.mu.Unlock()
 
-	if active {
+	if active == true {
 		return
 	}
 
 	clearAnnounced(guildID)
 
-	if paused {
+	if paused == true {
 		logger.Debugf("Resuming playback for guild: %s", guildID)
 		go startPlayback(Resume, session, guildID, "Failed to resume playback for guild %s: %v")
 		return
@@ -212,7 +212,7 @@ func ResumeOrStart(session *discordgo.Session, guildID string) {
 }
 
 func startPlayback(start func(*discordgo.Session, string) error, session *discordgo.Session, guildID, failureFormat string) {
-	if err := start(session, guildID); errors.Is(err, ErrPlaybackAlreadyActive) {
+	if err := start(session, guildID); errors.Is(err, ErrPlaybackAlreadyActive) == true {
 		logger.Debugf("Playback already active for guild %s", guildID)
 	} else if err != nil {
 		logger.Warnf(failureFormat, guildID, err)
@@ -225,9 +225,9 @@ func resumeInternal(session *discordgo.Session, guildID string) error {
 	if err == nil && q != nil && q.SongCount() > 0 {
 		song := q.SongAt(0)
 
-		if song.IsLive() {
+		if song.IsLive() == true {
 			active, err := youtube.IsLiveStreamActive(song.URL())
-			if err != nil || !active {
+			if err != nil || active == false {
 				logger.Warnf("Live stream ended or unavailable: %s", song.Title())
 
 				if err := queue.RemoveFirstSong(guildID); err != nil {
@@ -262,7 +262,7 @@ func Skip(session *discordgo.Session, guildID string) error {
 	player := GetPlayer(guildID)
 	player.noteCommand("skip")
 
-	if player.isFadingOut() {
+	if player.isFadingOut() == true {
 		logger.Debugf("Fade-out in progress, letting it finish for guild: %s", guildID)
 		return nil
 	}
@@ -273,13 +273,13 @@ func Skip(session *discordgo.Session, guildID string) error {
 	wasPlaying := player.Playing
 	wasLoading := player.Loading
 
-	if wasPlaying || wasLoading {
+	if wasPlaying == true || wasLoading == true {
 		player.drainDoneLocked()
 		player.signalStopLocked()
 	}
 	player.mu.Unlock()
 
-	if wasPlaying {
+	if wasPlaying == true {
 		player.awaitPlaybackDone(guildID, 5*time.Second)
 		player.clearPlayback()
 	}
@@ -303,13 +303,13 @@ func SkipTo(session *discordgo.Session, guildID string) error {
 	wasPlaying := player.Playing
 	wasLoading := player.Loading
 
-	if wasPlaying || wasLoading {
+	if wasPlaying == true || wasLoading == true {
 		player.drainDoneLocked()
 		player.signalStopLocked()
 	}
 	player.mu.Unlock()
 
-	if wasPlaying {
+	if wasPlaying == true {
 		player.awaitPlaybackDone(guildID, 5*time.Second)
 
 		player.mu.Lock()
@@ -329,7 +329,7 @@ func skipInternal(session *discordgo.Session, guildID string) error {
 	logger.Debugf("Called for guild %s", guildID)
 	player := GetPlayer(guildID)
 
-	if player.isFadingOut() {
+	if player.isFadingOut() == true {
 		logger.Debugf("Fade-out in progress, letting it finish for guild: %s", guildID)
 		return nil
 	}
@@ -338,14 +338,14 @@ func skipInternal(session *discordgo.Session, guildID string) error {
 	player.mu.Lock()
 
 	wasPlaying := player.Playing
-	if wasPlaying {
+	if wasPlaying == true {
 		player.drainDoneLocked()
 		player.signalStopLocked()
 	}
 
 	player.mu.Unlock()
 
-	if wasPlaying {
+	if wasPlaying == true {
 		player.awaitPlaybackDone(guildID, 2*time.Second)
 		player.clearPlayback()
 	}
@@ -399,7 +399,7 @@ func stopPlayback(guildID string, isLeaving bool) error {
 	player.mu.Lock()
 	wasPlaying := player.Playing
 
-	if wasPlaying || player.Loading {
+	if wasPlaying == true || player.Loading == true {
 		player.drainDoneLocked()
 	}
 
@@ -407,7 +407,7 @@ func stopPlayback(guildID string, isLeaving bool) error {
 	player.Paused = false
 	player.mu.Unlock()
 
-	if wasPlaying {
+	if wasPlaying == true {
 		player.awaitPlaybackDone(guildID, 5*time.Second)
 	}
 
@@ -436,7 +436,7 @@ func stopInternal(guildID string, isLeaving bool) error {
 }
 
 func releasePlayback(guildID string, isLeaving bool) error {
-	if isLeaving {
+	if isLeaving == true {
 		if err := LeaveVoice(guildID); err != nil {
 			logger.Errorf("Failed to leave voice: %v", err)
 		}
@@ -449,7 +449,7 @@ func releasePlayback(guildID string, isLeaving bool) error {
 	forgetAutoPause(guildID)
 	forgetAwaiting(guildID)
 
-	if isLeaving {
+	if isLeaving == true {
 		DeletePlayer(guildID)
 	}
 	logger.Debugf("Stopped playback for guild: %s (left voice: %t)", guildID, isLeaving)
@@ -464,13 +464,13 @@ func startNextSongAsync(session *discordgo.Session, guildID string) {
 	resume := resumePlayback
 
 	go func() {
-		if IsPlaybackActive(guildID) {
+		if IsPlaybackActive(guildID) == true {
 			logger.Debugf("Play operation already in progress for guild %s, skipping redundant play call", guildID)
 			return
 		}
 
 		if err := resume(session, guildID); err != nil {
-			if errors.Is(err, ErrPlaybackAlreadyActive) {
+			if errors.Is(err, ErrPlaybackAlreadyActive) == true {
 				logger.Debugf("Playback already active for guild %s (expected during rapid skips)", guildID)
 			} else {
 				logger.Errorf("Failed to play next song: %v", err)

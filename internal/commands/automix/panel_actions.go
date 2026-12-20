@@ -62,7 +62,7 @@ func HandleAutoMixPanel(s *discordgo.Session, i *discordgo.InteractionCreate) er
 	}
 
 	embed, components, hasTransitions := preparePanel(s, i.GuildID, page)
-	if !hasTransitions {
+	if hasTransitions == false {
 		discord.RespondEmbed(s, i, emptyPanelEmbed(i.GuildID))
 		return nil
 	}
@@ -76,7 +76,7 @@ func HandleAutoMixPanel(s *discordgo.Session, i *discordgo.InteractionCreate) er
 
 func OpenPanelOnClick(s *discordgo.Session, ic *discordgo.InteractionCreate) {
 	embed, components, hasTransitions := preparePanel(s, ic.GuildID, 1)
-	if !hasTransitions {
+	if hasTransitions == false {
 		respondPanelNotice(s, ic, emptyPanelEmbed(ic.GuildID))
 		return
 	}
@@ -88,11 +88,11 @@ func OpenPanelOnClick(s *discordgo.Session, ic *discordgo.InteractionCreate) {
 
 func preparePanel(s *discordgo.Session, guildID string, page int) (*discordgo.MessageEmbed, []discordgo.MessageComponent, bool) {
 	state, isLoaded := loadPanelState(guildID)
-	if !isLoaded || len(state.pairs) == 0 {
+	if isLoaded == false || len(state.pairs) == 0 {
 		return nil, nil, false
 	}
 
-	if state.autoSelect {
+	if state.autoSelect == true {
 		go player.StartBackfill(guildID, voiceChannelBitrate(s, guildID))
 	}
 
@@ -102,7 +102,7 @@ func preparePanel(s *discordgo.Session, guildID string, page int) (*discordgo.Me
 
 func renderPanel(guildID string, page int) (*discordgo.MessageEmbed, []discordgo.MessageComponent) {
 	state, isLoaded := loadPanelState(guildID)
-	if !isLoaded {
+	if isLoaded == false {
 		return emptyPanelEmbed(guildID), nil
 	}
 	return renderTransitionPage(guildID, state, page)
@@ -129,7 +129,7 @@ func respondPanelNotice(s *discordgo.Session, ic *discordgo.InteractionCreate, e
 
 func turnTransitionPage(s *discordgo.Session, ic *discordgo.InteractionCreate, arguments []string) {
 	page, hasPage := discord.PageArgument(ic, arguments, 1)
-	if !hasPage {
+	if hasPage == false {
 		return
 	}
 
@@ -142,7 +142,7 @@ func turnTransitionPage(s *discordgo.Session, ic *discordgo.InteractionCreate, a
 func pickTransition(s *discordgo.Session, ic *discordgo.InteractionCreate, arguments []string) {
 	page, hasPage := discord.PageArgument(ic, arguments, 1)
 	selected, isSelected := discord.SelectedValue(ic)
-	if !hasPage || !isSelected || ic.Message == nil {
+	if hasPage == false || isSelected == false || ic.Message == nil {
 		return
 	}
 	songID, err := strconv.Atoi(selected)
@@ -157,7 +157,7 @@ func pickTransition(s *discordgo.Session, ic *discordgo.InteractionCreate, argum
 
 func parseEditorArguments(ic *discordgo.InteractionCreate, arguments []string) (int, *panelLocation, bool) {
 	page, hasPage := discord.PageArgument(ic, arguments, 4)
-	if !hasPage {
+	if hasPage == false {
 		return 0, nil, false
 	}
 	songID, err := strconv.Atoi(arguments[1])
@@ -169,7 +169,7 @@ func parseEditorArguments(ic *discordgo.InteractionCreate, arguments []string) (
 
 func turnEditorTab(s *discordgo.Session, ic *discordgo.InteractionCreate, arguments []string) {
 	songID, location, isValid := parseEditorArguments(ic, arguments)
-	if !isValid {
+	if isValid == false {
 		return
 	}
 	tab := findTab(arguments[0])
@@ -183,31 +183,31 @@ func turnEditorTab(s *discordgo.Session, ic *discordgo.InteractionCreate, argume
 func chooseStyle(s *discordgo.Session, ic *discordgo.InteractionCreate, arguments []string) {
 	songID, location, isValid := parseEditorArguments(ic, arguments)
 	style, isSelected := discord.SelectedValue(ic)
-	if !isValid || !isSelected {
+	if isValid == false || isSelected == false {
 		return
 	}
 
 	panel := &messages.T(ic.GuildID).AutoMixPanel
 	category, isKnown := transition.ParseCategory(arguments[0])
 	tab := tabOfCategory(category)
-	if !isKnown || tab == nil {
+	if isKnown == false || tab == nil {
 		logger.Errorf("AutoMix panel received the unknown category %q", arguments[0])
 		return
 	}
 
-	if !transition.ValidStyle(category, style) {
+	if transition.ValidStyle(category, style) == false {
 		logger.Errorf("AutoMix panel received the unknown %s style %q", category, style)
 		redrawEditor(s, ic, songID, location, tab, fmt.Sprintf(panel.UpdateFailed, style))
 		return
 	}
 
-	if !canChangeSong(s, ic, songID) {
+	if canChangeSong(s, ic, songID) == false {
 		_ = discord.RespondEphemeral(s, ic, messages.CreateErrorEmbed(messages.T(ic.GuildID).Titles.NoPermission, panel.OnlyRequesterOrAdmin))
 		return
 	}
 
 	if err := queue.SetSongOverrides(ic.GuildID, songID, category.Override(style)); err != nil {
-		if errors.Is(err, queue.ErrSongNotInQueue) {
+		if errors.Is(err, queue.ErrSongNotInQueue) == true {
 			closeEditor(s, ic, messages.CreateErrorEmbed(panel.EmptyTitle, panel.SongGone))
 			return
 		}
@@ -215,7 +215,7 @@ func chooseStyle(s *discordgo.Session, ic *discordgo.InteractionCreate, argument
 		return
 	}
 
-	if redrawEditor(s, ic, songID, location, tab, "") {
+	if redrawEditor(s, ic, songID, location, tab, "") == true {
 		refreshPanel(s, ic, location)
 	}
 }
@@ -269,7 +269,7 @@ func loadTransitionRow(guildID string, songID int) (*transitionRow, *discordgo.M
 	panel := &messages.T(guildID).AutoMixPanel
 
 	state, isLoaded := loadPanelState(guildID)
-	if !isLoaded {
+	if isLoaded == false {
 		return nil, messages.CreateErrorEmbed(panel.EmptyTitle, panel.EmptyDesc)
 	}
 	pair := findTransitionPair(state.pairs, songID)

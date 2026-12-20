@@ -113,7 +113,7 @@ func findNextCrossfade(guildID string) (*queue.Song, *queue.Song, string) {
 	if err != nil || q == nil || q.SongCount() < 2 {
 		return nil, nil, ""
 	}
-	if q.SongAt(0).IsLive() || q.SongAt(1).IsLive() {
+	if q.SongAt(0).IsLive() == true || q.SongAt(1).IsLive() == true {
 		return nil, nil, ""
 	}
 
@@ -133,7 +133,7 @@ func resolveSlideFrames(a *analysis.TrackAnalysis, beatmatched bool) int {
 	}
 
 	beats := 1.0
-	if beatmatched {
+	if beatmatched == true {
 		beats = analysis.BarBeats
 	}
 	slideFrames := int(math.Round(beats * a.PeriodSec * dsp.FramesPerSecond))
@@ -173,7 +173,7 @@ func placeCrossfade(fade *fadeSettings, effectiveEnd, sentFrames int, nextSec fl
 
 func placeAutoMix(pair *transition.Pair, originSec float64, effectiveEnd int) (transitionPlacement, bool) {
 	overlap, ok := transition.SelectOverlap(pair)
-	if !ok {
+	if ok == false {
 		return transitionPlacement{}, false
 	}
 
@@ -191,7 +191,7 @@ func placeAutoMix(pair *transition.Pair, originSec float64, effectiveEnd int) (t
 		auto:            transition.PresetRecipe(overlap.Preset),
 		summary:         overlap.String(),
 	}
-	if overlap.Beatmatched {
+	if overlap.Beatmatched == true {
 		subFrameSec := (startFrames - float64(transitionFrame)) / dsp.FramesPerSecond
 		placement.bSeekSec = math.Max(0, overlap.StartB-subFrameSec*overlap.SpeedB)
 		placement.bTempo = ffmpeg.Tempo{Speed: overlap.SpeedB, HoldSec: overlap.Length + ffmpeg.TempoSettleSec}
@@ -229,20 +229,20 @@ type crossfadePlan struct {
 func (cs *crossfadeState) createPlan(player *GuildPlayer, es *ffmpeg.EndState, sentFrames int, originSec float64, fade *fadeSettings, normalization bool, bitrate int) *crossfadePlan {
 	guildID := player.GuildID
 	current, next, nextURL, scope, ok := cs.pickCrossfadeTarget(guildID, fade)
-	if !ok {
+	if ok == false {
 		return nil
 	}
 	effectiveEnd := es.TotalFrames - es.SilentTailFrames
 
 	var aAnal, bAnal *analysis.TrackAnalysis
 	var placement transitionPlacement
-	if fade.autoMix {
+	if fade.autoMix == true {
 		aAnal = es.Analysis
 		placement, bAnal, ok = cs.placeTransition(scope, guildID, es, current, next, sentFrames, originSec, fade, effectiveEnd)
 	} else {
 		placement, ok = placeCrossfade(fade, effectiveEnd, sentFrames, songSeconds(next))
 	}
-	if !ok {
+	if ok == false {
 		return nil
 	}
 
@@ -260,7 +260,7 @@ func (cs *crossfadeState) createPlan(player *GuildPlayer, es *ffmpeg.EndState, s
 		normalization:   normalization,
 		bitrate:         bitrate,
 		trimSilence:     fade.trimSilence,
-		trimBLead:       fade.trimSilence && !placement.beatmatched,
+		trimBLead:       fade.trimSilence == true && placement.beatmatched == false,
 		bArgs:           ffmpeg.Args(nextURL, placement.bSeekSec, normalization, placement.bTempo),
 		nextSongID:      next.ID(),
 		bSeekSec:        placement.bSeekSec,
@@ -282,7 +282,7 @@ func (cs *crossfadeState) createPlan(player *GuildPlayer, es *ffmpeg.EndState, s
 }
 
 func (cs *crossfadeState) pickCrossfadeTarget(guildID string, fade *fadeSettings) (*queue.Song, *queue.Song, string, *logger.Scoped, bool) {
-	if (!fade.autoMix && !fade.crossfade) || cs.armed {
+	if (fade.autoMix == false && fade.crossfade == false) || cs.armed == true {
 		return nil, nil, "", nil, false
 	}
 	if fade.repeatMode == queue.RepeatSingle {
@@ -296,7 +296,7 @@ func (cs *crossfadeState) pickCrossfadeTarget(guildID string, fade *fadeSettings
 
 	scope := crossfadeScope(fade.autoMix)
 	if nextURL == "" {
-		if !cs.hasLoggedURLWait {
+		if cs.hasLoggedURLWait == false {
 			cs.hasLoggedURLWait = true
 			scope.Debugf("next song %s has no cached stream URL yet for guild: %s", next.Title(), guildID)
 		}
@@ -306,7 +306,7 @@ func (cs *crossfadeState) pickCrossfadeTarget(guildID string, fade *fadeSettings
 }
 
 func crossfadeScope(autoMix bool) *logger.Scoped {
-	if autoMix {
+	if autoMix == true {
 		return logger.Scope("AutoMix")
 	}
 	return logger.Scope("Crossfade")
@@ -327,7 +327,7 @@ func (cs *crossfadeState) placeTransition(scope *logger.Scoped, guildID string, 
 		Settings:      transition.ResolveSettings(songOverrides(current)),
 	}
 	remainingSec := float64(effectiveEnd-sentFrames) / dsp.FramesPerSecond
-	if bAnal == nil && cs.holdForAnalysis(scope, pair, next, fade, remainingSec, guildID) {
+	if bAnal == nil && cs.holdForAnalysis(scope, pair, next, fade, remainingSec, guildID) == true {
 		return transitionPlacement{}, bAnal, false
 	}
 	placement, ok := placeAutoMix(pair, originSec, effectiveEnd)
@@ -408,14 +408,14 @@ func (cs *crossfadeState) holdForAnalysis(scope *logger.Scoped, pair *transition
 	_, outroSec := transition.CrossfadeFrames(fade.autoMix, fade.autoMixBeats, fade.crossfadeSec, pair.From.Analysis)
 	deadlineSec := math.Max(pair.LongestOverlapSec(), outroSec) + transitionLeadSec
 	if remainingSec > deadlineSec {
-		if !cs.isWaitingForAnalysis {
+		if cs.isWaitingForAnalysis == false {
 			cs.isWaitingForAnalysis = true
 			scope.Debugf("waiting for the head analysis of %s, %.1fs left, planning by %.1fs left for guild: %s", next.Title(), remainingSec, deadlineSec, guildID)
 		}
 		return true
 	}
 
-	if cs.isWaitingForAnalysis {
+	if cs.isWaitingForAnalysis == true {
 		cs.isWaitingForAnalysis = false
 		scope.Debugf("planning without the head analysis of %s, %.1fs left for guild: %s", next.Title(), remainingSec, guildID)
 	}

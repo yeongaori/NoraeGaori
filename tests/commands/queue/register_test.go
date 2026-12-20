@@ -29,7 +29,7 @@ func TestRegisterQueueCommands(t *testing.T) {
 		Data:    discordgo.ModalSubmitInteractionData{CustomID: queuecommand.HookMixRoute},
 	}}
 	for _, ic := range []*discordgo.InteractionCreate{page, mix} {
-		if !discord.HandleComponentRoute(nil, ic) {
+		if discord.HandleComponentRoute(nil, ic) == false {
 			t.Errorf("interaction type %v was not routed to the queue", ic.Type)
 		}
 	}

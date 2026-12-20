@@ -131,7 +131,7 @@ func TestScopeUsesGivenTag(t *testing.T) {
 	}
 
 	scope.Info("hello")
-	if !strings.Contains(buffer.String(), "[Worker 7] hello") {
+	if strings.Contains(buffer.String(), "[Worker 7] hello") == false {
 		t.Errorf("got %q, want it to carry the scope tag", buffer.String())
 	}
 }
@@ -140,7 +140,7 @@ func TestScopefFormatsTag(t *testing.T) {
 	buffer := captureOutput(t)
 
 	logger.Scopef("Worker %d", 3).Warn("busy")
-	if !strings.Contains(buffer.String(), "[Worker 3] busy") {
+	if strings.Contains(buffer.String(), "[Worker 3] busy") == false {
 		t.Errorf("got %q, want the formatted tag", buffer.String())
 	}
 }
@@ -170,7 +170,7 @@ func TestScopedDebugRespectsDebugMode(t *testing.T) {
 
 	logger.HookDebugMode.Store(true)
 	logger.Scope("x").Debug("shown")
-	if !strings.Contains(buffer.String(), "shown") {
+	if strings.Contains(buffer.String(), "shown") == false {
 		t.Error("debug output was suppressed while debug mode is on")
 	}
 }
@@ -186,7 +186,7 @@ func TestSetLogFileWrites(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the log file was not created: %v", err)
 	}
-	if !strings.Contains(string(data), "written to file") {
+	if strings.Contains(string(data), "written to file") == false {
 		t.Errorf("got %q, want the log line in the file", data)
 	}
 }
@@ -205,7 +205,7 @@ func TestSetLogFileFlushesEarlyBuffer(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the log file was not created: %v", err)
 	}
-	if !strings.Contains(string(data), "buffered before the file existed") {
+	if strings.Contains(string(data), "buffered before the file existed") == false {
 		t.Errorf("got %q, want the early buffer flushed into the file", data)
 	}
 
@@ -237,7 +237,7 @@ func TestInitializeSetsDebugMode(t *testing.T) {
 	for _, isDebug := range []bool{true, false} {
 		t.Run("debug "+strconv.FormatBool(isDebug), func(t *testing.T) {
 			restoreLogger(t)
-			logtest.SwapDebugMode(t, !isDebug)
+			logtest.SwapDebugMode(t, isDebug == false)
 
 			logger.Initialize(isDebug)
 			t.Cleanup(logger.Close)
@@ -246,10 +246,10 @@ func TestInitializeSetsDebugMode(t *testing.T) {
 			logger.HookOutMu.Lock()
 			out := (*logger.HookEarlyBuf).String()
 			logger.HookOutMu.Unlock()
-			if isDebug && !strings.Contains(out, "shown") {
+			if isDebug == true && strings.Contains(out, "shown") == false {
 				t.Error("debug output was suppressed while debug mode is on")
 			}
-			if !isDebug && out != "" {
+			if isDebug == false && out != "" {
 				t.Errorf("got %q, want nothing while debug mode is off", out)
 			}
 		})
@@ -289,7 +289,7 @@ func TestErrorLogRotates(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			restoreLogger(t)
 			oldPath := "error.log.1"
-			if testCase.isOldBlocked {
+			if testCase.isOldBlocked == true {
 				oldPath = filepath.Join(oldPath, "blocker")
 				if err := os.Mkdir("error.log.1", 0750); err != nil {
 					t.Fatalf("failed to create the blocking directory: %v", err)
@@ -312,7 +312,7 @@ func TestErrorLogRotates(t *testing.T) {
 			if got := readErrorLogMessages(t, "error.log"); got != testCase.wantLog {
 				t.Errorf("%s = %q, want %q", "error.log", got, testCase.wantLog)
 			}
-			if testCase.isOldBlocked {
+			if testCase.isOldBlocked == true {
 				return
 			}
 			if got := readErrorLogMessages(t, "error.log.1"); got != testCase.wantOldErrors {
@@ -331,7 +331,7 @@ func TestErrorLogKeepsPanics(t *testing.T) {
 		},
 		"after Close": logger.Close,
 	}
-	if prepare, isChild := cases[os.Getenv("TEST_PANIC_CASE")]; isChild {
+	if prepare, isChild := cases[os.Getenv("TEST_PANIC_CASE")]; isChild == true {
 		logger.Initialize(false)
 		prepare()
 		go func() { panic("boom") }()
@@ -349,7 +349,7 @@ func TestErrorLogKeepsPanics(t *testing.T) {
 			if err != nil {
 				t.Fatalf("failed to read %s: %v", "error.log", err)
 			}
-			if want := "panic: boom"; !strings.Contains(string(content), want) {
+			if want := "panic: boom"; strings.Contains(string(content), want) == false {
 				t.Errorf("error.log = %q, want it to contain %q", content, want)
 			}
 		})

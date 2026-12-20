@@ -56,7 +56,7 @@ func isLiveOrUpcoming(info *ytdlp.ExtractedInfo) bool {
 }
 
 func durationLabel(info *ytdlp.ExtractedInfo) (string, bool) {
-	if isLiveOrUpcoming(info) {
+	if isLiveOrUpcoming(info) == true {
 		return LiveDuration, true
 	}
 	if info.Duration != nil && *info.Duration > 0 {
@@ -140,12 +140,12 @@ func retryWithBackoff(ctx context.Context, operation func() error, operationName
 		lastErr = err
 
 		errorMsg := strings.ToLower(err.Error())
-		isRetryable := strings.Contains(errorMsg, "network") ||
-			strings.Contains(errorMsg, "timeout") ||
-			strings.Contains(errorMsg, "connection") ||
-			strings.Contains(errorMsg, "temporary failure")
+		isRetryable := strings.Contains(errorMsg, "network") == true ||
+			strings.Contains(errorMsg, "timeout") == true ||
+			strings.Contains(errorMsg, "connection") == true ||
+			strings.Contains(errorMsg, "temporary failure") == true
 
-		if !isRetryable {
+		if isRetryable == false {
 
 			return err
 		}
@@ -184,7 +184,7 @@ func GetVideoInfo(guildID, url, requesterName, requesterID string) (*Song, error
 	}
 
 	var videoErr *VideoError
-	if errors.As(innertubeErr, &videoErr) && videoErr.Restriction.IsDefinitive() {
+	if errors.As(innertubeErr, &videoErr) == true && videoErr.Restriction.IsDefinitive() == true {
 		return nil, videoErr
 	}
 
@@ -194,7 +194,7 @@ func GetVideoInfo(guildID, url, requesterName, requesterID string) (*Song, error
 		availability, err := CheckVideoAvailability(guildID, url)
 		if err != nil {
 			logger.Debugf("Failed to check video availability (continuing anyway): %v", err)
-		} else if !availability.Available {
+		} else if availability.Available == false {
 
 			errMsg := fmt.Errorf("video is not available: %s", availability.Error)
 			return nil, parseYtDlpError(guildID, errMsg)
@@ -331,7 +331,7 @@ func fetchStreamURLWithYtDlp(url string, sponsorBlock bool, bitrate int) (string
 		cmd = applyJsRuntime(cmd).
 			Format(audioFormat)
 
-		if sponsorBlock {
+		if sponsorBlock == true {
 			cmd = cmd.SponsorblockMark("all").
 				SponsorblockRemove("sponsor,selfpromo,interaction,intro,outro")
 		}

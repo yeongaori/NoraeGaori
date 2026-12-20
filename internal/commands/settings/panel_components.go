@@ -17,7 +17,7 @@ const (
 func visibleCategories(isAdmin bool) []string {
 	visible := make([]string, 0, len(settingCategories))
 	for _, category := range settingCategories {
-		if hasVisibleSetting(category, isAdmin) {
+		if hasVisibleSetting(category, isAdmin) == true {
 			visible = append(visible, category)
 		}
 	}
@@ -26,7 +26,7 @@ func visibleCategories(isAdmin bool) []string {
 
 func defaultCategory(isAdmin bool) string {
 	for _, category := range settingCategories {
-		if hasVisibleSetting(category, isAdmin) {
+		if hasVisibleSetting(category, isAdmin) == true {
 			return category
 		}
 	}
@@ -45,7 +45,7 @@ func createPanelControls(view *panelView) []discordgo.MessageComponent {
 func categoryRow(view *panelView) discordgo.ActionsRow {
 	options := make([]discordgo.SelectMenuOption, 0, len(settingCategories))
 	for _, name := range settingCategories {
-		if !hasVisibleSetting(name, view.isAdmin) {
+		if hasVisibleSetting(name, view.isAdmin) == false {
 			continue
 		}
 		options = append(options, discordgo.SelectMenuOption{

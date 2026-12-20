@@ -81,7 +81,7 @@ func TestHydrateRowsSingleSong(t *testing.T) {
 	if len(rows) != 1 {
 		t.Fatalf("got %d rows, want 1", len(rows))
 	}
-	if !rows[0].HookIsOutro() {
+	if rows[0].HookIsOutro() == false {
 		t.Error("the only row is not an outro")
 	}
 }
@@ -92,10 +92,10 @@ func TestHydrateRowsTwoSongs(t *testing.T) {
 	if len(rows) != 2 {
 		t.Fatalf("got %d rows, want 2", len(rows))
 	}
-	if rows[0].HookIsOutro() {
+	if rows[0].HookIsOutro() == true {
 		t.Error("the first row is an outro, want a transition")
 	}
-	if !rows[1].HookIsOutro() {
+	if rows[1].HookIsOutro() == false {
 		t.Error("the second row is not an outro")
 	}
 }
@@ -123,14 +123,14 @@ func TestHydrateRowsLiveSongs(t *testing.T) {
 
 	outros := 0
 	for i, row := range rows {
-		if row.HookIsOutro() {
+		if row.HookIsOutro() == true {
 			outros++
-			if (*row.HookFromSong()).IsLive() {
+			if (*row.HookFromSong()).IsLive() == true {
 				t.Errorf("row %d is an outro for a live song", i)
 			}
 			continue
 		}
-		if (*row.HookFromSong()).IsLive() || (*row.HookToSong()).IsLive() {
+		if (*row.HookFromSong()).IsLive() == true || (*row.HookToSong()).IsLive() == true {
 			t.Errorf("row %d still touches a live song", i)
 		}
 	}
@@ -278,30 +278,30 @@ func TestHydrateRowsAnalyzing(t *testing.T) {
 		t.Fatalf("got %d rows, want 3", len(idleRows))
 	}
 	for index, row := range idleRows {
-		if *row.HookFromAnalyzing() || *row.HookToAnalyzing() {
+		if *row.HookFromAnalyzing() == true || *row.HookToAnalyzing() == true {
 			t.Errorf("row %d reports analyzing with nothing pending", index)
 		}
 	}
 
 	playingRows := analyzingRows(songs, map[int]int{songs[0].ID(): 1})
-	if !*playingRows[0].HookFromAnalyzing() {
+	if *playingRows[0].HookFromAnalyzing() == false {
 		t.Error("the playing song is not flagged while its ending is pending")
 	}
-	if *playingRows[0].HookToAnalyzing() || *playingRows[1].HookFromAnalyzing() {
+	if *playingRows[0].HookToAnalyzing() == true || *playingRows[1].HookFromAnalyzing() == true {
 		t.Error("a song that is not pending is flagged as analyzing")
 	}
 
 	laterRows := analyzingRows(songs, map[int]int{songs[2].ID(): 2})
-	if *laterRows[0].HookFromAnalyzing() || *laterRows[0].HookToAnalyzing() {
+	if *laterRows[0].HookFromAnalyzing() == true || *laterRows[0].HookToAnalyzing() == true {
 		t.Error("the first transition is flagged although only the last song is pending")
 	}
-	if !*laterRows[1].HookToAnalyzing() || !*laterRows[2].HookFromAnalyzing() {
+	if *laterRows[1].HookToAnalyzing() == false || *laterRows[2].HookFromAnalyzing() == false {
 		t.Error("the pending last song is not flagged in both rows it appears in")
 	}
-	if !laterRows[2].HookIsOutro() {
+	if laterRows[2].HookIsOutro() == false {
 		t.Fatal("the last row is not an outro")
 	}
-	if *laterRows[2].HookToAnalyzing() {
+	if *laterRows[2].HookToAnalyzing() == true {
 		t.Error("the outro flags a nonexistent next track as analyzing")
 	}
 }
@@ -331,7 +331,7 @@ func TestDescribeRecipeShowsFade(t *testing.T) {
 	panel := &messages.T("check-guild").AutoMixPanel
 	text := automix.HookDescribeRecipe("check-guild", row, true)
 	for _, part := range []string{panel.StyleLabels["preset.1"], fmt.Sprintf(panel.SecondsFormat, 5.0), panel.NotBeatmatched} {
-		if !strings.Contains(text, part) {
+		if strings.Contains(text, part) == false {
 			t.Errorf("row reads %q, want it to mention %q", text, part)
 		}
 	}
@@ -359,7 +359,7 @@ func TestDescribeRecipeSongSettings(t *testing.T) {
 	text := automix.HookDescribeRecipe("check-guild", row, true)
 	panel := &messages.T("check-guild").AutoMixPanel
 	for _, part := range []string{panel.StyleLabels["preset.11"], fmt.Sprintf(panel.BarsFormat, 2), panel.CategoryLabels["length"], panel.OverrideMarker} {
-		if !strings.Contains(text, part) {
+		if strings.Contains(text, part) == false {
 			t.Errorf("row reads %q, want it to mention %q", text, part)
 		}
 	}
@@ -371,7 +371,7 @@ func TestHydrateRowsOutroOverride(t *testing.T) {
 	rows := checkRowsFor(songs)
 	last := rows[len(rows)-1]
 
-	if !last.HookIsOutro() {
+	if last.HookIsOutro() == false {
 		t.Fatal("the last row is not an outro")
 	}
 	if got := effectiveStyle(last, transition.CategoryFXOut); got != "reverb_out_center" {

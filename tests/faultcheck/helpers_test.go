@@ -14,7 +14,7 @@ import (
 )
 
 func TestOwnerRotationCycles(t *testing.T) {
-	if got := OwnerRotation(5, "a", "b"); !slices.Equal(got, []string{"a", "b", "a", "b", "a"}) {
+	if got := OwnerRotation(5, "a", "b"); slices.Equal(got, []string{"a", "b", "a", "b", "a"}) == false {
 		t.Errorf("OwnerRotation = %v", got)
 	}
 	if got := OwnerRotation(2); len(got) != 2 || got[0] != "" {
@@ -34,7 +34,7 @@ func TestArgumentsCoverChoices(t *testing.T) {
 
 	got := Arguments(cmd)
 	want := [][]string{nil, {"on", "1", "1"}, {"off", "1", "1"}, {"on", "2", "1"}, {"all"}, {"1-2"}}
-	if !slices.EqualFunc(got, want, slices.Equal[[]string]) {
+	if slices.EqualFunc(got, want, slices.Equal[[]string]) == false {
 		t.Errorf("Arguments = %v, want %v", got, want)
 	}
 
@@ -51,10 +51,10 @@ func TestCommandsSkipAudio(t *testing.T) {
 	for _, cmd := range Commands() {
 		names = append(names, cmd.Name)
 	}
-	if slices.Contains(names, "play") || !slices.Contains(names, "faultcheckprobe") {
+	if slices.Contains(names, "play") == true || slices.Contains(names, "faultcheckprobe") == false {
 		t.Errorf("Commands = %v, want the probe without play", names)
 	}
-	if !slices.IsSorted(names) {
+	if slices.IsSorted(names) == false {
 		t.Errorf("Commands = %v, want them sorted by name", names)
 	}
 }
@@ -73,7 +73,7 @@ func TestTargetsFindFields(t *testing.T) {
 		},
 	}
 	targets := Targets(message)
-	if len(targets) != 2 || targets[0].CustomID != "pick:1" || !slices.Equal(targets[0].Values, []string{"a", "b"}) || targets[1].CustomID != "page:2" {
+	if len(targets) != 2 || targets[0].CustomID != "pick:1" || slices.Equal(targets[0].Values, []string{"a", "b"}) == false || targets[1].CustomID != "page:2" {
 		t.Errorf("message targets = %+v", targets)
 	}
 
@@ -89,7 +89,7 @@ func TestTargetsFindFields(t *testing.T) {
 	}
 	modalTargets := Targets(modal)
 	wantFields := []Field{{CustomID: "text", Value: "1"}, {CustomID: "choice", Value: "x", IsSelect: true}}
-	if len(modalTargets) != 1 || !modalTargets[0].IsModal || modalTargets[0].CustomID != "form:1" || !slices.Equal(modalTargets[0].Fields, wantFields) {
+	if len(modalTargets) != 1 || modalTargets[0].IsModal == false || modalTargets[0].CustomID != "form:1" || slices.Equal(modalTargets[0].Fields, wantFields) == false {
 		t.Errorf("modal targets = %+v", modalTargets)
 	}
 }
@@ -100,7 +100,7 @@ func TestReportPrintsSorted(t *testing.T) {
 	report.Fail(Failure{Step: "b", Detail: "second"})
 	report.Fail(Failure{Step: "a", Detail: "first"})
 
-	if !report.HasFailures() {
+	if report.HasFailures() == false {
 		t.Fatal("the report did not count its failures")
 	}
 
@@ -109,20 +109,20 @@ func TestReportPrintsSorted(t *testing.T) {
 		t.Fatalf("Print returned %v", err)
 	}
 	text := output.String()
-	if strings.Index(text, "first") > strings.Index(text, "second") || !strings.Contains(text, "1 checks passed, 2 failed") {
+	if strings.Index(text, "first") > strings.Index(text, "second") || strings.Contains(text, "1 checks passed, 2 failed") == false {
 		t.Errorf("report output = %q", text)
 	}
 }
 
 func TestGuardReportsFaults(t *testing.T) {
 	failure := errors.New("failed")
-	if outcome := Guard(time.Second, func() error { return failure }); !errors.Is(outcome.Err, failure) || outcome.Crash() != "" {
+	if outcome := Guard(time.Second, func() error { return failure }); errors.Is(outcome.Err, failure) == false || outcome.Crash() != "" {
 		t.Errorf("error outcome = %+v", outcome)
 	}
-	if outcome := Guard(time.Second, func() error { panic("boom") }); !strings.Contains(outcome.Crash(), "panicked: boom") {
+	if outcome := Guard(time.Second, func() error { panic("boom") }); strings.Contains(outcome.Crash(), "panicked: boom") == false {
 		t.Errorf("panic outcome = %q", outcome.Crash())
 	}
-	if outcome := Guard(10*time.Millisecond, func() error { time.Sleep(time.Second); return nil }); !outcome.IsTimeout || outcome.Crash() == "" {
+	if outcome := Guard(10*time.Millisecond, func() error { time.Sleep(time.Second); return nil }); outcome.IsTimeout == false || outcome.Crash() == "" {
 		t.Errorf("timeout outcome = %+v", outcome)
 	}
 }

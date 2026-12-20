@@ -19,13 +19,13 @@ func queueButtons(t *testing.T, page, totalPages int) []discordgo.Button {
 		t.Fatalf("built %d rows, want one button row", len(components))
 	}
 	row, isRow := components[0].(discordgo.ActionsRow)
-	if !isRow {
+	if isRow == false {
 		t.Fatalf("the row is %T, want an action row", components[0])
 	}
 	buttons := make([]discordgo.Button, 0, len(row.Components))
 	for _, component := range row.Components {
 		button, isButton := component.(discordgo.Button)
-		if !isButton {
+		if isButton == false {
 			t.Fatalf("component %T is not a button", component)
 		}
 		buttons = append(buttons, button)
@@ -45,7 +45,7 @@ func TestQueueButtons(t *testing.T) {
 		if button.CustomID != want[i] {
 			t.Errorf("button %d routes to %q, want %q", i, button.CustomID, want[i])
 		}
-		if button.Disabled {
+		if button.Disabled == true {
 			t.Errorf("button %q is disabled on a middle page", button.CustomID)
 		}
 	}
@@ -65,7 +65,7 @@ func TestQueueButtonsStopAtEnds(t *testing.T) {
 			if buttons[0].Disabled != check.isPreviousOff || buttons[1].Disabled != check.isNextOff {
 				t.Errorf("previous and next disabled = %v, %v, want %v, %v", buttons[0].Disabled, buttons[1].Disabled, check.isPreviousOff, check.isNextOff)
 			}
-			if buttons[2].Disabled {
+			if buttons[2].Disabled == true {
 				t.Error("the mix button was disabled")
 			}
 		})
@@ -77,21 +77,21 @@ func TestRenderQueuePagePositions(t *testing.T) {
 
 	first, _ := queuecommand.HookRenderQueuePage("guild", songs, 1)
 	for _, want := range []string{"▶️ **[Song 1]", "2. **[Song 2]", "10. **[Song 10]"} {
-		if !strings.Contains(first.Description, want) {
+		if strings.Contains(first.Description, want) == false {
 			t.Errorf("the first page lacks %q:\n%s", want, first.Description)
 		}
 	}
-	if strings.Contains(first.Description, "Song 11]") {
+	if strings.Contains(first.Description, "Song 11]") == true {
 		t.Error("the first page also lists song 11")
 	}
 
 	last, _ := queuecommand.HookRenderQueuePage("guild", songs, 9)
 	for index := 21; index <= 25; index++ {
-		if want := fmt.Sprintf("%d. **[Song %d]", index, index); !strings.Contains(last.Description, want) {
+		if want := fmt.Sprintf("%d. **[Song %d]", index, index); strings.Contains(last.Description, want) == false {
 			t.Errorf("the clamped last page lacks %q:\n%s", want, last.Description)
 		}
 	}
-	if strings.Contains(last.Description, "▶️") || strings.Contains(last.Description, "Song 20]") {
+	if strings.Contains(last.Description, "▶️") == true || strings.Contains(last.Description, "Song 20]") == true {
 		t.Errorf("the last page shows songs from an earlier page:\n%s", last.Description)
 	}
 }

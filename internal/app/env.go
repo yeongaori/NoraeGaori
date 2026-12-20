@@ -12,7 +12,7 @@ import (
 func LoadEnv() error {
 	envPath := ".env"
 
-	if _, err := os.Stat(envPath); os.IsNotExist(err) {
+	if _, err := os.Stat(envPath); os.IsNotExist(err) == true {
 		if os.Getenv("DISCORD_BOT_TOKEN") != "" {
 			return nil
 		}

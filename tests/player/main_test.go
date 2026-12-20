@@ -68,7 +68,7 @@ func loggedSeconds(t *testing.T, log, pattern string) float64 {
 func countLogLines(log, text string) int {
 	count := 0
 	for _, line := range strings.Split(log, "\n") {
-		if strings.Contains(line, text) {
+		if strings.Contains(line, text) == true {
 			count++
 		}
 	}

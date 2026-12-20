@@ -45,7 +45,7 @@ func (t Tempo) filter() string {
 }
 
 func (t Tempo) Drift() float64 {
-	if !t.IsActive() {
+	if t.IsActive() == false {
 		return 0
 	}
 	drift := (t.Speed - 1) * t.HoldSec
@@ -57,10 +57,10 @@ func (t Tempo) Drift() float64 {
 
 func audioFilters(normalization bool, tempo Tempo) []string {
 	var filters []string
-	if tempo.IsActive() {
+	if tempo.IsActive() == true {
 		filters = append(filters, tempo.filter())
 	}
-	if normalization {
+	if normalization == true {
 		filters = append(filters, normalizeFilter)
 	}
 	if len(filters) == 0 {

@@ -33,7 +33,7 @@ func HandleSearch(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	query := cmdOptions[0].StringValue()
 
 	voiceChannelID, ok := discord.CallerVoiceChannel(s, i)
-	if !ok {
+	if ok == false {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Errors.NotInVoiceChannel)
 		return nil
 	}
@@ -153,7 +153,7 @@ type searchSelection struct {
 func (c *searchSelection) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	logger.Debugf("selectionHandler triggered, captured c.searchMessageID='%s', captured c.customID='%s'", c.searchMessageID, c.customID)
 
-	if !c.isOwnComponent(i) {
+	if c.isOwnComponent(i) == false {
 		return
 	}
 
@@ -164,11 +164,11 @@ func (c *searchSelection) handle(s *discordgo.Session, i *discordgo.InteractionC
 	}
 
 	selectedIndex, ok := c.parseChoice(i.MessageComponentData().Values)
-	if !ok {
+	if ok == false {
 		return
 	}
 
-	if !c.claimSearchSelection(s, i) {
+	if c.claimSearchSelection(s, i) == false {
 		return
 	}
 
@@ -224,7 +224,7 @@ func (c *searchSelection) parseChoice(values []string) (int, bool) {
 func (c *searchSelection) claimSearchSelection(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
 	searchSelectionsMu.Lock()
 	logger.Debugf("Checking duplicate map with c.searchMessageID='%s', already_selected=%v", c.searchMessageID, searchSelections[c.searchMessageID])
-	if searchSelections[c.searchMessageID] {
+	if searchSelections[c.searchMessageID] == true {
 		searchSelectionsMu.Unlock()
 		logger.Debugf("Duplicate selection attempt ignored for search message: '%s'", c.searchMessageID)
 		embed := messages.CreateWarningEmbed(messages.T(i.GuildID).Queue.AlreadySelectedTitle, messages.T(i.GuildID).Queue.AlreadySelectedDesc)

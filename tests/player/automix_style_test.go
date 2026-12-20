@@ -31,7 +31,7 @@ func checkResolved(t *testing.T, resolved *transition.Resolved, wants []expected
 func TestPresetsResolveToValidKeys(t *testing.T) {
 	for _, preset := range []int{1, 2, 3, 4, 5, 8, 9, 10, 11, 17, 18, 19} {
 		for _, category := range transition.StyleCategories() {
-			if style := transition.StyleOf(transition.PresetRecipe(preset), category); !transition.ValidStyle(category, style) {
+			if style := transition.StyleOf(transition.PresetRecipe(preset), category); transition.ValidStyle(category, style) == false {
 				t.Errorf("preset %d style %q for %q is not a valid style key", preset, style, category)
 			}
 		}
@@ -118,7 +118,7 @@ func TestOutroRecipeAutoNatural(t *testing.T) {
 			t.Errorf("%s = %q, want none so the last song is left alone", category, style)
 		}
 	}
-	if !outro.IsOutroDefault() {
+	if outro.IsOutroDefault() == false {
 		t.Error("the auto outro is not recognized as the default")
 	}
 }

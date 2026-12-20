@@ -20,7 +20,7 @@ func FillYtDlpSlots(t *testing.T) func() {
 	blocked := make(chan struct{})
 	previous := *youtube.HookRunYtDlpStreamURL
 	Swap(t, youtube.HookRunYtDlpStreamURL, func(url string, sponsorBlock bool, bitrate int) (string, error) {
-		if !strings.Contains(url, "fillSlots") {
+		if strings.Contains(url, "fillSlots") == false {
 			return previous(url, sponsorBlock, bitrate)
 		}
 		started <- struct{}{}

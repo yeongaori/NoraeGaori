@@ -105,7 +105,7 @@ func (m *stubMirror) Find(target *mirror.Platform, accepts func(string) bool) (*
 	if m.err != nil {
 		return nil, m.err
 	}
-	if !accepts(m.found.Version) {
+	if accepts(m.found.Version) == false {
 		return nil, mirror.ErrNoBuild
 	}
 	return m.found, nil

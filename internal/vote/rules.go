@@ -5,7 +5,7 @@ func CancelSuperseded(guildID string, passed Kind, queueEnded bool) {
 	case KindStop:
 		activeVotes.cancel(guildID, endSuperseded, KindSkip, KindRemove, KindSkipTo)
 	case KindSkip:
-		if queueEnded {
+		if queueEnded == true {
 			activeVotes.cancel(guildID, endQueueEnded, KindStop, KindRemove, KindSkipTo)
 		}
 	}

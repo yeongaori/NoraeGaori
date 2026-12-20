@@ -86,7 +86,7 @@ func findErrorMessage(guildID string, err error) string {
 	for i := range errorMappings {
 		mapping := &errorMappings[i]
 		for _, pattern := range mapping.patterns {
-			if strings.Contains(errorLower, pattern) {
+			if strings.Contains(errorLower, pattern) == true {
 				return mapping.message
 			}
 		}
@@ -114,7 +114,7 @@ type circuitBreaker struct {
 var ErrRateLimited = errors.New("YouTube rate limit exceeded")
 
 func IsRateLimitError(err error) bool {
-	return err != nil && (errors.Is(err, ErrRateLimited) || ytdlpUpdater.IsRateLimitError(err.Error()))
+	return err != nil && (errors.Is(err, ErrRateLimited) == true || ytdlpUpdater.IsRateLimitError(err.Error()) == true)
 }
 
 func RateLimitCooldown() time.Duration {
@@ -143,7 +143,7 @@ func (cb *circuitBreaker) recordSuccess() {
 }
 
 func (cb *circuitBreaker) recordFailure(err error) {
-	if !IsRateLimitError(err) {
+	if IsRateLimitError(err) == false {
 		return
 	}
 

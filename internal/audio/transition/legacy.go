@@ -90,8 +90,8 @@ func createShortcutResets() map[Category]map[string]string {
 
 func ExpandLegacy(category Category, value string) map[string]string {
 	styles, isShortcut := legacyStyles[category]
-	if !isShortcut {
-		if ValidStyle(category, value) {
+	if isShortcut == false {
+		if ValidStyle(category, value) == true {
 			return category.Override(value)
 		}
 		return nil

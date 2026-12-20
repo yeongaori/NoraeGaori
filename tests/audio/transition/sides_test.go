@@ -77,7 +77,7 @@ func TestProcessorBassFadeQuarter(t *testing.T) {
 func TestProcessorBassCrossfade(t *testing.T) {
 	for _, outgoing := range []bool{true, false} {
 		category := transition.CategoryEQIn
-		if outgoing {
+		if outgoing == true {
 			category = transition.CategoryEQOut
 		}
 		level := lowLevel(sideStyle(category, "bass_crossfade"), outgoing, 0.5)

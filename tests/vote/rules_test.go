@@ -10,7 +10,7 @@ func seedVote(t *testing.T, guildID string, kind vote.Kind) *vote.Session {
 	t.Helper()
 
 	session := vote.HookCreateSession(guildID, kind, "Vote", "⏭", "voice1", 2)
-	if _, claimed := (*vote.HookActiveVotes).HookClaim(session); !claimed {
+	if _, claimed := (*vote.HookActiveVotes).HookClaim(session); claimed == false {
 		t.Fatalf("failed to seed a %v vote for guild %s", kind, guildID)
 	}
 	t.Cleanup(func() { (*vote.HookActiveVotes).HookRelease(session) })
@@ -34,7 +34,7 @@ func TestCancelSupersededStopVote(t *testing.T) {
 	vote.CancelSuperseded("rules-stop", vote.KindStop, false)
 
 	reason, ended := endReasonOf(t, skip)
-	if !ended || reason != vote.HookEndSuperseded {
+	if ended == false || reason != vote.HookEndSuperseded {
 		t.Errorf("skip vote ended=%v reason=%v, want endSuperseded", ended, reason)
 	}
 }
@@ -44,7 +44,7 @@ func TestCancelSupersededSkipVote(t *testing.T) {
 
 	vote.CancelSuperseded("rules-skip-alive", vote.KindSkip, false)
 
-	if _, ended := endReasonOf(t, stop); ended {
+	if _, ended := endReasonOf(t, stop); ended == true {
 		t.Error("a skip that left songs in the queue ended the stop vote")
 	}
 
@@ -53,7 +53,7 @@ func TestCancelSupersededSkipVote(t *testing.T) {
 	vote.CancelSuperseded("rules-skip-drained", vote.KindSkip, true)
 
 	reason, ended := endReasonOf(t, drained)
-	if !ended || reason != vote.HookEndQueueEnded {
+	if ended == false || reason != vote.HookEndQueueEnded {
 		t.Errorf("stop vote ended=%v reason=%v, want endQueueEnded", ended, reason)
 	}
 }
@@ -64,7 +64,7 @@ func TestCancelSupersededSkipToVote(t *testing.T) {
 	vote.CancelSuperseded("rules-skipto-stop", vote.KindStop, false)
 
 	reason, ended := endReasonOf(t, stopped)
-	if !ended || reason != vote.HookEndSuperseded {
+	if ended == false || reason != vote.HookEndSuperseded {
 		t.Errorf("skipto vote ended=%v reason=%v, want %v", ended, reason, vote.HookEndSuperseded)
 	}
 
@@ -73,7 +73,7 @@ func TestCancelSupersededSkipToVote(t *testing.T) {
 	vote.CancelSuperseded("rules-skipto-drained", vote.KindSkip, true)
 
 	reason, ended = endReasonOf(t, drained)
-	if !ended || reason != vote.HookEndQueueEnded {
+	if ended == false || reason != vote.HookEndQueueEnded {
 		t.Errorf("skipto vote ended=%v reason=%v, want %v", ended, reason, vote.HookEndQueueEnded)
 	}
 }
@@ -85,10 +85,10 @@ func TestCancelSkipVotesKeepsStop(t *testing.T) {
 	vote.CancelSkipVotes("rules-new-song")
 
 	reason, ended := endReasonOf(t, skip)
-	if !ended || reason != vote.HookEndCancelled {
+	if ended == false || reason != vote.HookEndCancelled {
 		t.Errorf("skip vote ended=%v reason=%v, want endCancelled", ended, reason)
 	}
-	if _, ended := endReasonOf(t, stop); ended {
+	if _, ended := endReasonOf(t, stop); ended == true {
 		t.Error("cancelling skip votes ended the stop vote")
 	}
 }
@@ -101,7 +101,7 @@ func TestCancelOnPlaybackEnd(t *testing.T) {
 
 	for _, session := range []*vote.Session{skip, stop} {
 		reason, ended := endReasonOf(t, session)
-		if !ended || reason != vote.HookEndQueueEnded {
+		if ended == false || reason != vote.HookEndQueueEnded {
 			t.Errorf("%v vote ended=%v reason=%v, want endQueueEnded", *session.HookKind(), ended, reason)
 		}
 	}

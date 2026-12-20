@@ -71,7 +71,7 @@ func TestCheckDigestRejects(t *testing.T) {
 	if err == nil {
 		t.Fatal("got nil, want a rejection when the digest contradicts the published checksum")
 	}
-	if !strings.Contains(err.Error(), "deno.zip") {
+	if strings.Contains(err.Error(), "deno.zip") == false {
 		t.Errorf("got %q, want the asset named", err)
 	}
 }

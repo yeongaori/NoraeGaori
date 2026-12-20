@@ -13,7 +13,7 @@ func panelStrings(guildID string) *messages.SettingsPanelMessages {
 }
 
 func labelOr(labels map[string]string, key string) string {
-	if label, ok := labels[key]; ok && label != "" {
+	if label, ok := labels[key]; ok == true && label != "" {
 		return label
 	}
 	return key
@@ -78,7 +78,7 @@ func newPanelView(guildID, category string, isAdmin bool) *panelView {
 
 func (view *panelView) displayValue(spec *settingSpec) string {
 	value := view.values[spec.key]
-	if !value.ok {
+	if value.ok == false {
 		return panelStrings(view.guildID).ReadFailed
 	}
 
@@ -127,13 +127,13 @@ func validationMessage(guildID string, spec *settingSpec, err error) string {
 	label := settingLabel(guildID, spec.key)
 
 	switch {
-	case errors.Is(err, errNotNumber):
+	case errors.Is(err, errNotNumber) == true:
 		return fmt.Sprintf(panel.NotNumber, label)
-	case errors.Is(err, errNotInteger):
+	case errors.Is(err, errNotInteger) == true:
 		return fmt.Sprintf(panel.NotInteger, label)
-	case errors.Is(err, errOutOfRange):
+	case errors.Is(err, errOutOfRange) == true:
 		return fmt.Sprintf(panel.OutOfRange, label, formatFloat(spec.min), formatFloat(spec.max))
-	case errors.Is(err, errTooLong):
+	case errors.Is(err, errTooLong) == true:
 		return fmt.Sprintf(panel.TooLong, label, int(spec.max))
 	default:
 		return fmt.Sprintf(panel.SaveFailed, label, err)

@@ -25,15 +25,15 @@ func (s *playbackSession) run(firstFrameCh chan<- struct{}, announceNext func(*q
 
 		select {
 		case pcmData, ok := <-s.stream.PCM():
-			if !ok {
-				if done, err := s.crossfade.finishOnDrain(s.player, conn, s.stopCh, s.opusEncoder, &s.sentFrames); done {
+			if ok == false {
+				if done, err := s.crossfade.finishOnDrain(s.player, conn, s.stopCh, s.opusEncoder, &s.sentFrames); done == true {
 					return err
 				}
 				s.outro.flush(s.player, conn, s.stopCh, s.opusEncoder, &s.sentFrames)
 				return classifyDrain(s.stream, s.song, s.sentFrames, s.frameOffset, s.resumeMode)
 			}
 
-			if done, err := s.playFrame(pcmData, firstFrameCh, announceNext); done {
+			if done, err := s.playFrame(pcmData, firstFrameCh, announceNext); done == true {
 				return err
 			}
 
@@ -51,20 +51,20 @@ func (s *playbackSession) run(firstFrameCh chan<- struct{}, announceNext func(*q
 }
 
 func (s *playbackSession) playFrame(pcmData []int16, firstFrameCh chan<- struct{}, announceNext func(*queue.Song)) (bool, error) {
-	if !s.endPlanned {
+	if s.endPlanned == false {
 		s.planEndOfStream()
-	} else if s.readyToReplan() {
+	} else if s.readyToReplan() == true {
 		s.replanTransition()
 	}
 	s.recheckPreCache()
 
 	s.publishArmed()
 
-	if s.consumeLeadingSilence(pcmData) {
+	if s.consumeLeadingSilence(pcmData) == true {
 		return false, nil
 	}
 
-	if s.reachedSilentTail() {
+	if s.reachedSilentTail() == true {
 		logger.Debugf("Trimming %d trailing silent frames for guild: %s", s.endStateAdj.SilentTailFrames, s.guildID)
 		s.outro.flush(s.player, s.voice, s.stopCh, s.opusEncoder, &s.sentFrames)
 		return true, nil
@@ -78,10 +78,10 @@ func (s *playbackSession) playFrame(pcmData []int16, firstFrameCh chan<- struct{
 	gain := s.frameGain(ramping)
 
 	wasActive := s.crossfade.active
-	if done, err := s.crossfade.consume(s.player, s.voice, s.stopCh, pcmData, volumeFactor, s.opusEncoder, &s.sentFrames); done {
+	if done, err := s.crossfade.consume(s.player, s.voice, s.stopCh, pcmData, volumeFactor, s.opusEncoder, &s.sentFrames); done == true {
 		return true, err
-	} else if s.crossfade.active {
-		if !wasActive {
+	} else if s.crossfade.active == true {
+		if wasActive == false {
 			advanceForAutoMix(s.player, s.song, s.crossfade, announceNext)
 		}
 		return false, nil
@@ -140,7 +140,7 @@ func settleTailAnalysis(song *queue.Song, es *ffmpeg.EndState, baseOffsetMs int)
 		es.Analysis.Offset = float64(baseOffsetMs)/1000 + float64(es.TailStartFrame)/dsp.FramesPerSecond
 	}
 	tail, isLive := chooseTailAnalysis(es.Analysis, analysis.LoadTrackAnalysis(song.URL(), analysis.SegmentTail))
-	if isLive {
+	if isLive == true {
 		if saveErr := analysis.SaveTrackAnalysis(song.URL(), analysis.SegmentTail, tail); saveErr != nil {
 			logger.Warnf("Failed to save tail analysis for %s: %v", song.Title(), saveErr)
 		}
@@ -169,12 +169,12 @@ func (s *playbackSession) planEndOfStream() {
 	s.logNextSongReadiness(nq, es)
 	go preCacheNext(s.guildID, s.bitrate)
 
-	if s.song.IsLive() {
+	if s.song.IsLive() == true {
 		return
 	}
 
 	es = settleTailAnalysis(s.song, es, s.baseOffsetMs)
-	if s.fade.trimSilence && es.SilentTailFrames > 0 {
+	if s.fade.trimSilence == true && es.SilentTailFrames > 0 {
 		s.player.mu.Lock()
 		s.player.TrimEndMs = s.baseOffsetMs + (es.TotalFrames-es.SilentTailFrames)*20
 		s.player.mu.Unlock()
@@ -184,23 +184,23 @@ func (s *playbackSession) planEndOfStream() {
 	s.endStateAdj = es
 
 	planned := s.crossfade.plan(s.player, es, s.sentFrames, s.originSec(), &s.fade, s.normalization, s.bitrate)
-	if !planned {
+	if planned == false {
 		planned = s.outro.plan(s.player, es, s.sentFrames, &s.fade)
 	}
-	if !planned && s.fade.fadeOut {
+	if planned == false && s.fade.fadeOut == true {
 		s.fadeOutStartFrame, s.fadeOutFrames = planFadeOutWindow(es.TotalFrames-es.SilentTailFrames, s.sentFrames, s.fade.fadeOutSec)
 		logger.Debugf("Fade-out window planned: start frame %d, %d frames (total %d, sent %d) for guild: %s", s.fadeOutStartFrame, s.fadeOutFrames, es.TotalFrames, s.sentFrames, s.guildID)
 	}
 }
 
 func (s *playbackSession) logNextSongReadiness(q *queue.Queue, es *ffmpeg.EndState) {
-	if s.song.IsLive() || q == nil || q.SongCount() < 2 {
+	if s.song.IsLive() == true || q == nil || q.SongCount() < 2 {
 		return
 	}
 
 	next := q.SongAt(1)
 	urlState, headState := "live", "live"
-	if !next.IsLive() {
+	if next.IsLive() == false {
 		urlState = "missing"
 		if GetCachedStreamURL(s.guildID, next.ID()) != "" {
 			urlState = "cached"
@@ -218,20 +218,20 @@ func (s *playbackSession) originSec() float64 {
 }
 
 func (s *playbackSession) readyToReplan() bool {
-	return s.endStateAdj != nil && s.replanAllowed && !s.crossfade.armed && !s.crossfade.cancelled &&
-		(s.fade.autoMix || s.fade.crossfade) && !s.outro.committed &&
-		!(s.fadeOutFrames > 0 && s.sentFrames >= s.fadeOutStartFrame) &&
+	return s.endStateAdj != nil && s.replanAllowed == true && s.crossfade.armed == false && s.crossfade.cancelled == false &&
+		(s.fade.autoMix == true || s.fade.crossfade == true) && s.outro.committed == false &&
+		(s.fadeOutFrames > 0 && s.sentFrames >= s.fadeOutStartFrame) == false &&
 		s.sentFrames%50 == 0
 }
 
 func (s *playbackSession) replanTransition() {
 	go preCacheNext(s.guildID, s.bitrate)
 
-	if s.crossfade.plan(s.player, s.endStateAdj, s.sentFrames, s.originSec(), &s.fade, s.normalization, s.bitrate) {
+	if s.crossfade.plan(s.player, s.endStateAdj, s.sentFrames, s.originSec(), &s.fade, s.normalization, s.bitrate) == true {
 		if s.fadeOutFrames > 0 {
 			logger.Debugf("Fade-out window cleared, crossfade armed for guild: %s", s.guildID)
 		}
-		if s.outro.armed {
+		if s.outro.armed == true {
 			logger.Debugf("Outro cancelled, crossfade armed for guild: %s", s.guildID)
 			s.outro.cancel()
 		}
@@ -240,7 +240,7 @@ func (s *playbackSession) replanTransition() {
 		return
 	}
 
-	if !s.outro.armed && s.outro.plan(s.player, s.endStateAdj, s.sentFrames, &s.fade) {
+	if s.outro.armed == false && s.outro.plan(s.player, s.endStateAdj, s.sentFrames, &s.fade) == true {
 		if s.fadeOutFrames > 0 {
 			logger.Debugf("Fade-out window cleared, outro armed for guild: %s", s.guildID)
 		}
@@ -250,14 +250,14 @@ func (s *playbackSession) replanTransition() {
 }
 
 func (s *playbackSession) recheckPreCache() {
-	if s.endPlanned || s.sentFrames == 0 || s.sentFrames%preCacheIntervalFrames != 0 {
+	if s.endPlanned == true || s.sentFrames == 0 || s.sentFrames%preCacheIntervalFrames != 0 {
 		return
 	}
 	go preCacheNext(s.guildID, s.bitrate)
 }
 
 func (s *playbackSession) publishArmed() {
-	armed := s.crossfade.armed || s.outro.armed
+	armed := s.crossfade.armed == true || s.outro.armed == true
 	if armed == s.transitionArmedLast {
 		return
 	}
@@ -267,11 +267,11 @@ func (s *playbackSession) publishArmed() {
 }
 
 func (s *playbackSession) consumeLeadingSilence(pcmData []int16) bool {
-	if !s.skipLeading {
+	if s.skipLeading == false {
 		return false
 	}
 
-	if dsp.FrameSilent(pcmData) {
+	if dsp.FrameSilent(pcmData) == true {
 		s.sentFrames++
 		s.skippedLeadingFrames++
 		return true
@@ -290,16 +290,16 @@ func (s *playbackSession) consumeLeadingSilence(pcmData []int16) bool {
 }
 
 func (s *playbackSession) reachedSilentTail() bool {
-	return s.fade.trimSilence && s.endStateAdj != nil && s.endStateAdj.SilentTailFrames > 0 &&
-		!s.crossfade.armed && s.sentFrames >= s.endStateAdj.TotalFrames-s.endStateAdj.SilentTailFrames
+	return s.fade.trimSilence == true && s.endStateAdj != nil && s.endStateAdj.SilentTailFrames > 0 &&
+		s.crossfade.armed == false && s.sentFrames >= s.endStateAdj.TotalFrames-s.endStateAdj.SilentTailFrames
 }
 
 func (s *playbackSession) frameGain(ramping bool) float64 {
 	gain := 1.0
 
 	fadeInGain, fadingIn := fadeInGainAt(s.sentFrames, s.fadeInStartFrame, s.fadeInFrames)
-	if fadingIn {
-		if !ramping {
+	if fadingIn == true {
+		if ramping == false {
 			s.heldFadeInGain = fadeInGain
 		}
 		gain *= s.heldFadeInGain
@@ -311,9 +311,9 @@ func (s *playbackSession) frameGain(ramping bool) float64 {
 		s.player.mu.Unlock()
 	}
 
-	if fadeOutGain, fadingOut := fadeOutGainAt(s.sentFrames, s.fadeOutStartFrame, s.fadeOutFrames); fadingOut {
+	if fadeOutGain, fadingOut := fadeOutGainAt(s.sentFrames, s.fadeOutStartFrame, s.fadeOutFrames); fadingOut == true {
 		gain *= fadeOutGain
-		if !s.fadingOutSet {
+		if s.fadingOutSet == false {
 			s.fadingOutSet = true
 			s.player.mu.Lock()
 			s.player.FadingOut = true
@@ -326,13 +326,13 @@ func (s *playbackSession) frameGain(ramping bool) float64 {
 }
 
 func (s *playbackSession) replanFadeOut() {
-	if !s.crossfade.cancelled || s.fadeOutFrames != 0 {
+	if s.crossfade.cancelled == false || s.fadeOutFrames != 0 {
 		return
 	}
 
 	s.crossfade.cancelled = false
 	s.replanAllowed = false
-	if !s.fade.fadeOut {
+	if s.fade.fadeOut == false {
 		return
 	}
 
@@ -345,13 +345,13 @@ func (s *playbackSession) replanFadeOut() {
 func (s *playbackSession) shapeFrame(pcmData []int16, volumeFactor, gain float64) {
 	copy(s.volumeBuf, pcmData)
 
-	if s.outro.running(s.sentFrames) {
+	if s.outro.running(s.sentFrames) == true {
 		s.outro.process(s.volumeBuf, s.sentFrames, volumeFactor*gain)
 	} else {
 		dsp.ApplyGain(s.volumeBuf, volumeFactor*gain)
 	}
 
-	if s.activeTail != nil && !s.activeTail.Apply(s.volumeBuf) {
+	if s.activeTail != nil && s.activeTail.Apply(s.volumeBuf) == false {
 		s.activeTail = nil
 	}
 }
@@ -397,7 +397,7 @@ func (s *playbackSession) encodeAndSend(firstFrameCh chan<- struct{}) error {
 	}
 
 	s.sentFrames++
-	if !s.firstFrameSignaled {
+	if s.firstFrameSignaled == false {
 		s.firstFrameSignaled = true
 		logger.Debugf("First Opus frame sent successfully for guild: %s", s.guildID)
 		select {
@@ -405,7 +405,7 @@ func (s *playbackSession) encodeAndSend(firstFrameCh chan<- struct{}) error {
 		default:
 		}
 	}
-	if !s.retryCreditCleared && s.sentFrames >= healthyPlaybackFrames {
+	if s.retryCreditCleared == false && s.sentFrames >= healthyPlaybackFrames {
 		s.retryCreditCleared = true
 		clearRetryCount(s.guildID, s.song.URL())
 	}

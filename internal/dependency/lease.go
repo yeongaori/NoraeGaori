@@ -24,7 +24,7 @@ func (binary *Binary) acquire() *Binary {
 }
 
 func (binary *Binary) Release() {
-	if binary.holders.Add(-1) == 0 && binary.retired.Load() {
+	if binary.holders.Add(-1) == 0 && binary.retired.Load() == true {
 		removeRetired()
 	}
 }
@@ -36,7 +36,7 @@ var (
 )
 
 func retire(binary *Binary) {
-	if binary == nil || binary.isSystem {
+	if binary == nil || binary.isSystem == true {
 		return
 	}
 
@@ -52,7 +52,7 @@ func removeRetired() {
 
 	kept := retiredBinaries[:0]
 	for _, binary := range retiredBinaries {
-		if isActivePath(binary.Path) {
+		if isActivePath(binary.Path) == true {
 			continue
 		}
 		if binary.holders.Load() > 0 {

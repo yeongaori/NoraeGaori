@@ -46,7 +46,7 @@ func TestToolAcceptsBounds(t *testing.T) {
 			t.Errorf("accepts(%q) = %v, want %v", version, got, want)
 		}
 	}
-	if !(&dependency.HookTool{}).HookAccepts("0.0.1") {
+	if (&dependency.HookTool{}).HookAccepts("0.0.1") == false {
 		t.Error("a tool without bounds rejected a version")
 	}
 }
@@ -88,15 +88,15 @@ func TestNewestInstalledSkipsBroken(t *testing.T) {
 	writeExecutable(t, filepath.Join(dependency.HookLibDirectory, "deno-2.9.7", "deno"), script("deno 2.9.7"))
 
 	binary, ok := dependency.HookNewestInstalled(stubTool("deno"), linuxAmd64)
-	if !ok || binary.Version != "2.9.7" {
+	if ok == false || binary.Version != "2.9.7" {
 		t.Fatalf("got %+v, %v, want the working 2.9.7", binary, ok)
 	}
-	if !filepath.IsAbs(binary.Path) || *binary.HookIsSystem() {
+	if filepath.IsAbs(binary.Path) == false || *binary.HookIsSystem() == true {
 		t.Errorf("got %+v, want an absolute path to a downloaded binary", binary)
 	}
 
 	useWorkingDirectory(t)
-	if _, ok := dependency.HookNewestInstalled(stubTool("deno"), linuxAmd64); ok {
+	if _, ok := dependency.HookNewestInstalled(stubTool("deno"), linuxAmd64); ok == true {
 		t.Error("got ok with nothing installed")
 	}
 }
@@ -119,7 +119,7 @@ func TestInstallUnpacksZip(t *testing.T) {
 	if len(entries) != 1 {
 		t.Errorf("got %d files in the install directory, want only the binary", len(entries))
 	}
-	if _, err = os.Stat(filepath.Join(dependency.HookLibDirectory, "deno-2.9.7"+dependency.HookPartialSuffix)); !os.IsNotExist(err) {
+	if _, err = os.Stat(filepath.Join(dependency.HookLibDirectory, "deno-2.9.7"+dependency.HookPartialSuffix)); os.IsNotExist(err) == false {
 		t.Error("the partial directory was left behind")
 	}
 
@@ -162,7 +162,7 @@ func TestInstallUnpacksTarball(t *testing.T) {
 		}
 	}
 	for _, name := range []string{"ffplay", "LICENSE.txt"} {
-		if _, err := os.Stat(filepath.Join(filepath.Dir(binary.Path), name)); !os.IsNotExist(err) {
+		if _, err := os.Stat(filepath.Join(filepath.Dir(binary.Path), name)); os.IsNotExist(err) == false {
 			t.Errorf("%s was extracted, want only the listed members", name)
 		}
 	}
@@ -172,7 +172,7 @@ func requireNoInstalls(t *testing.T, toolName, version string) {
 	t.Helper()
 
 	for _, path := range []string{dependency.HookInstallDirectory(toolName, version), dependency.HookInstallDirectory(toolName, version) + dependency.HookPartialSuffix} {
-		if _, err := os.Stat(path); !os.IsNotExist(err) {
+		if _, err := os.Stat(path); os.IsNotExist(err) == false {
 			t.Errorf("%s was left behind", path)
 		}
 	}
@@ -185,7 +185,7 @@ func TestInstallChecksumMismatch(t *testing.T) {
 	found.SHA256 = sha256Hex([]byte("the archive the mirror promised"))
 
 	_, err := dependency.HookInstall(stubTool("deno"), linuxAmd64, found)
-	if err == nil || !strings.Contains(err.Error(), "checksum mismatch") {
+	if err == nil || strings.Contains(err.Error(), "checksum mismatch") == false {
 		t.Errorf("got %v, want a checksum mismatch", err)
 	}
 	requireNoInstalls(t, "deno", "2.9.7")
@@ -211,7 +211,7 @@ func TestInstallMissingMember(t *testing.T) {
 	found := &mirror.Candidate{Version: "2.9.7", URL: served.server.URL, SHA256: sha256Hex(payload), Members: []string{"deno"}}
 
 	_, err := dependency.HookInstall(stubTool("deno"), linuxAmd64, found)
-	if err == nil || !strings.Contains(err.Error(), "has no deno") {
+	if err == nil || strings.Contains(err.Error(), "has no deno") == false {
 		t.Errorf("got %v, want the missing member named", err)
 	}
 	requireNoInstalls(t, "deno", "2.9.7")
@@ -366,7 +366,7 @@ func TestInstallReusesVerified(t *testing.T) {
 	if entries, _ := os.ReadDir(dependency.HookInstallDirectory("deno", "2.9.7")); len(entries) != 1 {
 		t.Errorf("got %d files in the install directory, want only the binary without the stopped run's leftovers", len(entries))
 	}
-	if _, err := os.Stat(dependency.HookInstallDirectory("deno", "2.9.7") + dependency.HookPartialSuffix); !os.IsNotExist(err) {
+	if _, err := os.Stat(dependency.HookInstallDirectory("deno", "2.9.7") + dependency.HookPartialSuffix); os.IsNotExist(err) == false {
 		t.Error("the partial directory was left behind")
 	}
 }
@@ -441,7 +441,7 @@ func TestInstallStuckStoppedRun(t *testing.T) {
 			t.Cleanup(func() { _ = os.Chmod(partial, 0755) })
 
 			_, err := dependency.HookInstall(stubTool("deno"), linuxAmd64, found)
-			if want := check.want + " " + partial; err == nil || !strings.Contains(err.Error(), want) {
+			if want := check.want + " " + partial; err == nil || strings.Contains(err.Error(), want) == false {
 				t.Errorf("got %v, want %q", err, want)
 			}
 			if served.downloads.Load() != 0 {

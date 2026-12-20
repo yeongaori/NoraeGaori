@@ -33,7 +33,7 @@ func TestStyleCatalogueValidates(t *testing.T) {
 				t.Errorf("category advertises %d values, want at most 25 to fit a Discord select menu", len(values))
 			}
 			for _, value := range values {
-				if !transition.ValidStyle(category, value) {
+				if transition.ValidStyle(category, value) == false {
 					t.Errorf("advertised value %q is rejected by the validator", value)
 				}
 			}
@@ -43,12 +43,12 @@ func TestStyleCatalogueValidates(t *testing.T) {
 
 func TestParseCategoryKnown(t *testing.T) {
 	for _, category := range allCategories() {
-		if parsed, ok := transition.ParseCategory(string(category)); !ok || parsed != category {
+		if parsed, ok := transition.ParseCategory(string(category)); ok == false || parsed != category {
 			t.Errorf("%s parses as %q (%t), want itself", category, parsed, ok)
 		}
 	}
 	for _, name := range []string{"", "fx", "volume_middle", "Loop"} {
-		if _, ok := transition.ParseCategory(name); ok {
+		if _, ok := transition.ParseCategory(name); ok == true {
 			t.Errorf("%q parses as a category, want it rejected", name)
 		}
 	}
@@ -75,7 +75,7 @@ func TestValidStyleSideOnly(t *testing.T) {
 	}
 	for category, values := range cases {
 		for _, value := range values {
-			if transition.ValidStyle(category, value) {
+			if transition.ValidStyle(category, value) == true {
 				t.Errorf("%s accepts %q, which belongs to the other side", category, value)
 			}
 		}
@@ -86,13 +86,13 @@ func TestValidStyleUnknownCategory(t *testing.T) {
 	if values := transition.StyleValues("bogus"); values != nil {
 		t.Errorf("got %v, want nil", values)
 	}
-	if transition.ValidStyle("bogus", "auto") {
+	if transition.ValidStyle("bogus", "auto") == true {
 		t.Error("an unknown category accepted auto")
 	}
 }
 
 func TestValidStyleUnknown(t *testing.T) {
-	if transition.ValidStyle(transition.CategoryEQOut, "super_bass") {
+	if transition.ValidStyle(transition.CategoryEQOut, "super_bass") == true {
 		t.Error("eq_out accepted the unknown style super_bass")
 	}
 }
@@ -134,7 +134,7 @@ func TestStoredStyleNamesStayValid(t *testing.T) {
 			}
 			for side, style := range expanded {
 				parsed, ok := transition.ParseCategory(side)
-				if !ok || !transition.ValidStyle(parsed, style) {
+				if ok == false || transition.ValidStyle(parsed, style) == false {
 					t.Errorf("%s %q expands to the invalid %s %q", category, value, side, style)
 				}
 			}
@@ -191,7 +191,7 @@ func TestCataloguesResistAppend(t *testing.T) {
 		t.Errorf("eq_out values have spare capacity %d over %d, want an append to copy", cap(values), len(values))
 	}
 	_ = append(values, "intruder")
-	if transition.ValidStyle(transition.CategoryEQOut, "intruder") {
+	if transition.ValidStyle(transition.CategoryEQOut, "intruder") == true {
 		t.Error("an append by one caller changed the shared catalogue")
 	}
 	for _, list := range [][]transition.Category{transition.StyleCategories(), transition.SettingCategories(),

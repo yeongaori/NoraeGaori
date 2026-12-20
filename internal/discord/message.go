@@ -78,7 +78,7 @@ func parseOptionValue(opt *discordgo.ApplicationCommandOption, args []string, ar
 }
 
 func trimChannelMention(channelID string) string {
-	if strings.HasPrefix(channelID, "<#") && strings.HasSuffix(channelID, ">") {
+	if strings.HasPrefix(channelID, "<#") == true && strings.HasSuffix(channelID, ">") == true {
 		channelID = strings.TrimPrefix(channelID, "<#")
 		channelID = strings.TrimSuffix(channelID, ">")
 	}
@@ -96,7 +96,7 @@ func parseCommandOptions(opts []*discordgo.ApplicationCommandOption, args []stri
 	for _, opt := range opts {
 		if argIndex >= len(args) {
 
-			if opt.Required {
+			if opt.Required == true {
 
 				break
 			}
@@ -104,7 +104,7 @@ func parseCommandOptions(opts []*discordgo.ApplicationCommandOption, args []stri
 		}
 
 		value, consumed, ok := parseOptionValue(opt, args, argIndex, len(opts))
-		if !ok {
+		if ok == false {
 			argIndex++
 			continue
 		}
@@ -172,7 +172,7 @@ func (mr *MessageResponse) resolveReply() *discordgo.Message {
 
 	var newestID uint64
 	for _, msg := range recent {
-		if !mr.isOwnReply(msg) {
+		if mr.isOwnReply(msg) == false {
 			continue
 		}
 		id, err := strconv.ParseUint(msg.ID, 10, 64)

@@ -12,7 +12,7 @@ const (
 func barOffsets(novelty []float64, frameRate, periodFrames, firstDownbeatFrames float64) []float64 {
 	reach := periodFrames * barSearchFraction
 	var offsets []float64 //nolint:prealloc
-	for start := firstDownbeatFrames; barFits(novelty, start, periodFrames); start += BarBeats * periodFrames {
+	for start := firstDownbeatFrames; barFits(novelty, start, periodFrames) == true; start += BarBeats * periodFrames {
 		offsets = append(offsets, bestBarShift(novelty, start, periodFrames, -reach, reach)/frameRate)
 	}
 	return offsets
@@ -24,7 +24,7 @@ func refineGrid(novelty []float64, periodFrames, firstDownbeatFrames float64) (f
 	shift := 0.0
 	for bar := 0; ; bar++ {
 		start := firstDownbeatFrames + float64(bar)*BarBeats*periodFrames
-		if !barFits(novelty, start, periodFrames) {
+		if barFits(novelty, start, periodFrames) == false {
 			break
 		}
 		shift = bestBarShift(novelty, start, periodFrames, shift-reach, shift+reach)

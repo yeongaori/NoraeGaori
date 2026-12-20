@@ -107,7 +107,7 @@ func installedVersions(toolName string) []string {
 	versions := make([]string, 0, len(matches))
 	for _, match := range matches {
 		name := filepath.Base(match)
-		if strings.HasSuffix(name, partialSuffix) {
+		if strings.HasSuffix(name, partialSuffix) == true {
 			continue
 		}
 		versions = append(versions, strings.TrimPrefix(name, prefix))
@@ -119,7 +119,7 @@ func installedVersions(toolName string) []string {
 
 func newestInstalled(t *tool, target *mirror.Platform) (*Binary, bool) {
 	for _, version := range installedVersions(t.name) {
-		if binary, ok := installedBinary(t, target, version); ok {
+		if binary, ok := installedBinary(t, target, version); ok == true {
 			return binary, true
 		}
 	}
@@ -133,7 +133,7 @@ func installFunc(target *mirror.Platform) acceptFunc {
 }
 
 func install(t *tool, target *mirror.Platform, found *mirror.Candidate) (*Binary, error) {
-	if binary, ok := installedBinary(t, target, found.Version); ok {
+	if binary, ok := installedBinary(t, target, found.Version); ok == true {
 		return binary, nil
 	}
 
@@ -143,7 +143,7 @@ func install(t *tool, target *mirror.Platform, found *mirror.Candidate) (*Binary
 	if err := preparePartial(partial, isDownloaded); err != nil {
 		return nil, err
 	}
-	if isDownloaded {
+	if isDownloaded == true {
 		logger.Debugf("Reusing the downloaded %s", path.Base(found.URL))
 	}
 
@@ -183,7 +183,7 @@ func hasVerifiedArchive(archivePath, expectedSum string) bool {
 }
 
 func preparePartial(partial string, isDownloaded bool) error {
-	if isDownloaded {
+	if isDownloaded == true {
 		return clearPartialExcept(partial, archiveName)
 	}
 
@@ -214,7 +214,7 @@ func clearPartialExcept(partial, keep string) error {
 
 func installInto(t *tool, target *mirror.Platform, found *mirror.Candidate, partial string, isDownloaded bool) error {
 	archivePath := filepath.Join(partial, archiveName)
-	if !isDownloaded {
+	if isDownloaded == false {
 		sum, err := download.SaveFile(found.URL, archivePath)
 		if err != nil {
 			return err

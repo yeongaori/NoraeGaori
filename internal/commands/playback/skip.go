@@ -15,10 +15,10 @@ import (
 func skipResultEmbed(guildID string, song *queue.Song, queueEnded, isStaying bool) *discordgo.MessageEmbed {
 	title := messages.T(guildID).Titles.Skipped
 	template := messages.T(guildID).Descriptions.Skipped
-	if queueEnded {
+	if queueEnded == true {
 		title = messages.T(guildID).Music.PlaybackEndedTitle
 		template = messages.T(guildID).Music.PlaybackEndedSkip
-		if isStaying {
+		if isStaying == true {
 			template = messages.T(guildID).Music.PlaybackEndedSkipStay
 		}
 	}
@@ -29,7 +29,7 @@ func skipResultEmbed(guildID string, song *queue.Song, queueEnded, isStaying boo
 }
 
 func isStayingAfterSkip(guildID string, queueEnded bool) bool {
-	return queueEnded && !player.ShouldLeaveVoice(guildID)
+	return queueEnded == true && player.ShouldLeaveVoice(guildID) == false
 }
 
 func StopAfterEmptyQueue(guildID string) {
@@ -76,7 +76,7 @@ func applySkipVote(guildID string, skipped *queue.Song) func(*discordgo.Session,
 
 		vote.RenderResult(s, session, embed, &progress)
 
-		if queueEnded {
+		if queueEnded == true {
 			StopAfterEmptyQueue(guildID)
 		}
 	}
@@ -86,13 +86,13 @@ func HandleSkip(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	discord.DeferResponse(s, i)
 
 	voiceChannelID, ok := discord.CallerVoiceChannel(s, i)
-	if !ok {
+	if ok == false {
 		discord.UpdateErrorEmbed(s, i, messages.T(i.GuildID).Music.EnterVoiceChannel)
 		return nil
 	}
 
 	q, ok := loadVoteQueue(s, i)
-	if !ok {
+	if ok == false {
 		return nil
 	}
 
@@ -103,7 +103,7 @@ func HandleSkip(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 
 	skipped := q.SongAt(0)
 
-	if requiredVotes == 1 || discord.IsAdminMember(s, i.GuildID, i.Member) {
+	if requiredVotes == 1 || discord.IsAdminMember(s, i.GuildID, i.Member) == true {
 		return skipImmediately(s, i, skipped)
 	}
 
@@ -131,7 +131,7 @@ func skipImmediately(s *discordgo.Session, i *discordgo.InteractionCreate, skipp
 
 	_ = discord.UpdateResponseEmbed(s, i, embed)
 
-	if queueEnded {
+	if queueEnded == true {
 		StopAfterEmptyQueue(i.GuildID)
 	}
 	return nil

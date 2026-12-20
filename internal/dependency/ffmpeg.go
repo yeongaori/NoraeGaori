@@ -28,7 +28,7 @@ func AcquireFFmpeg() *Binary {
 		}
 
 		binary.acquire()
-		if !binary.retired.Load() || ffmpegSlot.current() == binary {
+		if binary.retired.Load() == false || ffmpegSlot.current() == binary {
 			return binary
 		}
 		binary.Release()
@@ -36,20 +36,20 @@ func AcquireFFmpeg() *Binary {
 }
 
 func FFmpegLocationArgs(binary *Binary) []string {
-	if binary == nil || binary.isSystem {
+	if binary == nil || binary.isSystem == true {
 		return nil
 	}
 	return []string{"--ffmpeg-location", filepath.Dir(binary.Path)}
 }
 
 func prepareFFmpeg(target *mirror.Platform) error {
-	if binary, ok := findSystemFFmpeg(); ok {
+	if binary, ok := findSystemFFmpeg(); ok == true {
 		ffmpegSlot.replace(binary)
 		logger.Infof("Using the system ffmpeg at %s", binary.Path)
 		return nil
 	}
 
-	if binary, ok := newestInstalled(ffmpegTool, target); ok {
+	if binary, ok := newestInstalled(ffmpegTool, target); ok == true {
 		ffmpegSlot.replace(binary)
 		logger.Infof("Using the downloaded ffmpeg build %s", binary.Version)
 		return nil

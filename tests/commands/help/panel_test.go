@@ -36,13 +36,13 @@ func helpButtons(t *testing.T, components []discordgo.MessageComponent) []discor
 		t.Fatalf("built %d rows, want one button row", len(components))
 	}
 	row, ok := components[0].(discordgo.ActionsRow)
-	if !ok {
+	if ok == false {
 		t.Fatalf("the row is %T, want an action row", components[0])
 	}
 	buttons := make([]discordgo.Button, 0, len(row.Components))
 	for _, component := range row.Components {
 		button, ok := component.(discordgo.Button)
-		if !ok {
+		if ok == false {
 			t.Fatalf("component %T is not a button", component)
 		}
 		buttons = append(buttons, button)
@@ -64,7 +64,7 @@ func TestCreateHelpPageClamps(t *testing.T) {
 	for i := range checks {
 		check := &checks[i]
 		embed, components, hasCommands := help.HookCreateHelpPage(helpCheckGuildID, check.isAdmin, 99)
-		if !hasCommands {
+		if hasCommands == false {
 			t.Fatalf("admin=%v found no commands", check.isAdmin)
 		}
 		if embed.Footer.Text != paginationFooter(check.totalPages, check.totalPages) {
@@ -73,7 +73,7 @@ func TestCreateHelpPageClamps(t *testing.T) {
 
 		buttons := helpButtons(t, components)
 		wantPrevious := discord.ComponentID(help.HookPageRoute, discord.ViewArgument(check.isAdmin), strconv.Itoa(check.totalPages-1))
-		if len(buttons) != 2 || buttons[0].CustomID != wantPrevious || !buttons[1].Disabled {
+		if len(buttons) != 2 || buttons[0].CustomID != wantPrevious || buttons[1].Disabled == false {
 			t.Errorf("admin=%v buttons = %+v, want previous %q and a disabled next", check.isAdmin, buttons, wantPrevious)
 		}
 	}
@@ -83,7 +83,7 @@ func TestHelpNumbering(t *testing.T) {
 	setupHelpCommands(t)
 
 	embed, _, _ := help.HookCreateHelpPage(helpCheckGuildID, true, 2)
-	if !strings.HasPrefix(embed.Description, "**6. ") {
+	if strings.HasPrefix(embed.Description, "**6. ") == false {
 		t.Errorf("page 2 = %q, want its first command numbered 6", embed.Description)
 	}
 }

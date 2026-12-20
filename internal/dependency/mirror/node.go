@@ -34,11 +34,11 @@ func (m *NodeDist) Name() string {
 
 func (m *NodeDist) Find(target *Platform, accepts func(string) bool) (*Candidate, error) {
 	architecture, ok := nodeArchitectures[target.GOARCH]
-	if !ok {
+	if ok == false {
 		return nil, ErrNoBuild
 	}
 	system, ok := nodeSystems[target.GOOS]
-	if !ok {
+	if ok == false {
 		return nil, ErrNoBuild
 	}
 
@@ -59,7 +59,7 @@ func (m *NodeDist) Find(target *Platform, accepts func(string) bool) (*Candidate
 	for i := range releases {
 		release := &releases[i]
 		version := strings.TrimPrefix(release.Version, "v")
-		if !release.isLTS() || !accepts(version) || !slices.Contains(release.Files, fileKey) {
+		if release.isLTS() == false || accepts(version) == false || slices.Contains(release.Files, fileKey) == false {
 			continue
 		}
 

@@ -23,13 +23,13 @@ func TestSongIDsAndOwnership(t *testing.T) {
 		t.Errorf("songIDsOf = %v, want 1, 2, 3", ids)
 	}
 
-	if !queuecommand.HookOwnedBy(q.Songs()[:1], "a") {
+	if queuecommand.HookOwnedBy(q.Songs()[:1], "a") == false {
 		t.Error("a caller's own song was not recognised")
 	}
-	if queuecommand.HookOwnedBy(q.Songs(), "a") {
+	if queuecommand.HookOwnedBy(q.Songs(), "a") == true {
 		t.Error("a range containing another user's song was treated as owned")
 	}
-	if !queuecommand.HookOwnedBy(nil, "a") {
+	if queuecommand.HookOwnedBy(nil, "a") == false {
 		t.Error("an empty selection was not treated as owned")
 	}
 }
@@ -112,11 +112,11 @@ func TestRemoveCancelsOverlappingVote(t *testing.T) {
 				t.Fatalf("HandleRemove returned %v, want nil", err)
 			}
 
-			if testCase.isOverlapping {
+			if testCase.isOverlapping == true {
 				commandtest.WantVoteCancelled(openVote)(t, nil)
 				return
 			}
-			if _, isLive := (*vote.HookActiveVotes).HookSnapshotOf(commandtest.GuildID, vote.KindRemove); !isLive {
+			if _, isLive := (*vote.HookActiveVotes).HookSnapshotOf(commandtest.GuildID, vote.KindRemove); isLive == false {
 				t.Error("the vote on other songs was cancelled, want it kept")
 			}
 		})
@@ -126,7 +126,7 @@ func TestRemoveCancelsOverlappingVote(t *testing.T) {
 func TestApplyRemoveVote(t *testing.T) {
 	t.Run("removes the target", func(t *testing.T) {
 		_, apply := seededRemoveVote(t)
-		if results := apply(); !slices.Equal(results, []int{1}) {
+		if results := apply(); slices.Equal(results, []int{1}) == false {
 			t.Errorf("the result was built for %v removals, want one for 1", results)
 		}
 		commandtest.WantTitles("Song 1")(t, nil)

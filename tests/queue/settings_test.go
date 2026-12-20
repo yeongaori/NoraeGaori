@@ -226,7 +226,7 @@ func TestStateFlagsRoundTrip(t *testing.T) {
 	if err != nil || q == nil {
 		t.Fatalf("GetQueue: %v", err)
 	}
-	if !q.IsPaused() || !q.IsPlaying() || !q.IsLoading() {
+	if q.IsPaused() == false || q.IsPlaying() == false || q.IsLoading() == false {
 		t.Errorf("state flags: paused=%v playing=%v loading=%v, want all true", q.IsPaused(), q.IsPlaying(), q.IsLoading())
 	}
 }
@@ -280,7 +280,7 @@ func TestAddSongsBatchShift(t *testing.T) {
 	for _, song := range q.Songs() {
 		got = append(got, song.Title())
 	}
-	if want := []string{"Song 1", "Batch 1", "Batch 2", "Song 2"}; !slices.Equal(got, want) {
+	if want := []string{"Song 1", "Batch 1", "Batch 2", "Song 2"}; slices.Equal(got, want) == false {
 		t.Errorf("queue = %v, want %v", got, want)
 	}
 }
@@ -315,7 +315,7 @@ func TestAddSongsBatchSkipsDuplicates(t *testing.T) {
 	if added != 2 {
 		t.Errorf("added: got %d, want %d", added, 2)
 	}
-	if got, want := queueTitles(t, guildID), []string{"Song 1", "Song 2", "Batch 1", "Batch 2"}; !slices.Equal(got, want) {
+	if got, want := queueTitles(t, guildID), []string{"Song 1", "Song 2", "Batch 1", "Batch 2"}; slices.Equal(got, want) == false {
 		t.Errorf("queue = %v, want %v", got, want)
 	}
 }
@@ -347,7 +347,7 @@ func TestAddSongDuplicateKeepsPositions(t *testing.T) {
 	guildID := "guild1"
 	queuetest.Seed(t, guildID, queuetest.SongsBy("user1", 3)...)
 
-	if err := queue.AddSong(guildID, queuetest.Song("Song 3", "user1"), 0); !errors.Is(err, queue.ErrSongInQueue) {
+	if err := queue.AddSong(guildID, queuetest.Song("Song 3", "user1"), 0); errors.Is(err, queue.ErrSongInQueue) == false {
 		t.Fatalf("AddSong returned %v, want %v", err, queue.ErrSongInQueue)
 	}
 
@@ -415,10 +415,10 @@ func TestSkipToSong(t *testing.T) {
 		t.Fatalf("GetQueue: %v", err)
 	}
 
-	if err := queue.SkipToSong(guildID, 0); !errors.Is(err, queue.ErrSongNotInQueue) {
+	if err := queue.SkipToSong(guildID, 0); errors.Is(err, queue.ErrSongNotInQueue) == false {
 		t.Errorf("SkipToSong returned %v, want %v", err, queue.ErrSongNotInQueue)
 	}
-	if err := queue.SkipToSong(guildID, q.SongAt(0).ID()); !errors.Is(err, queue.ErrSongIsCurrent) {
+	if err := queue.SkipToSong(guildID, q.SongAt(0).ID()); errors.Is(err, queue.ErrSongIsCurrent) == false {
 		t.Errorf("SkipToSong returned %v, want %v", err, queue.ErrSongIsCurrent)
 	}
 	unchanged, err := queue.GetQueue(guildID, true)

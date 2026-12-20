@@ -43,10 +43,10 @@ func TestChoiceOptionsLimit(t *testing.T) {
 	if len(options) != settings.HookSelectOptionLimit {
 		t.Errorf("the choice list offers %d options, want %d", len(options), settings.HookSelectOptionLimit)
 	}
-	if options[0].Value != settings.HookDefaultChoiceValue || options[0].Default {
+	if options[0].Value != settings.HookDefaultChoiceValue || options[0].Default == true {
 		t.Errorf("the first option is %+v, want an unselected default", options[0])
 	}
-	if !options[4].Default || options[4].Value != "value3" {
+	if options[4].Default == false || options[4].Value != "value3" {
 		t.Errorf("option 4 is %+v, want the preselected current value", options[4])
 	}
 }

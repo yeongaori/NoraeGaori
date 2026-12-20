@@ -160,7 +160,7 @@ func TestLeaveDisconnectFailure(t *testing.T) {
 func wantText(t *testing.T, reply, want string) {
 	t.Helper()
 
-	if !strings.Contains(reply, want) {
+	if strings.Contains(reply, want) == false {
 		t.Errorf("the reply %q does not contain %q", reply, want)
 	}
 }

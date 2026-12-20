@@ -74,7 +74,7 @@ func TestAcquireWithTimeoutHeld(t *testing.T) {
 	defer release()
 
 	blocked, isAcquired := locks.AcquireWithTimeout("guild", 20*time.Millisecond)
-	if isAcquired {
+	if isAcquired == true {
 		t.Fatal("acquired a lock that was already held")
 	}
 	if blocked != nil {
@@ -87,14 +87,14 @@ func TestAcquireWithTimeoutReleases(t *testing.T) {
 
 	release := locks.Acquire("guild")
 
-	if _, isAcquired := locks.AcquireWithTimeout("guild", 20*time.Millisecond); isAcquired {
+	if _, isAcquired := locks.AcquireWithTimeout("guild", 20*time.Millisecond); isAcquired == true {
 		t.Fatal("acquired a lock that was already held")
 	}
 
 	release()
 
 	next, isAcquired := locks.AcquireWithTimeout("guild", time.Second)
-	if !isAcquired {
+	if isAcquired == false {
 		t.Fatal("lock was stranded after a timed-out acquisition")
 	}
 	next()
@@ -109,14 +109,14 @@ func TestTryAcquireHeld(t *testing.T) {
 
 	release := locks.Acquire("guild")
 
-	if blocked, isAcquired := locks.TryAcquire("guild"); isAcquired || blocked != nil {
+	if blocked, isAcquired := locks.TryAcquire("guild"); isAcquired == true || blocked != nil {
 		t.Fatal("acquired a lock that was already held")
 	}
 
 	release()
 
 	next, isAcquired := locks.TryAcquire("guild")
-	if !isAcquired {
+	if isAcquired == false {
 		t.Fatal("could not take a free lock")
 	}
 	next()
@@ -180,8 +180,8 @@ func TestTimeoutRacesReleaseUnderLoad(t *testing.T) {
 		go func(shouldTimeout bool) {
 			defer waitGroup.Done()
 
-			if shouldTimeout {
-				if release, isAcquired := locks.AcquireWithTimeout("guild", time.Millisecond); isAcquired {
+			if shouldTimeout == true {
+				if release, isAcquired := locks.AcquireWithTimeout("guild", time.Millisecond); isAcquired == true {
 					release()
 				}
 				return

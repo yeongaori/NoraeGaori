@@ -35,7 +35,7 @@ func (sp *StreamPipe) Read(p []byte) (n int, err error) {
 
 func (sp *StreamPipe) Close() error {
 
-	if !sp.closed.CompareAndSwap(false, true) {
+	if sp.closed.CompareAndSwap(false, true) == false {
 		return nil
 	}
 
@@ -125,12 +125,12 @@ func streamPipeArgs(url string, sponsorBlock bool, bitrate, seekTime int, ffmpeg
 
 	args = append(args, dependency.FFmpegLocationArgs(ffmpeg)...)
 
-	if rateLimit, limited := downloadRateLimitArg(); limited {
+	if rateLimit, limited := downloadRateLimitArg(); limited == true {
 		args = append(args, "--limit-rate", rateLimit)
 		logger.Debugf("Applying download rate limit: %s MB/s", rateLimit)
 	}
 
-	if sponsorBlock {
+	if sponsorBlock == true {
 		args = append(args,
 			"--sponsorblock-mark", "all",
 			"--sponsorblock-remove", "sponsor,selfpromo,interaction,intro,outro",

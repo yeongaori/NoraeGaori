@@ -23,7 +23,7 @@ func HandleSkipTo(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	position := int(options[0].IntValue())
 
 	voiceChannelID, ok := discord.CallerVoiceChannel(s, i)
-	if !ok {
+	if ok == false {
 		discord.UpdateErrorEmbed(s, i, messages.T(i.GuildID).Music.EnterVoiceChannel)
 		return nil
 	}
@@ -51,7 +51,7 @@ func HandleSkipTo(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		return err
 	}
 
-	if requiredVotes == 1 || discord.IsAdminMember(s, i.GuildID, i.Member) {
+	if requiredVotes == 1 || discord.IsAdminMember(s, i.GuildID, i.Member) == true {
 		return skipToImmediately(s, i, targetSong, vote.Target{Scope: vote.ScopeSongs, SongIDs: songIDsOf(q.Songs()[:position-1])})
 	}
 	return startSkipToVote(s, i, q, targetSong, position, voiceChannelID, requiredVotes)
@@ -78,7 +78,7 @@ func startSkipToVote(s *discordgo.Session, i *discordgo.InteractionCreate, q *qu
 		VoiceChannelID:      voiceChannelID,
 		RequiredVotes:       requiredVotes,
 		Target:              vote.Target{Scope: vote.ScopeSongs, SongIDs: songIDsOf(q.Songs()[:position-1])},
-		IncludesPlayingSong: q.IsPlaying() || q.IsLoading(),
+		IncludesPlayingSong: q.IsPlaying() == true || q.IsLoading() == true,
 		OnPassed:            applySkipToVote(i.GuildID, targetSong),
 	})
 }
@@ -109,15 +109,15 @@ func skipToTarget(s *discordgo.Session, guildID string, targetSong *queue.Song) 
 
 	err := queue.SkipToSong(guildID, targetSong.ID())
 	switch {
-	case errors.Is(err, queue.ErrSongIsCurrent):
+	case errors.Is(err, queue.ErrSongIsCurrent) == true:
 		return nil, t.Queue.SkipToCurrent, nil
-	case errors.Is(err, queue.ErrSongNotInQueue):
+	case errors.Is(err, queue.ErrSongNotInQueue) == true:
 		return nil, t.Queue.SkipToTargetGone, nil
 	case err != nil:
 		return nil, fmt.Sprintf(t.Queue.SkipToFailed, err), err
 	}
 
-	if player.IsPlaybackActive(guildID) {
+	if player.IsPlaybackActive(guildID) == true {
 		if err := player.SkipTo(s, guildID); err != nil {
 			return nil, fmt.Sprintf(t.Queue.SkipToFailed, err), err
 		}

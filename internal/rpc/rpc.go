@@ -55,7 +55,7 @@ func DefaultConfig() *Config {
 }
 
 func resolveActivityName(name string) string {
-	if !strings.HasPrefix(name, "lang.") {
+	if strings.HasPrefix(name, "lang.") == false {
 		return name
 	}
 	key := strings.TrimPrefix(name, "lang.")
@@ -82,7 +82,7 @@ func LoadConfig() (*Config, error) {
 		return nil, fmt.Errorf("failed to create config directory: %w", err)
 	}
 
-	if _, err := os.Stat(configPath); os.IsNotExist(err) {
+	if _, err := os.Stat(configPath); os.IsNotExist(err) == true {
 		logger.Debug("rpcConfig.json not found. Creating default RPC config file.")
 
 		defaultCfg := DefaultConfig()
@@ -127,14 +127,14 @@ var (
 
 func LoadIdentifyPresence() (discordgo.GatewayStatusUpdate, bool) {
 	cfg, err := LoadConfig()
-	if err != nil || !cfg.Enabled || len(cfg.Activities) == 0 {
+	if err != nil || cfg.Enabled == false || len(cfg.Activities) == 0 {
 		return discordgo.GatewayStatusUpdate{}, false
 	}
 
 	activity := (&updater{cfg: cfg}).pickActivity()
 
 	activityType, ok := ActivityTypeMap[activity.Type]
-	if !ok {
+	if ok == false {
 		return discordgo.GatewayStatusUpdate{}, false
 	}
 
@@ -149,7 +149,7 @@ func LoadIdentifyPresence() (discordgo.GatewayStatusUpdate, bool) {
 
 func UpdateRPC(session *discordgo.Session) {
 	runningMu.Lock()
-	if running {
+	if running == true {
 		runningMu.Unlock()
 		logger.Debug("RPC update loop is already running")
 		return
@@ -169,7 +169,7 @@ func UpdateRPC(session *discordgo.Session) {
 		return
 	}
 
-	if !cfg.Enabled {
+	if cfg.Enabled == false {
 		logger.Debug("RPC is disabled in the config.")
 		runningMu.Lock()
 		running = false
@@ -229,7 +229,7 @@ type updater struct {
 }
 
 func (u *updater) pickActivity() Activity {
-	if u.cfg.RandomizeRPC {
+	if u.cfg.RandomizeRPC == true {
 		return u.cfg.Activities[rand.Intn(len(u.cfg.Activities))] // #nosec G404
 	}
 
@@ -237,7 +237,7 @@ func (u *updater) pickActivity() Activity {
 }
 
 func (u *updater) advanceActivity() {
-	if u.cfg.RandomizeRPC {
+	if u.cfg.RandomizeRPC == true {
 		return
 	}
 
@@ -248,7 +248,7 @@ func (u *updater) updateActivity() {
 	activity := u.pickActivity()
 
 	activityType, ok := ActivityTypeMap[activity.Type]
-	if !ok {
+	if ok == false {
 		logger.Warnf("Invalid activity type: %s", activity.Type)
 		u.advanceActivity()
 		return
@@ -267,9 +267,9 @@ func (u *updater) updateActivity() {
 	})
 
 	if err != nil {
-		if !u.isFailing {
+		if u.isFailing == false {
 			u.isFailing = true
-			if errors.Is(err, discordgo.ErrWSNotFound) {
+			if errors.Is(err, discordgo.ErrWSNotFound) == true {
 				logger.Debugf("Skipped an RPC update while reconnecting: %v", err)
 			} else {
 				logger.Warnf("Failed to update RPC: %v", err)
@@ -280,12 +280,12 @@ func (u *updater) updateActivity() {
 
 	u.advanceActivity()
 
-	if u.isFailing {
+	if u.isFailing == true {
 		u.isFailing = false
 		logger.Debug("RPC updates resumed")
 	}
 
-	if u.cfg.LogRPCChanges {
+	if u.cfg.LogRPCChanges == true {
 		logger.Debugf("RPC updated to: %s %s", activity.Type, name)
 	}
 }

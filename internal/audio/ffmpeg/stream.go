@@ -233,7 +233,7 @@ func (s *Stream) Stop() {
 }
 
 func (s *Stream) wait() error {
-	if !s.waited {
+	if s.waited == false {
 		s.waited = true
 		s.waitErr = s.ffmpeg.Wait()
 	}
@@ -259,7 +259,7 @@ func (s *Stream) produce(stdout io.Reader, collectTail bool) {
 	}()
 
 	var tail *monoTail
-	if collectTail {
+	if collectTail == true {
 		tail = newMonoTail(tailCapacitySamples)
 	}
 
@@ -278,7 +278,7 @@ func (s *Stream) produce(stdout io.Reader, collectTail bool) {
 		}()
 
 		err, isRead := s.awaitRead(readErr, stallTimer, frameCount)
-		if !isRead || s.finishRead(err, frameCount, tail) {
+		if isRead == false || s.finishRead(err, frameCount, tail) == true {
 			return
 		}
 
@@ -301,7 +301,7 @@ func (s *Stream) produce(stdout io.Reader, collectTail bool) {
 }
 
 func (s *Stream) awaitRead(readErr <-chan error, stallTimer *time.Timer, frameCount int) (error, bool) {
-	if !stallTimer.Stop() {
+	if stallTimer.Stop() == false {
 		select {
 		case <-stallTimer.C:
 		default:

@@ -88,7 +88,7 @@ func ReplyEmbed(t *testing.T, request *Request) map[string]any {
 	t.Helper()
 
 	body := request.Body
-	if data, isCallback := body["data"].(map[string]any); isCallback {
+	if data, isCallback := body["data"].(map[string]any); isCallback == true {
 		body = data
 	}
 	embeds, _ := body["embeds"].([]any)
@@ -96,7 +96,7 @@ func ReplyEmbed(t *testing.T, request *Request) map[string]any {
 		t.Fatalf("%s %s carries no embed", request.Method, request.Path)
 	}
 	embed, isObject := embeds[0].(map[string]any)
-	if !isObject {
+	if isObject == false {
 		t.Fatalf("%s %s carries an embed of type %T", request.Method, request.Path, embeds[0])
 	}
 	return embed
@@ -106,12 +106,12 @@ func EmbedText(embed map[string]any) string {
 	var builder strings.Builder
 	writeText(&builder, embed["title"])
 	writeText(&builder, embed["description"])
-	if footer, hasFooter := embed["footer"].(map[string]any); hasFooter {
+	if footer, hasFooter := embed["footer"].(map[string]any); hasFooter == true {
 		writeText(&builder, footer["text"])
 	}
 	fields, _ := embed["fields"].([]any)
 	for _, field := range fields {
-		if entry, isObject := field.(map[string]any); isObject {
+		if entry, isObject := field.(map[string]any); isObject == true {
 			writeText(&builder, entry["name"])
 			writeText(&builder, entry["value"])
 		}
@@ -120,7 +120,7 @@ func EmbedText(embed map[string]any) string {
 }
 
 func writeText(builder *strings.Builder, value any) {
-	if text, isText := value.(string); isText {
+	if text, isText := value.(string); isText == true {
 		builder.WriteString(text)
 		builder.WriteByte('\n')
 	}

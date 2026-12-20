@@ -42,7 +42,7 @@ func TestEnqueueSkipsRestricted(t *testing.T) {
 	if skipped != 1 {
 		t.Errorf("skipped: got %d, want %d", skipped, 1)
 	}
-	if want := []string{"https://youtu.be/gone"}; !slices.Equal(skippedURLs, want) {
+	if want := []string{"https://youtu.be/gone"}; slices.Equal(skippedURLs, want) == false {
 		t.Errorf("skip notices: got %v, want %v", skippedURLs, want)
 	}
 }
@@ -57,7 +57,7 @@ func TestSkipNoticeUsesRestriction(t *testing.T) {
 		t.Fatalf("sent %d requests, want 1", len(sent))
 	}
 	notice := discordtest.EmbedText(discordtest.ReplyEmbed(t, &sent[0]))
-	if want := messages.T("enqueue-guild").Music.ErrorMembersOnly; !strings.Contains(notice, want) {
+	if want := messages.T("enqueue-guild").Music.ErrorMembersOnly; strings.Contains(notice, want) == false {
 		t.Errorf("notice = %q, want it to contain %q", notice, want)
 	}
 }
@@ -89,10 +89,10 @@ func TestEnqueueAvailableSkips(t *testing.T) {
 	if skipped != 2 {
 		t.Errorf("skipped: got %d, want %d", skipped, 2)
 	}
-	if want := []string{"https://youtu.be/gone"}; !slices.Equal(skippedURLs, want) {
+	if want := []string{"https://youtu.be/gone"}; slices.Equal(skippedURLs, want) == false {
 		t.Errorf("skip notices: got %v, want %v", skippedURLs, want)
 	}
-	if live := songs[1]; live.Duration != youtube.LiveDuration || !live.IsLive {
+	if live := songs[1]; live.Duration != youtube.LiveDuration || live.IsLive == false {
 		t.Errorf("live song: got (%q, %v), want (%q, true)", live.Duration, live.IsLive, youtube.LiveDuration)
 	}
 
@@ -104,7 +104,7 @@ func TestEnqueueAvailableSkips(t *testing.T) {
 	for _, song := range q.Songs() {
 		titles = append(titles, song.Title())
 	}
-	if want := []string{"Already queued", "Live", "Slow", "Fine"}; !slices.Equal(titles, want) {
+	if want := []string{"Already queued", "Live", "Slow", "Fine"}; slices.Equal(titles, want) == false {
 		t.Errorf("queue: got %v, want %v", titles, want)
 	}
 }

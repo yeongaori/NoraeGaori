@@ -37,7 +37,7 @@ func HandleHelp(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 
 	embed, components, hasCommands := createHelpPage(i.GuildID, discord.IsAdminMember(s, i.GuildID, i.Member), page)
 	switch {
-	case !hasCommands:
+	case hasCommands == false:
 		t := messages.T(i.GuildID)
 		discord.RespondEmbed(s, i, messages.CreateErrorEmbed(t.Help.NoCommandsTitle, t.Help.NoCommandsDesc))
 	case components == nil:
@@ -53,16 +53,16 @@ func HandleHelp(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 
 func turnHelpPage(s *discordgo.Session, ic *discordgo.InteractionCreate, arguments []string) {
 	page, hasPage := discord.PageArgument(ic, arguments, 2)
-	if !hasPage {
+	if hasPage == false {
 		return
 	}
 	isAdmin, isValidView := discord.ParseViewArgument(arguments[0])
-	if !isValidView {
+	if isValidView == false {
 		return
 	}
 
 	embed, components, hasCommands := createHelpPage(ic.GuildID, isAdmin, page)
-	if !hasCommands {
+	if hasCommands == false {
 		return
 	}
 	if err := discord.UpdatePanel(s, ic, embed, components); err != nil {
@@ -92,7 +92,7 @@ func createHelpPage(guildID string, isAdmin bool, page int) (*discordgo.MessageE
 
 func visibleCommands(guildID string, isAdmin bool) []CommandInfo {
 	commands := getAllCommands(guildID)
-	if isAdmin {
+	if isAdmin == true {
 		return commands
 	}
 	return slices.DeleteFunc(commands, func(cmd CommandInfo) bool { return cmd.AdminOnly })
@@ -123,7 +123,7 @@ func createHelpEmbed(guildID string, commands []CommandInfo, page, totalPages, s
 		position := startIndex + i + 1
 
 		adminBadge := ""
-		if cmd.AdminOnly {
+		if cmd.AdminOnly == true {
 			adminBadge = "🔴 "
 		}
 

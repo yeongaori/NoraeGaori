@@ -38,7 +38,7 @@ func parseSeekPosition(input string) (int, error) {
 			values[i] = float64(n)
 		} else {
 			f, err := strconv.ParseFloat(p, 64)
-			if err != nil || f < 0 || math.IsNaN(f) || math.IsInf(f, 0) {
+			if err != nil || f < 0 || math.IsNaN(f) == true || math.IsInf(f, 0) == true {
 				return 0, fmt.Errorf("invalid number %q", p)
 			}
 			if len(parts) > 1 && f >= 60 {
@@ -71,7 +71,7 @@ func HandleSeek(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		return nil
 	}
 	posStr, ok := options[0].Value.(string)
-	if !ok || posStr == "" {
+	if ok == false || posStr == "" {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Music.SeekInvalidFormat)
 		return nil
 	}
@@ -87,7 +87,7 @@ func HandleSeek(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		return nil
 	}
 	currentSong := q.SongAt(0)
-	if currentSong.IsLive() {
+	if currentSong.IsLive() == true {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Music.SeekLiveStream)
 		return nil
 	}
@@ -99,7 +99,7 @@ func HandleSeek(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 
 	discord.DeferResponse(s, i)
 
-	if err := player.Seek(i.GuildID, posMs); errors.Is(err, player.ErrNotPlaying) {
+	if err := player.Seek(i.GuildID, posMs); errors.Is(err, player.ErrNotPlaying) == true {
 		discord.UpdateErrorEmbed(s, i, messages.T(i.GuildID).Music.NotPlayingOrLoading)
 		return nil
 	} else if err != nil {

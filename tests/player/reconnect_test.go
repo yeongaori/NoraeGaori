@@ -60,7 +60,7 @@ func TestUnreachableVoiceWaits(t *testing.T) {
 			if got := joinFailsWith(t, guildID, err); got != player.HookPlayStop {
 				t.Fatalf("got %v, want playStop until Discord is back", got)
 			}
-			if !isAwaitingDiscord(guildID) {
+			if isAwaitingDiscord(guildID) == false {
 				t.Error("the guild is not waiting for Discord, want playback resumed after the reconnect")
 			}
 		})
@@ -73,7 +73,7 @@ func TestJoinFailureNoDiscordWait(t *testing.T) {
 	if got := joinFailsWith(t, guildID, errors.New("missing permission to connect")); got != player.HookPlayStop {
 		t.Fatalf("got %v, want playStop", got)
 	}
-	if isAwaitingDiscord(guildID) {
+	if isAwaitingDiscord(guildID) == true {
 		t.Error("a permission failure was treated as a Discord outage")
 	}
 }
@@ -110,7 +110,7 @@ func TestResumeAfterReconnectWaiting(t *testing.T) {
 
 	player.ResumeAfterReconnect(nil)
 
-	if !slices.Equal(*resumed, []string{"outagewaiting"}) {
+	if slices.Equal(*resumed, []string{"outagewaiting"}) == false {
 		t.Errorf("resumed %v, want only the waiting guild that still has songs and is not paused", *resumed)
 	}
 
@@ -125,10 +125,10 @@ func TestForgetAwaiting(t *testing.T) {
 	guildPlayer := preparedPlayer(t, guildID, 1)
 
 	player.HookMarkAwaitingDiscord(guildID)
-	if !player.HookMarkPlayerLoading(guildPlayer, guildID) {
+	if player.HookMarkPlayerLoading(guildPlayer, guildID) == false {
 		t.Fatal("markPlayerLoading refused a live player")
 	}
-	if isAwaitingDiscord(guildID) {
+	if isAwaitingDiscord(guildID) == true {
 		t.Error("the guild still waits for Discord after playback started")
 	}
 
@@ -136,13 +136,13 @@ func TestForgetAwaiting(t *testing.T) {
 	if err := player.HookReleasePlayback(guildID, false); err != nil {
 		t.Fatalf("releasePlayback returned %v", err)
 	}
-	if isAwaitingDiscord(guildID) {
+	if isAwaitingDiscord(guildID) == true {
 		t.Error("the guild still waits for Discord after playback was stopped")
 	}
 
 	player.HookMarkAwaitingDiscord(guildID)
 	player.DeletePlayer(guildID)
-	if isAwaitingDiscord(guildID) {
+	if isAwaitingDiscord(guildID) == true {
 		t.Error("the guild still waits for Discord after its player was removed")
 	}
 }
@@ -158,17 +158,17 @@ func TestVoiceDropsKeepRetries(t *testing.T) {
 	t.Cleanup(func() { player.HookClearRetryCount(guildID, song.URL()) })
 
 	for attempt := 1; attempt <= player.HookMaxRetries+2; attempt++ {
-		if !player.HookHandlePlaybackError(nil, guildID, song, errors.New("voice connection died: websocket closed")) {
+		if player.HookHandlePlaybackError(nil, guildID, song, errors.New("voice connection died: websocket closed")) == false {
 			t.Fatalf("attempt %d: got false, want a dropped voice connection retried", attempt)
 		}
 	}
 
 	for attempt := 1; attempt < player.HookMaxRetries; attempt++ {
-		if !player.HookHandlePlaybackError(nil, guildID, song, errors.New("stream stalled")) {
+		if player.HookHandlePlaybackError(nil, guildID, song, errors.New("stream stalled")) == false {
 			t.Fatalf("attempt %d: got false, want a normal error retried until the limit", attempt)
 		}
 	}
-	if player.HookHandlePlaybackError(nil, guildID, song, errors.New("stream stalled")) {
+	if player.HookHandlePlaybackError(nil, guildID, song, errors.New("stream stalled")) == true {
 		t.Error("a normal error was retried past the limit after voice drops")
 	}
 }

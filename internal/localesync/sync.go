@@ -44,7 +44,7 @@ func syncLocale(dir string, shipped fs.FS, name string, store BaselineStore) err
 
 	path := filepath.Join(dir, name)
 	userData, err := os.ReadFile(path) // #nosec G304
-	if errors.Is(err, fs.ErrNotExist) {
+	if errors.Is(err, fs.ErrNotExist) == true {
 		if err = writeFile(path, shippedData); err != nil {
 			return err
 		}
@@ -64,7 +64,7 @@ func syncLocale(dir string, shipped fs.FS, name string, store BaselineStore) err
 		return err
 	}
 	merged := mergeLocale(shippedTree, baselineTree, userTree)
-	if !equalNodes(merged, userTree) {
+	if equalNodes(merged, userTree) == false {
 		if err := writeFile(path, encodeTree(merged)); err != nil {
 			return err
 		}
@@ -78,7 +78,7 @@ func loadBaseline(store BaselineStore, lang string) (*node, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to load the previous %s locale: %w", lang, err)
 	}
-	if !found {
+	if found == false {
 		return nil, nil
 	}
 	baseline, err := parseTree(data)

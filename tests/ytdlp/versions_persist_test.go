@@ -121,7 +121,7 @@ func TestPersistAndLoadRoundTrip(t *testing.T) {
 	if len(reloaded.HookState().RecentCanaryIDs) != 1 {
 		t.Errorf("got %d canary entries, want 1", len(reloaded.HookState().RecentCanaryIDs))
 	}
-	if !reloaded.GetLastGitHubCheck().Equal(checkedAt) {
+	if reloaded.GetLastGitHubCheck().Equal(checkedAt) == false {
 		t.Errorf("got check time %v, want %v", reloaded.GetLastGitHubCheck(), checkedAt)
 	}
 }
@@ -195,11 +195,11 @@ func TestPersistWritesReadableJSON(t *testing.T) {
 	if err := json.Unmarshal(data, &state); err != nil {
 		t.Fatalf("the state file is not valid JSON: %v", err)
 	}
-	if _, ok := state.Versions["2026.07.04"]; !ok {
+	if _, ok := state.Versions["2026.07.04"]; ok == false {
 		t.Error("the registered version is missing from the persisted state")
 	}
 
-	if _, err := os.Stat(ytdlp.HookVersionDataFile + ".tmp"); !os.IsNotExist(err) {
+	if _, err := os.Stat(ytdlp.HookVersionDataFile + ".tmp"); os.IsNotExist(err) == false {
 		t.Error("the temporary state file was left behind")
 	}
 }

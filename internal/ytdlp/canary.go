@@ -91,7 +91,7 @@ type canaryResult struct {
 func (versionmanager *VersionManager) RunCanary(version string) (passed bool, networkError bool) {
 	versionmanager.mu.RLock()
 	entry, ok := versionmanager.state.Versions[version]
-	if !ok {
+	if ok == false {
 		versionmanager.mu.RUnlock()
 		return false, false
 	}
@@ -112,20 +112,20 @@ func (versionmanager *VersionManager) RunCanary(version string) (passed bool, ne
 	for _, id := range ids {
 		result := versionmanager.testExtraction(binaryPath, id)
 		switch {
-		case result.success:
+		case result.success == true:
 			logger.Debugf("Canary PASSED for %s", version)
 			return true, false
-		case result.network:
+		case result.network == true:
 			logger.Debugf("Canary network error for %s: %s", version, result.errMsg)
 			networkCount++
-		case result.inconclusive:
+		case result.inconclusive == true:
 			logger.Debugf("Canary inconclusive for %s (not a binary problem): %s", version, result.errMsg)
 			inconclusiveCount++
 		default:
 			logger.Debugf("Canary video %s failed for %s: %s", id, version, result.errMsg)
 			hardFailCount++
 			lastFailure = result.errMsg
-			if !isFixedCanaryID(id) {
+			if isFixedCanaryID(id) == false {
 				recentCanaryFailCount++
 				if recentCanaryFailCount >= recentCanaryFailureLimit {
 					logger.Debugf("Canary FAILED for %s: %d recently played videos failed: %s", version, recentCanaryFailCount, lastFailure)
@@ -151,7 +151,7 @@ func (versionmanager *VersionManager) RunCanary(version string) (passed bool, ne
 }
 
 func (versionmanager *VersionManager) testExtraction(binaryPath, videoID string) canaryResult {
-	if !isVideoID(videoID) {
+	if isVideoID(videoID) == false {
 		return canaryResult{videoID: videoID, inconclusive: true, errMsg: "not a video ID"}
 	}
 
@@ -170,10 +170,10 @@ func (versionmanager *VersionManager) testExtraction(binaryPath, videoID string)
 
 	output, errMsg, err := runCanaryCommand(ctx, binaryPath, args)
 	if err != nil {
-		if IsNetworkError(errMsg) || IsBotCheckError(errMsg) || ctx.Err() != nil {
+		if IsNetworkError(errMsg) == true || IsBotCheckError(errMsg) == true || ctx.Err() != nil {
 			return canaryResult{videoID: videoID, network: true, errMsg: errMsg}
 		}
-		if IsDefinitiveUnavailable(errMsg) {
+		if IsDefinitiveUnavailable(errMsg) == true {
 			return canaryResult{videoID: videoID, inconclusive: true, errMsg: errMsg}
 		}
 		return canaryResult{videoID: videoID, errMsg: errMsg}
@@ -198,7 +198,7 @@ func (versionmanager *VersionManager) testExtraction(binaryPath, videoID string)
 	}
 
 	if probeErr := probeStreamReachable(ctx, streamURL); probeErr != nil {
-		if IsNetworkError(probeErr.Error()) || ctx.Err() != nil {
+		if IsNetworkError(probeErr.Error()) == true || ctx.Err() != nil {
 			return canaryResult{videoID: videoID, network: true, errMsg: probeErr.Error()}
 		}
 		return canaryResult{videoID: videoID, errMsg: probeErr.Error()}
@@ -222,7 +222,7 @@ func runCanaryCommand(ctx context.Context, binaryPath string, args []string) ([]
 	}
 
 	errMsg := err.Error()
-	if _, ok := err.(*exec.ExitError); ok {
+	if _, ok := err.(*exec.ExitError); ok == true {
 		errMsg = stderr.String()
 	}
 	return output.Bytes(), errMsg, err

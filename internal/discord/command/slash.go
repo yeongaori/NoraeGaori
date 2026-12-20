@@ -21,7 +21,7 @@ func SyncSlashCommands(session *discordgo.Session) error {
 
 	desired := make([]*discordgo.ApplicationCommand, 0, len(registered))
 	for _, cmd := range registered {
-		if cmd.TextOnly {
+		if cmd.TextOnly == true {
 			logger.Debugf("Skipping text-only command from slash registration: %s", cmd.Name)
 			continue
 		}
@@ -119,14 +119,14 @@ func canonicalCommandMap(cmds []*discordgo.ApplicationCommand) (map[string]strin
 func diffCommandSets(desired, existing map[string]string) (added, updated, removed []string) {
 	for name, want := range desired {
 		got, ok := existing[name]
-		if !ok {
+		if ok == false {
 			added = append(added, name)
 		} else if got != want {
 			updated = append(updated, name)
 		}
 	}
 	for name := range existing {
-		if _, ok := desired[name]; !ok {
+		if _, ok := desired[name]; ok == false {
 			removed = append(removed, name)
 		}
 	}

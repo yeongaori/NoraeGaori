@@ -122,7 +122,7 @@ func TestReadFloat32SamplesFailure(t *testing.T) {
 	reader := &chunkedReader{data: raw, maxRead: 4, rng: rand.New(rand.NewSource(5)), failure: failure}
 
 	samples, err := player.HookReadFloat32Samples(reader, int64(len(raw))+16)
-	if !errors.Is(err, failure) {
+	if errors.Is(err, failure) == false {
 		t.Fatalf("err = %v, want %v", err, failure)
 	}
 	if samples != nil {
@@ -274,7 +274,7 @@ func TestPreCacheLogsReusedHead(t *testing.T) {
 		return &analysis.TrackAnalysis{BPM: 120, PeriodSec: 0.5, Duration: 75}, nil
 	})
 
-	if got := regexp.MustCompile(`Analyzed head for: Song 1 \(.*\)`).FindString(log); !strings.HasSuffix(got, ", reused)") {
+	if got := regexp.MustCompile(`Analyzed head for: Song 1 \(.*\)`).FindString(log); strings.HasSuffix(got, ", reused)") == false {
 		t.Errorf("got head line %q, want it marked reused with no time", got)
 	}
 	if analyses != 0 {
@@ -392,9 +392,9 @@ func TestPreCacheRetriesFailure(t *testing.T) {
 
 	failed := player.GetPreCache(guildID, next.ID())
 	player.HookPreCacheStoreMu.Lock()
-	isFailureRecorded := failed != nil && !failed.FailedAt.IsZero()
+	isFailureRecorded := failed != nil && failed.FailedAt.IsZero() == false
 	player.HookPreCacheStoreMu.Unlock()
-	if !isFailureRecorded {
+	if isFailureRecorded == false {
 		t.Error("got no failure time after a failed fetch, want one")
 	}
 
@@ -469,9 +469,9 @@ func TestPreCacheStaleFailure(t *testing.T) {
 
 	newer := player.GetPreCache(guildID, next.ID())
 	player.HookPreCacheStoreMu.Lock()
-	isMarked := newer != nil && !newer.FailedAt.IsZero()
+	isMarked := newer != nil && newer.FailedAt.IsZero() == false
 	player.HookPreCacheStoreMu.Unlock()
-	if isMarked {
+	if isMarked == true {
 		t.Errorf("got a failure time on the newer pre-cache of %s, want none", next.Title())
 	}
 	if got := player.GetCachedStreamURL(guildID, next.ID()); got != next.URL() {
@@ -503,9 +503,9 @@ func TestPreCacheTimeoutIsFailure(t *testing.T) {
 
 	failed := player.GetPreCache(guildID, next.ID())
 	player.HookPreCacheStoreMu.Lock()
-	isFailureRecorded := failed != nil && !failed.FailedAt.IsZero()
+	isFailureRecorded := failed != nil && failed.FailedAt.IsZero() == false
 	player.HookPreCacheStoreMu.Unlock()
-	if !isFailureRecorded {
+	if isFailureRecorded == false {
 		t.Error("got no failure time after the fetch timed out, want one")
 	}
 }

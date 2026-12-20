@@ -76,7 +76,7 @@ func TestCurveBlendsNegativeZero(t *testing.T) {
 	negativeZero := math.Copysign(0, -1)
 	curve := dsp.Curve{{Start: 0, End: 1, Points: []dsp.Point{{X: 0, Y: negativeZero}, {X: 0.5, Y: negativeZero}, {X: 1, Y: negativeZero}}}}
 
-	if got := curve.At(0.4); got != 0 || math.Signbit(got) {
+	if got := curve.At(0.4); got != 0 || math.Signbit(got) == true {
 		t.Errorf("At(0.4) = %v (sign bit %v), want positive zero", got, math.Signbit(got))
 	}
 }

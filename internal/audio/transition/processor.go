@@ -83,7 +83,7 @@ func (t *Processor) Fade(aFrame []int16, progress, volume float64) []float64 {
 func (t *Processor) run(deck *deckState, progress, volume float64) {
 	isOutgoing := deck == &t.outgoing
 	buf := deck.buffer
-	if isOutgoing && t.jog != nil {
+	if isOutgoing == true && t.jog != nil {
 		t.jog.Process(buf, progress, t.frameStep)
 	}
 
@@ -102,7 +102,7 @@ func (t *Processor) run(deck *deckState, progress, volume float64) {
 }
 
 func (d *deckState) shape(block []float64, start, middle, end, volume float64) {
-	if d.hasEQ() {
+	if d.hasEQ() == true {
 		var levels [bandCount]float64
 		for band, curve := range d.curves.eq {
 			levels[band] = eqUnity
@@ -116,7 +116,7 @@ func (d *deckState) shape(block []float64, start, middle, end, volume float64) {
 		d.filter.SetKnob(d.curves.filter.At(middle))
 		d.filter.ProcessStereo(block)
 	}
-	if !d.primed {
+	if d.primed == false {
 		d.gain = d.curves.volume.At(start) * volume
 		d.primed = true
 	}
@@ -146,7 +146,7 @@ type Tail struct {
 
 func (t *Processor) MakeTail() *Tail {
 	effect := t.outgoing.effect
-	if !effect.ringsOut() {
+	if effect.ringsOut() == false {
 		return nil
 	}
 	_, wet := dsp.DryWet(effect.amount.At(1))
@@ -167,9 +167,9 @@ func (tail *Tail) Apply(frame []int16) bool {
 	if tail == nil {
 		return false
 	}
-	if tail.ringing() {
+	if tail.ringing() == true {
 		tail.ringOut()
-	} else if tail.limiter.IsIdle() {
+	} else if tail.limiter.IsIdle() == true {
 		return false
 	} else {
 		dsp.SilenceFloat(tail.buffer)
@@ -180,7 +180,7 @@ func (tail *Tail) Apply(frame []int16) bool {
 	}
 	tail.limiter.ProcessStereo(tail.buffer, dsp.FullScale)
 	dsp.FloatToFrame(tail.buffer, frame)
-	return tail.ringing() || !tail.limiter.IsIdle()
+	return tail.ringing() == true || tail.limiter.IsIdle() == false
 }
 
 func (tail *Tail) ringOut() {

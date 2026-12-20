@@ -79,7 +79,7 @@ func TestExpireSearchEditsMessage(t *testing.T) {
 		t.Fatalf("requested %q, want PATCH /channels/222/messages/333", (*paths)[0])
 	}
 	for _, path := range *paths {
-		if strings.Contains(path, "/webhooks/") {
+		if strings.Contains(path, "/webhooks/") == true {
 			t.Errorf("requested %q, want no interaction webhook call for a text command", path)
 		}
 	}
@@ -120,7 +120,7 @@ func TestExpireSearchSkipsDone(t *testing.T) {
 	if len(*paths) != 0 {
 		t.Errorf("requested %v, want no requests once the selection completed", *paths)
 	}
-	if !cleaned {
+	if cleaned == false {
 		t.Error("cleanup did not run when the selection completed")
 	}
 }

@@ -50,7 +50,7 @@ func TestCheckBatchOrdersByIndex(t *testing.T) {
 		if results[i].URL != url {
 			t.Errorf("index %d: got %q, want %q", i, results[i].URL, url)
 		}
-		if !results[i].Available {
+		if results[i].Available == false {
 			t.Errorf("index %d: got unavailable, want available", i)
 		}
 	}
@@ -104,7 +104,7 @@ func TestRetryRecoversFromRateLimit(t *testing.T) {
 	if len(results) != 1 {
 		t.Fatalf("got %d results, want 1", len(results))
 	}
-	if !results[0].Available {
+	if results[0].Available == false {
 		t.Errorf("got %+v, want available after retries", results[0])
 	}
 
@@ -134,7 +134,7 @@ func TestRetryExhausted(t *testing.T) {
 
 	select {
 	case results := <-finished:
-		if results[0].Available {
+		if results[0].Available == true {
 			t.Errorf("got available, want unavailable")
 		}
 		if results[0].Error == "" {

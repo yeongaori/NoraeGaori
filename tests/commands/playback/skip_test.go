@@ -58,7 +58,7 @@ func TestImmediateRunCancelsVote(t *testing.T) {
 			t.Cleanup(func() { player.DeletePlayer(commandtest.GuildID) })
 			openVote := commandtest.OpenVote(t, testCase.kind, vote.Target{Scope: testCase.scope})
 			caller := discordtest.Member(commandtest.GuildID, commandtest.CallerID)
-			if testCase.isAdmin {
+			if testCase.isAdmin == true {
 				caller.Permissions = discordgo.PermissionAdministrator
 			}
 
@@ -108,17 +108,17 @@ func TestSkipResultEmbedLeaving(t *testing.T) {
 func TestIsStayingAfterSkip(t *testing.T) {
 	dbtest.Setup(t)
 
-	if playback.HookIsStayingAfterSkip("g1", true) {
+	if playback.HookIsStayingAfterSkip("g1", true) == true {
 		t.Error("an emptied queue stays by default, want it to leave")
 	}
 
 	if err := queue.SetAutoLeave("g1", false); err != nil {
 		t.Fatalf("failed to turn auto-leave off: %v", err)
 	}
-	if !playback.HookIsStayingAfterSkip("g1", true) {
+	if playback.HookIsStayingAfterSkip("g1", true) == false {
 		t.Error("an emptied queue leaves with auto-leave off, want it to stay")
 	}
-	if playback.HookIsStayingAfterSkip("g1", false) {
+	if playback.HookIsStayingAfterSkip("g1", false) == true {
 		t.Error("a mid-queue skip reports staying, want the plain skip")
 	}
 }
@@ -147,14 +147,14 @@ func TestSkipLastEndsStopVote(t *testing.T) {
 		sent := requests()
 		for i := range sent {
 			request := &sent[i]
-			hasEnded = hasEnded || strings.Contains(string(request.RawBody), queueEnded)
-			hasCleared = hasCleared || (request.Method == http.MethodDelete && strings.HasSuffix(request.Path, "/reactions"))
+			hasEnded = hasEnded == true || strings.Contains(string(request.RawBody), queueEnded) == true
+			hasCleared = hasCleared == true || (request.Method == http.MethodDelete && strings.HasSuffix(request.Path, "/reactions") == true)
 		}
-		if hasEnded && hasCleared {
+		if hasEnded == true && hasCleared == true {
 			return
 		}
-		if time.Now().After(deadline) {
-			if !hasEnded {
+		if time.Now().After(deadline) == true {
+			if hasEnded == false {
 				t.Fatalf("the stop vote was never ended with %q after the queue emptied", queueEnded)
 			}
 			t.Fatal("the stop vote's reactions were never cleared")
@@ -207,10 +207,10 @@ func TestSkipLastDescribesStay(t *testing.T) {
 			}
 
 			template := messages.T(guildID).Music.PlaybackEndedSkipStay
-			if isLeaving {
+			if isLeaving == true {
 				template = messages.T(guildID).Music.PlaybackEndedSkip
 			}
-			if !queueEnded {
+			if queueEnded == false {
 				t.Error("skipping the only song did not end the queue")
 			}
 			if want := fmt.Sprintf(template, messages.FormatMaskedLink(song.Title(), song.URL())); embed.Description != want {

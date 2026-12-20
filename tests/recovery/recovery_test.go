@@ -20,7 +20,7 @@ func TestRunConvertsPanic(t *testing.T) {
 	if err == nil || err.Error() != "probe panicked" {
 		t.Fatalf("Run returned %v, want %q", err, "probe panicked")
 	}
-	if log := readLog(); !strings.Contains(log, "probe panicked: probe exploded") {
+	if log := readLog(); strings.Contains(log, "probe panicked: probe exploded") == false {
 		t.Errorf("the log %q does not mention the panic", log)
 	}
 }
@@ -43,8 +43,8 @@ func TestGoRecoversPanic(t *testing.T) {
 	})
 
 	deadline := time.Now().Add(2 * time.Second)
-	for !strings.Contains(readLog(), "probe panicked: probe exploded") {
-		if time.Now().After(deadline) {
+	for strings.Contains(readLog(), "probe panicked: probe exploded") == false {
+		if time.Now().After(deadline) == true {
 			t.Fatalf("the log %q does not mention the panic", readLog())
 		}
 		time.Sleep(10 * time.Millisecond)

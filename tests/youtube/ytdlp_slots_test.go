@@ -88,10 +88,10 @@ func TestGetStreamURLCancelInQueue(t *testing.T) {
 	time.AfterFunc(50*time.Millisecond, cancel)
 	timer := time.AfterFunc(2*time.Second, release)
 
-	if _, err := youtube.GetStreamURLContext(ctx, url, false, 128000); !errors.Is(err, context.Canceled) {
+	if _, err := youtube.GetStreamURLContext(ctx, url, false, 128000); errors.Is(err, context.Canceled) == false {
 		t.Errorf("GetStreamURLContext returned %v, want %v", err, context.Canceled)
 	}
-	if !timer.Stop() {
+	if timer.Stop() == false {
 		t.Error("the cancelled request waited for a free yt-dlp slot")
 	}
 }
@@ -105,7 +105,7 @@ func TestYtDlpTimeoutSkipsQueue(t *testing.T) {
 	defer finish()
 
 	deadline, hasDeadline := ctx.Deadline()
-	if !hasDeadline || time.Until(deadline) < timeout-150*time.Millisecond {
+	if hasDeadline == false || time.Until(deadline) < timeout-150*time.Millisecond {
 		t.Error("the time in the queue counted towards the timeout")
 	}
 }

@@ -12,7 +12,7 @@ type DatabaseStore struct{}
 func (DatabaseStore) Load(lang string) ([]byte, bool, error) {
 	var content string
 	err := database.DB.QueryRow("SELECT content FROM locale_baselines WHERE lang = ?", lang).Scan(&content)
-	if errors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) == true {
 		return nil, false, nil
 	}
 	if err != nil {

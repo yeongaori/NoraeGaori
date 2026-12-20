@@ -120,7 +120,7 @@ func TestUpdateFromChannelPending(t *testing.T) {
 	if err != nil {
 		t.Fatalf("updateFromChannel returned %v, want nil", err)
 	}
-	if *outcome.HookUpdated() {
+	if *outcome.HookUpdated() == true {
 		t.Error("got updated=true, want false while the canary cannot reach YouTube")
 	}
 }

@@ -34,7 +34,7 @@ func sendSkipNotice(s *discordgo.Session, guildID, channelID string, skipped []s
 			titlePart = "**" + messages.EscapeMarkdown(sk.Title) + "**"
 		}
 		label := cleanErrorMessage(guildID, sk.Error)
-		if sk.Restriction.IsDefinitive() {
+		if sk.Restriction.IsDefinitive() == true {
 			label = restrictionLabel(guildID, sk.Restriction)
 		}
 		lines = append(lines, fmt.Sprintf("• %s — %s", titlePart, label))
@@ -91,7 +91,7 @@ func cleanErrorMessage(guildID, errorMsg string) string {
 	}
 
 	for pattern, message := range errorMappings {
-		if strings.Contains(errorLower, pattern) {
+		if strings.Contains(errorLower, pattern) == true {
 			return message
 		}
 	}

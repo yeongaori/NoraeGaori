@@ -12,7 +12,7 @@ func specFor(t *testing.T, key string) *settings.HookSettingSpec {
 	t.Helper()
 
 	spec, found := settings.HookFindSetting(key)
-	if !found {
+	if found == false {
 		t.Fatalf("no setting spec registered for %q", key)
 	}
 	return spec
@@ -20,7 +20,7 @@ func specFor(t *testing.T, key string) *settings.HookSettingSpec {
 
 func TestNormalizeValueToggleUnknown(t *testing.T) {
 	for key, value := range map[string]string{"sponsorblock": "maybe", "repeat": "double"} {
-		if _, err := settings.HookNormalizeValue(specFor(t, key), value); !errors.Is(err, *settings.HookErrUnknownValue) {
+		if _, err := settings.HookNormalizeValue(specFor(t, key), value); errors.Is(err, *settings.HookErrUnknownValue) == false {
 			t.Errorf("%s accepted %q, want errUnknownValue (got %v)", key, value, err)
 		}
 	}
@@ -49,7 +49,7 @@ func TestNormalizeValueNonNumber(t *testing.T) {
 			continue
 		}
 		for _, value := range []string{"", "abc", "1,5", "3 seconds"} {
-			if _, err := settings.HookNormalizeValue(spec, value); !errors.Is(err, *settings.HookErrNotNumber) {
+			if _, err := settings.HookNormalizeValue(spec, value); errors.Is(err, *settings.HookErrNotNumber) == false {
 				t.Errorf("%s accepted %q, got err %v, want errNotNumber", *spec.HookKey(), value, err)
 			}
 		}
@@ -63,7 +63,7 @@ func TestNormalizeValueOutOfRange(t *testing.T) {
 			continue
 		}
 		for _, value := range []string{settings.HookFormatFloat(*spec.HookMin() - 1), settings.HookFormatFloat(*spec.HookMax() + 1)} {
-			if _, err := settings.HookNormalizeValue(spec, value); !errors.Is(err, *settings.HookErrOutOfRange) {
+			if _, err := settings.HookNormalizeValue(spec, value); errors.Is(err, *settings.HookErrOutOfRange) == false {
 				t.Errorf("%s accepted %q, got err %v, want errOutOfRange", *spec.HookKey(), value, err)
 			}
 		}
@@ -104,7 +104,7 @@ func TestNormalizeValueTrimsSpace(t *testing.T) {
 func TestNormalizeValuePrefixLength(t *testing.T) {
 	spec := specFor(t, "prefix")
 
-	if _, err := settings.HookNormalizeValue(spec, "abcdef"); !errors.Is(err, *settings.HookErrTooLong) {
+	if _, err := settings.HookNormalizeValue(spec, "abcdef"); errors.Is(err, *settings.HookErrTooLong) == false {
 		t.Errorf("got err %v, want errTooLong", err)
 	}
 	if _, err := settings.HookNormalizeValue(spec, "가나다라마"); err != nil {
@@ -166,7 +166,7 @@ func TestCategoriesLocalizedAndUsed(t *testing.T) {
 
 	for index := range *settings.HookSettingSpecs {
 		spec := &(*settings.HookSettingSpecs)[index]
-		if !settings.HookIsKnownCategory(*spec.HookCategory()) {
+		if settings.HookIsKnownCategory(*spec.HookCategory()) == false {
 			t.Errorf("setting %q sits in unknown category %q", *spec.HookKey(), *spec.HookCategory())
 		}
 	}
@@ -194,7 +194,7 @@ func TestApplySettingLowersPrefix(t *testing.T) {
 	}
 
 	stored, ok := settings.HookCurrentValue(checkGuildID, spec)
-	if !ok {
+	if ok == false {
 		t.Fatal("could not read the prefix back")
 	}
 	if stored != "ab" {

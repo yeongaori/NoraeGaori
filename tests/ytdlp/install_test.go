@@ -63,7 +63,7 @@ func installableRelease(t *testing.T, sign func([]byte) []byte, version string, 
 	mux := http.NewServeMux()
 	for _, name := range platformAssetNames {
 		mux.HandleFunc("/"+name, func(w http.ResponseWriter, r *http.Request) {
-			if breakDownload {
+			if breakDownload == true {
 				w.WriteHeader(http.StatusInternalServerError)
 				return
 			}
@@ -124,7 +124,7 @@ func TestInstallVersionBinaryRollback(t *testing.T) {
 	}
 
 	versionDir := filepath.Dir(ytdlp.VersionedBinaryPath("2026.07.04"))
-	if _, err := os.Stat(versionDir); !os.IsNotExist(err) {
+	if _, err := os.Stat(versionDir); os.IsNotExist(err) == false {
 		t.Error("the version directory survived a failed download, leaving a partial install on disk")
 	}
 }
@@ -137,12 +137,12 @@ func TestInstallVersionBinaryUnusable(t *testing.T) {
 	if err == nil {
 		t.Fatal("installVersionBinary returned nil, want an error when the binary cannot run")
 	}
-	if !strings.Contains(err.Error(), "2026.07.04") {
+	if strings.Contains(err.Error(), "2026.07.04") == false {
 		t.Errorf("error %q does not name the version that failed", err)
 	}
 
 	versionDir := filepath.Dir(ytdlp.VersionedBinaryPath("2026.07.04"))
-	if _, statErr := os.Stat(versionDir); !os.IsNotExist(statErr) {
+	if _, statErr := os.Stat(versionDir); os.IsNotExist(statErr) == false {
 		t.Error("an unrunnable install was left on disk")
 	}
 }
@@ -184,7 +184,7 @@ func TestEnsureVersionBinaryBroken(t *testing.T) {
 		t.Fatal("ensureVersionBinary returned nil, want an error when the installed binary fails")
 	}
 
-	if _, err := os.Stat(filepath.Dir(binaryPath)); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Dir(binaryPath)); os.IsNotExist(err) == false {
 		t.Error("a broken install was left on disk")
 	}
 }
@@ -232,10 +232,10 @@ func TestInstallFallbackExhausted(t *testing.T) {
 	if err != nil {
 		t.Fatalf("installFallback returned %v, want nil", err)
 	}
-	if !*outcome.HookCanaryFailed() {
+	if *outcome.HookCanaryFailed() == false {
 		t.Error("got canaryFailed=false, want the exhausted chain reported so the other channel is tried")
 	}
-	if *outcome.HookUpdated() {
+	if *outcome.HookUpdated() == true {
 		t.Error("got updated=true, want false: nothing was installed")
 	}
 
@@ -336,7 +336,7 @@ func TestUpdateFromChannelReinstalls(t *testing.T) {
 			if err != nil {
 				t.Fatalf("updateFromChannel returned %v, want nil", err)
 			}
-			if !*outcome.HookUpdated() {
+			if *outcome.HookUpdated() == false {
 				t.Error("got updated=false, want the missing binary reinstalled")
 			}
 			if _, err := os.Stat(ytdlp.VersionedBinaryPath("2026.07.04")); err != nil {
@@ -361,7 +361,7 @@ func TestUpdateFromChannelKeepsActive(t *testing.T) {
 	if err != nil {
 		t.Fatalf("updateFromChannel returned %v, want nil without a download", err)
 	}
-	if *outcome.HookUpdated() {
+	if *outcome.HookUpdated() == true {
 		t.Error("got updated=true, want the installed version kept")
 	}
 }
@@ -369,7 +369,7 @@ func TestUpdateFromChannelKeepsActive(t *testing.T) {
 func keepOnlyPythonAsset(release *ytdlp.GitHubRelease) {
 	kept := release.Assets[:0]
 	for _, asset := range release.Assets {
-		if !slices.Contains(platformAssetNames, asset.Name) || asset.Name == ytdlp.HookPythonAssetName {
+		if slices.Contains(platformAssetNames, asset.Name) == false || asset.Name == ytdlp.HookPythonAssetName {
 			kept = append(kept, asset)
 		}
 	}
@@ -383,7 +383,7 @@ func TestInstallVersionBinaryPython(t *testing.T) {
 	testutil.Swap(t, ytdlp.HookLookPath, func(file string) (string, error) { return "", exec.ErrNotFound })
 
 	_, _, err := ytdlp.HookInstallVersionBinary(release, "2026.07.04")
-	if err == nil || !strings.Contains(err.Error(), "needs python3") {
+	if err == nil || strings.Contains(err.Error(), "needs python3") == false {
 		t.Errorf("got %v, want an error naming python3", err)
 	}
 }
@@ -398,7 +398,7 @@ func TestInstallVersionBinaryQuiet(t *testing.T) {
 	if err == nil {
 		t.Fatal("installVersionBinary returned nil, want a verification error")
 	}
-	if strings.Contains(err.Error(), "python3") {
+	if strings.Contains(err.Error(), "python3") == true {
 		t.Errorf("got %v, want no python3 hint when python3 exists", err)
 	}
 }
@@ -430,7 +430,7 @@ func TestInstallFallbackFirstPass(t *testing.T) {
 	if err != nil {
 		t.Fatalf("installFallback returned %v, want nil", err)
 	}
-	if !*outcome.HookUpdated() {
+	if *outcome.HookUpdated() == false {
 		t.Error("got updated=false, want the passing candidate activated")
 	}
 
@@ -454,11 +454,11 @@ func TestInstallFallbackNetworkError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("installFallback returned %v, want nil", err)
 	}
-	if *outcome.HookUpdated() || *outcome.HookCanaryFailed() {
+	if *outcome.HookUpdated() == true || *outcome.HookCanaryFailed() == true {
 		t.Errorf("got %+v, want a zero outcome: a network blip must not condemn the channel", outcome)
 	}
 
-	if _, ok := versionmanager.GetVersionState("2026.09.01"); ok {
+	if _, ok := versionmanager.GetVersionState("2026.09.01"); ok == true {
 		t.Error("the chain kept trying candidates after a canary network error")
 	}
 }
@@ -477,7 +477,7 @@ func TestInstallFallbackProvisional(t *testing.T) {
 	if err != nil {
 		t.Fatalf("installFallback returned %v, want nil", err)
 	}
-	if !*outcome.HookUpdated() || !*outcome.HookCanaryFailed() {
+	if *outcome.HookUpdated() == false || *outcome.HookCanaryFailed() == false {
 		t.Errorf("got %+v, want {updated:true canaryFailed:true} for the last resort", outcome)
 	}
 
@@ -488,7 +488,7 @@ func TestInstallFallbackProvisional(t *testing.T) {
 	if state != ytdlp.StateProvisional {
 		t.Errorf("got state %q, want %q: the binary never passed a canary", state, ytdlp.StateProvisional)
 	}
-	if !versionmanager.HookState().Versions["2026.09.03"].BlacklistedAt.IsZero() {
+	if versionmanager.HookState().Versions["2026.09.03"].BlacklistedAt.IsZero() == false {
 		t.Error("the provisional activation left a blacklist timestamp behind")
 	}
 }

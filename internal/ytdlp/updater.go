@@ -54,7 +54,7 @@ func VersionedBinaryPath(version string) string {
 
 func GetCurrentVersion() (string, error) {
 	binaryPath := GetBinaryPath()
-	if _, err := os.Stat(binaryPath); os.IsNotExist(err) {
+	if _, err := os.Stat(binaryPath); os.IsNotExist(err) == true {
 		return "", fmt.Errorf("binary does not exist")
 	}
 
@@ -68,7 +68,7 @@ func GetCurrentVersion() (string, error) {
 }
 
 func resolveCurrent(versionmanager *VersionManager) string {
-	if versionmanager != nil && versionmanager.hasActiveBinary() {
+	if versionmanager != nil && versionmanager.hasActiveBinary() == true {
 		return versionmanager.GetActiveVersion()
 	}
 
@@ -121,7 +121,7 @@ func installVersionBinary(release *GitHubRelease, version string) (string, strin
 	reportedVersion, err := verifyBinaryRuns(binaryPath)
 	if err != nil {
 		_ = os.RemoveAll(versionDir)
-		if assetName == pythonAssetName && !hasPython() {
+		if assetName == pythonAssetName && hasPython() == false {
 			return "", "", fmt.Errorf("the Python build of yt-dlp needs python3 to verify %s: %w", version, err)
 		}
 		return "", "", fmt.Errorf("failed to verify %s after download: %w", version, err)
@@ -156,14 +156,14 @@ var runCanary = (*VersionManager).RunCanary
 
 func runCanaryAndActivate(versionmanager *VersionManager, version string) canaryVerdict {
 	passed, networkErr := runCanary(versionmanager, version)
-	if passed {
+	if passed == true {
 		versionmanager.SetVersionState(version, StateVerified)
 		versionmanager.SetActiveVersion(version)
 		logger.Infof("Version %s verified by canary and activated", version)
 		return canaryActivated
 	}
 
-	if networkErr {
+	if networkErr == true {
 		logger.Debugf("Canary failed due to network, version %s stays pending", version)
 		return canaryPending
 	}
@@ -185,11 +185,11 @@ func isActiveHealthy() bool {
 	}
 
 	state, ok := versionmanager.GetVersionState(active)
-	if !ok || (state != StateActive && state != StateVerified) {
+	if ok == false || (state != StateActive && state != StateVerified) {
 		return false
 	}
 
-	if versionmanager.IsActiveFailing() {
+	if versionmanager.IsActiveFailing() == true {
 		logger.Warnf("Active version %s is failing playback", active)
 		return false
 	}
@@ -216,7 +216,7 @@ func UpdateYtDlp(force bool) (bool, error) {
 	}
 
 	stable, stableErr := updateChannelFn(config.YtDlpChannelStable, force)
-	if !stable.canaryFailed && isActiveHealthy() {
+	if stable.canaryFailed == false && isActiveHealthy() == true {
 		return stable.updated, stableErr
 	}
 
@@ -230,12 +230,12 @@ func UpdateYtDlp(force bool) (bool, error) {
 
 func resolveKnownVersion(versionmanager *VersionManager, channel, latestVersion string, release *GitHubRelease) (channelOutcome, bool, error) {
 	state, ok := versionmanager.GetVersionState(latestVersion)
-	if !ok {
+	if ok == false {
 		return channelOutcome{}, false, nil
 	}
 	if state == StateBlacklisted {
 		logger.Debugf("Version %s is blacklisted", latestVersion)
-		if versionmanager.HasUsableBinary() {
+		if versionmanager.HasUsableBinary() == true {
 			return channelOutcome{canaryFailed: true}, true, nil
 		}
 		logger.Warnf("No usable binary on disk; trying previous releases")
@@ -245,17 +245,17 @@ func resolveKnownVersion(versionmanager *VersionManager, channel, latestVersion 
 	_, statErr := os.Stat(VersionedBinaryPath(latestVersion))
 	isInstalled := statErr == nil
 
-	if (state == StateActive || state == StateProvisional) && isInstalled {
+	if (state == StateActive || state == StateProvisional) && isInstalled == true {
 		logger.Debugf("Version %s already registered as %s", latestVersion, state)
 		return channelOutcome{}, true, nil
 	}
 
-	if state == StateVerified && isActiveHealthy() {
+	if state == StateVerified && isActiveHealthy() == true {
 		logger.Debugf("Version %s is verified but the active version is healthy; staying put", latestVersion)
 		return channelOutcome{}, true, nil
 	}
 
-	if isInstalled {
+	if isInstalled == true {
 		if state == StateVerified {
 			logger.Debugf("Re-verifying %s before returning to it", latestVersion)
 		}
@@ -268,9 +268,9 @@ func resolveKnownVersion(versionmanager *VersionManager, channel, latestVersion 
 }
 
 func logUpdateIntent(currentVersion, latestVersion string, force bool) {
-	if currentVersion != "" && !force {
+	if currentVersion != "" && force == false {
 		logger.Infof("Update available: %s -> %s", currentVersion, latestVersion)
-	} else if force {
+	} else if force == true {
 		logger.Infof("Force updating to %s", latestVersion)
 	} else {
 		logger.Infof("Installing version %s", latestVersion)
@@ -290,7 +290,7 @@ func updateFromChannel(channel string, force bool) (channelOutcome, error) {
 
 	latestVersion := release.TagName
 
-	if !force && currentVersion == latestVersion {
+	if force == false && currentVersion == latestVersion {
 		logger.Debugf("Already up to date (%s)", currentVersion)
 		return channelOutcome{}, nil
 	}
@@ -298,7 +298,7 @@ func updateFromChannel(channel string, force bool) (channelOutcome, error) {
 	if versionmanager != nil {
 		var outcome channelOutcome
 		var isHandled bool
-		if outcome, isHandled, err = resolveKnownVersion(versionmanager, channel, latestVersion, release); isHandled {
+		if outcome, isHandled, err = resolveKnownVersion(versionmanager, channel, latestVersion, release); isHandled == true {
 			return outcome, err
 		}
 	}
@@ -317,7 +317,7 @@ func updateFromChannel(channel string, force bool) (channelOutcome, error) {
 		return channelOutcome{updated: true}, nil
 	}
 
-	if _, ok := versionmanager.GetVersionState(latestVersion); !ok {
+	if _, ok := versionmanager.GetVersionState(latestVersion); ok == false {
 		versionmanager.RegisterVersion(latestVersion, binaryPath)
 	}
 
@@ -353,12 +353,12 @@ func installFallback(versionmanager *VersionManager, channel, latestVersion stri
 		}
 		considered++
 
-		if outcome, isDone := tryFallbackRelease(versionmanager, rel, considered); isDone {
+		if outcome, isDone := tryFallbackRelease(versionmanager, rel, considered); isDone == true {
 			return outcome, nil
 		}
 	}
 
-	if versionmanager.HasUsableBinary() {
+	if versionmanager.HasUsableBinary() == true {
 		logger.Debugf("All fallback attempts failed canary; keeping the installed version")
 		return channelOutcome{canaryFailed: true}, nil
 	}
@@ -368,7 +368,7 @@ func installFallback(versionmanager *VersionManager, channel, latestVersion stri
 
 func tryFallbackRelease(versionmanager *VersionManager, rel *GitHubRelease, considered int) (channelOutcome, bool) {
 	ver := rel.TagName
-	if state, ok := versionmanager.GetVersionState(ver); ok {
+	if state, ok := versionmanager.GetVersionState(ver); ok == true {
 		if state == StateBlacklisted {
 			logger.Debugf("Fallback candidate %d/%d: %s already blacklisted, skipping", considered, maxFallbackAttempts, ver)
 			return channelOutcome{}, false
@@ -431,7 +431,7 @@ func runUpdateCheck() {
 	updated, err := UpdateYtDlp(false)
 	if err != nil {
 		logger.Errorf("Background update check failed: %v", err)
-	} else if updated {
+	} else if updated == true {
 		logger.Debug("Background update found new version")
 	}
 
@@ -478,7 +478,7 @@ func MigrateLegacyLayout() error {
 	}
 
 	legacyPath := GetLegacyBinaryPath()
-	if _, err := os.Stat(legacyPath); os.IsNotExist(err) {
+	if _, err := os.Stat(legacyPath); os.IsNotExist(err) == true {
 		return nil
 	}
 
@@ -528,7 +528,7 @@ func AutoUpdate() {
 	if err != nil {
 		logger.Errorf("Auto-update check failed: %v", err)
 		logger.Warn("Continuing with existing version")
-	} else if updated {
+	} else if updated == true {
 		logger.Debug("Auto-update completed successfully")
 	}
 

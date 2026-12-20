@@ -166,21 +166,21 @@ func songPosition(tx *sql.Tx, guildID string, songID int) (int, error) {
 		`SELECT queue_position FROM songs WHERE guild_id = ? AND id = ?`,
 		guildID, songID,
 	).Scan(&position)
-	if errors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) == true {
 		return 0, ErrSongNotInQueue
 	}
 	return position, err
 }
 
 func requireNotCurrent(tx *sql.Tx, guildID string, positions ...int) error {
-	if !slices.Contains(positions, 0) {
+	if slices.Contains(positions, 0) == false {
 		return nil
 	}
 	isPlaying, err := isQueuePlaying(tx, guildID)
 	if err != nil {
 		return err
 	}
-	if isPlaying {
+	if isPlaying == true {
 		return ErrSongIsCurrent
 	}
 	return nil

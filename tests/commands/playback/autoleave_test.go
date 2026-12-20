@@ -51,7 +51,7 @@ func TestSkipLastAutoLeave(t *testing.T) {
 			VoiceUsers: []string{commandtest.CallerID},
 			Prepare:    prepare,
 			WantText: func(locale *messages.Locale) string {
-				if isEnabled {
+				if isEnabled == true {
 					return fmt.Sprintf(locale.Music.PlaybackEndedSkip, link)
 				}
 				return fmt.Sprintf(locale.Music.PlaybackEndedSkipStay, link)

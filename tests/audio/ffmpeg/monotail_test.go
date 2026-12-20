@@ -72,7 +72,7 @@ func TestAppendTailMixesChannels(t *testing.T) {
 
 		ffmpeg.HookAppendTail(tail, tc.pcm)
 
-		if got, _ := tail.HookSnapshot(); !slices.Equal(got, tc.want) {
+		if got, _ := tail.HookSnapshot(); slices.Equal(got, tc.want) == false {
 			t.Errorf("tail samples of %v = %v, want %v", tc.pcm, got, tc.want)
 		}
 	}

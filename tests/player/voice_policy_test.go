@@ -56,7 +56,7 @@ func TestVoicePolicyUnreadable(t *testing.T) {
 	setupPlayerDB(t, "policy-seeded", 0)
 	dbtest.CloseUntilCleanup(t)
 
-	if !player.ShouldLeaveVoice("policy-uncached") || !player.HookShouldAutoPause("policy-uncached") || !player.HookShouldAutoResume("policy-uncached") {
+	if player.ShouldLeaveVoice("policy-uncached") == false || player.HookShouldAutoPause("policy-uncached") == false || player.HookShouldAutoResume("policy-uncached") == false {
 		t.Error("an unreadable setting turned a voice policy off, want it kept on")
 	}
 }
@@ -98,24 +98,24 @@ func TestStopFollowsAutoLeave(t *testing.T) {
 			player.HookPreCacheStoreMu.Lock()
 			_, isCached := (*player.HookPreCacheStore)[cacheKey]
 			player.HookPreCacheStoreMu.Unlock()
-			if isCached {
+			if isCached == true {
 				t.Error("stopping kept the pre-cached next song")
 			}
 
 			wantDisconnects := 0
-			if isLeaving {
+			if isLeaving == true {
 				wantDisconnects = 1
 			}
 			if got := conn.disconnectCount(); got != wantDisconnects {
 				t.Errorf("got %d disconnects, want %d", got, wantDisconnects)
 			}
 			if got := isPlayerRegistered(guildID); got == isLeaving {
-				t.Errorf("player registered = %v after stopping, want %v", got, !isLeaving)
+				t.Errorf("player registered = %v after stopping, want %v", got, isLeaving == false)
 			}
-			if !isLeaving && guildPlayer.HookCurrentVoice() != conn {
+			if isLeaving == false && guildPlayer.HookCurrentVoice() != conn {
 				t.Error("stopping without leaving dropped the voice connection")
 			}
-			if hasStoredQueue(t, guildID) {
+			if hasStoredQueue(t, guildID) == true {
 				t.Error("stopping kept the queue")
 			}
 		})
@@ -135,7 +135,7 @@ func TestStopCommandFollowsAutoLeave(t *testing.T) {
 	if got := conn.disconnectCount(); got != 0 {
 		t.Errorf("got %d disconnects with auto-leave off, want 0", got)
 	}
-	if !isPlayerRegistered(guildID) {
+	if isPlayerRegistered(guildID) == false {
 		t.Error("the stop command dropped the player with auto-leave off")
 	}
 }
@@ -174,7 +174,7 @@ func TestTeardownIgnoresAutoLeave(t *testing.T) {
 	if got := conn.disconnectCount(); got != 1 {
 		t.Errorf("got %d disconnects, want 1", got)
 	}
-	if isPlayerRegistered(guildID) {
+	if isPlayerRegistered(guildID) == true {
 		t.Error("teardown kept the player registered")
 	}
 }
@@ -225,9 +225,9 @@ func TestPauseFollowsAutoLeave(t *testing.T) {
 				t.Errorf("disconnected = %v after pausing, want %v", got, isLeaving)
 			}
 			if got := guildPlayer.HookCurrentVoice() != nil; got == isLeaving {
-				t.Errorf("voice connection kept = %v after pausing, want %v", got, !isLeaving)
+				t.Errorf("voice connection kept = %v after pausing, want %v", got, isLeaving == false)
 			}
-			if state := readStoredState(t, guildID); !state.paused {
+			if state := readStoredState(t, guildID); state.paused == false {
 				t.Error("pausing did not mark the queue paused")
 			}
 		})
@@ -252,7 +252,7 @@ func TestPauseForEmptyChannelOff(t *testing.T) {
 	guildPlayer.HookMu().Lock()
 	isPlaying, isPaused := guildPlayer.Playing, guildPlayer.Paused
 	guildPlayer.HookMu().Unlock()
-	if !isPlaying || isPaused {
+	if isPlaying == false || isPaused == true {
 		t.Errorf("playing=%v paused=%v with auto-pause off, want true false", isPlaying, isPaused)
 	}
 	if got := conn.disconnectCount(); got != 0 {
@@ -275,7 +275,7 @@ func TestPauseForEmptyChannelStays(t *testing.T) {
 	guildPlayer.HookMu().Lock()
 	isPaused := guildPlayer.Paused
 	guildPlayer.HookMu().Unlock()
-	if !isPaused {
+	if isPaused == false {
 		t.Error("the player is not marked as paused")
 	}
 	if got := conn.disconnectCount(); got != 0 {

@@ -49,7 +49,7 @@ func resetLanguage(s *discordgo.Session, i *discordgo.InteractionCreate, default
 
 func matchLocale(available []string, requested string) (string, bool) {
 	for _, code := range available {
-		if strings.EqualFold(code, requested) {
+		if strings.EqualFold(code, requested) == true {
 			return code, true
 		}
 	}
@@ -78,7 +78,7 @@ func HandleSetLanguage(s *discordgo.Session, i *discordgo.InteractionCreate) err
 	}
 
 	requested, known := matchLocale(available, requested)
-	if !known {
+	if known == false {
 		discord.RespondErrorEmbed(s, i, fmt.Sprintf(t.Settings.LanguageUnknown, requested, availableStr))
 		return nil
 	}

@@ -41,7 +41,7 @@ func HandleRemove(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	if matches := userMentionRegex.FindStringSubmatch(target); len(matches) == 2 {
 		return handleRemoveUser(s, i, q, matches[1])
 	}
-	if digitsRegex.MatchString(target) && len(target) >= 17 {
+	if digitsRegex.MatchString(target) == true && len(target) >= 17 {
 		return handleRemoveUser(s, i, q, target)
 	}
 
@@ -49,7 +49,7 @@ func HandleRemove(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		return handleRemoveAll(s, i, q)
 	}
 
-	if strings.Contains(positionStr, "-") {
+	if strings.Contains(positionStr, "-") == true {
 		return handleRemoveRange(s, i, q, positionStr)
 	}
 
@@ -80,7 +80,7 @@ func removeSongs(s *discordgo.Session, guildID string, songs []*queue.Song) erro
 	}
 
 	playingID := -1
-	if q != nil && q.SongCount() > 0 && (q.IsPlaying() || q.IsLoading()) {
+	if q != nil && q.SongCount() > 0 && (q.IsPlaying() == true || q.IsLoading() == true) {
 		playingID = q.SongAt(0).ID()
 	}
 	isPlayingTarget := false
@@ -101,14 +101,14 @@ func removeSongs(s *discordgo.Session, guildID string, songs []*queue.Song) erro
 		player.InvalidatePreCaches(guildID, songIDs)
 	}
 
-	if !isPlayingTarget {
+	if isPlayingTarget == false {
 		return nil
 	}
 	queueEnded, err := playback.SkipPlayingSong(s, guildID)
 	if err != nil {
 		return err
 	}
-	if queueEnded {
+	if queueEnded == true {
 		playback.StopAfterEmptyQueue(guildID)
 	}
 	return nil
@@ -126,7 +126,7 @@ func removableFrom(q *queue.Queue, songIDs []int) []*queue.Song {
 
 	songs := make([]*queue.Song, 0, len(songIDs))
 	for _, song := range q.Songs() {
-		if _, ok := wanted[song.ID()]; ok {
+		if _, ok := wanted[song.ID()]; ok == true {
 			songs = append(songs, song)
 		}
 	}
@@ -165,7 +165,7 @@ func applyRemoveVote(guildID string, songIDs []int, result func(removed int) *di
 
 func startRemoveVote(s *discordgo.Session, i *discordgo.InteractionCreate, q *queue.Queue, songs []*queue.Song, description string, result func(removed int) *discordgo.MessageEmbed) error {
 	voiceChannelID, ok := discord.CallerVoiceChannel(s, i)
-	if !ok {
+	if ok == false {
 		discord.UpdateErrorEmbed(s, i, messages.T(i.GuildID).Music.EnterVoiceChannel)
 		return nil
 	}
@@ -177,11 +177,11 @@ func startRemoveVote(s *discordgo.Session, i *discordgo.InteractionCreate, q *qu
 
 	songIDs := songIDsOf(songs)
 
-	if requiredVotes == 1 || discord.IsAdminMember(s, i.GuildID, i.Member) {
+	if requiredVotes == 1 || discord.IsAdminMember(s, i.GuildID, i.Member) == true {
 		return removeImmediately(s, i, songs, result)
 	}
 
-	isPlaying := q.IsPlaying() || q.IsLoading()
+	isPlaying := q.IsPlaying() == true || q.IsLoading() == true
 	return vote.Start(s, i, &vote.Request{
 		Kind:                vote.KindRemove,
 		Title:               messages.T(i.GuildID).Titles.RemoveVote,
@@ -190,7 +190,7 @@ func startRemoveVote(s *discordgo.Session, i *discordgo.InteractionCreate, q *qu
 		VoiceChannelID:      voiceChannelID,
 		RequiredVotes:       requiredVotes,
 		Target:              vote.Target{Scope: vote.ScopeSongs, SongIDs: songIDs},
-		IncludesPlayingSong: isPlaying && slices.Contains(songIDs, q.SongAt(0).ID()),
+		IncludesPlayingSong: isPlaying == true && slices.Contains(songIDs, q.SongAt(0).ID()) == true,
 		OnPassed:            applyRemoveVote(i.GuildID, songIDs, result),
 	})
 }
@@ -234,7 +234,7 @@ func handleRemoveUser(s *discordgo.Session, i *discordgo.InteractionCreate, q *q
 	if userID == i.Member.User.ID {
 		return handleRemoveAll(s, i, q)
 	}
-	if !discord.IsAdminMember(s, i.GuildID, i.Member) {
+	if discord.IsAdminMember(s, i.GuildID, i.Member) == false {
 		discord.UpdateErrorEmbed(s, i, messages.T(i.GuildID).Errors.AdminOnly)
 		return nil
 	}
@@ -308,7 +308,7 @@ func handleRemoveRange(s *discordgo.Session, i *discordgo.InteractionCreate, q *
 			fmt.Sprintf(messages.T(i.GuildID).Queue.RangeRemoved, removed, start, end))
 	}
 
-	if ownedBy(songsToRemove, i.Member.User.ID) {
+	if ownedBy(songsToRemove, i.Member.User.ID) == true {
 		return removeImmediately(s, i, songsToRemove, result)
 	}
 

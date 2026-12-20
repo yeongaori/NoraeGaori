@@ -100,7 +100,7 @@ func firstDifference(got, want string) string {
 func section(t *testing.T, locale map[string]any, name string) map[string]any {
 	t.Helper()
 	values, ok := locale[name].(map[string]any)
-	if !ok {
+	if ok == false {
 		t.Fatalf("section %q is missing or not an object: %v", name, locale[name])
 	}
 	return values
@@ -182,7 +182,7 @@ func TestSyncKeepsUserLanguage(t *testing.T) {
 
 func TestSyncEscapingCountsUntouched(t *testing.T) {
 	escaped := strconv.QuoteToASCII("지금 재생 중")
-	if !strings.Contains(escaped, `\`) {
+	if strings.Contains(escaped, `\`) == false {
 		t.Fatalf("%s has no escapes, so the test would compare identical bytes", escaped)
 	}
 	locale := syncOne(t,
@@ -234,7 +234,7 @@ func TestSyncKeepsUserDeletions(t *testing.T) {
 		`{"player": {"now_playing": "Now playing"}}`,
 	)
 
-	if got, found := section(t, locale, "player")["paused"]; found {
+	if got, found := section(t, locale, "player")["paused"]; found == true {
 		t.Errorf("a string the user deleted came back as %q", got)
 	}
 }
@@ -246,7 +246,7 @@ func TestSyncDropsRemovedUntouched(t *testing.T) {
 		`{"player": {"now_playing": "Now playing", "legacy": "Old text"}}`,
 	)
 
-	if got, found := section(t, locale, "player")["legacy"]; found {
+	if got, found := section(t, locale, "player")["legacy"]; found == true {
 		t.Errorf("an untouched string removed upstream was kept as %q", got)
 	}
 }
@@ -336,7 +336,7 @@ func TestSyncLeavesInvalidUserFile(t *testing.T) {
 	store := storeWith(map[string]string{"ko": `{"player": {"now_playing": "Now playing"}}`})
 
 	err := localesync.Sync(dir, shippedLocales(map[string]string{"ko.json": `{"player": {"now_playing": "Now playing ▶"}}`}), store)
-	if err == nil || !strings.Contains(err.Error(), path) {
+	if err == nil || strings.Contains(err.Error(), path) == false {
 		t.Fatalf("Sync error = %v, want one naming %s", err, path)
 	}
 
@@ -374,7 +374,7 @@ func TestSyncSkipsUnchangedFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to read %s: %v", path, err)
 	}
-	if string(data) != user || !info.ModTime().Equal(past) {
+	if string(data) != user || info.ModTime().Equal(past) == false {
 		t.Errorf("a file needing no change was rewritten: %q at %v", data, info.ModTime())
 	}
 }
@@ -411,7 +411,7 @@ func TestSyncFormatsLikeShipped(t *testing.T) {
 	if string(data) != shipped {
 		t.Errorf("file =\n%s\nwant the shipped layout (key order, blank line, inline and multi-line values, unescaped HTML characters):\n%s", data, shipped)
 	}
-	if _, err := os.Stat(path + ".tmp"); !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(path + ".tmp"); errors.Is(err, os.ErrNotExist) == false {
 		t.Errorf("the temporary file was left behind: %v", err)
 	}
 }
@@ -427,13 +427,13 @@ func TestSyncReproducesShipped(t *testing.T) {
 			var user []string
 			removed := false
 			for _, line := range lines {
-				if !removed && strings.HasPrefix(line, `    "empty_queue": `) && strings.HasSuffix(line, ",") {
+				if removed == false && strings.HasPrefix(line, `    "empty_queue": `) == true && strings.HasSuffix(line, ",") == true {
 					removed = true
 					continue
 				}
 				user = append(user, line)
 			}
-			if !removed {
+			if removed == false {
 				t.Fatalf("%s has no errors.empty_queue line to remove", name)
 			}
 
@@ -476,10 +476,10 @@ func TestSyncLeavesUserLanguages(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to stat %s: %v", path, err)
 	}
-	if string(data) != added || !info.ModTime().Equal(past) {
+	if string(data) != added || info.ModTime().Equal(past) == false {
 		t.Errorf("a language the user added was changed: %q at %v", data, info.ModTime())
 	}
-	if _, found := store.baselines["ja"]; found {
+	if _, found := store.baselines["ja"]; found == true {
 		t.Error("a baseline was stored for a language the bot does not ship")
 	}
 }

@@ -24,7 +24,7 @@ func routePanel(argumentCount int, handle panelHandler) discord.ComponentRoute {
 		if len(arguments) != argumentCount {
 			return
 		}
-		if target, isValid := parsePanelArguments(arguments); isValid {
+		if target, isValid := parsePanelArguments(arguments); isValid == true {
 			handle(s, ic, &target)
 		}
 	}
@@ -36,14 +36,14 @@ func parsePanelArguments(arguments []string) (panelTarget, bool) {
 	}
 
 	isAdmin, isValidView := discord.ParseViewArgument(arguments[0])
-	if !isValidView {
+	if isValidView == false {
 		return panelTarget{}, false
 	}
 
 	target := panelTarget{isAdmin: isAdmin}
 	if len(arguments) > 1 {
 		target.category = arguments[1]
-		if !isVisibleCategory(target.category, isAdmin) {
+		if isVisibleCategory(target.category, isAdmin) == false {
 			return panelTarget{}, false
 		}
 	}

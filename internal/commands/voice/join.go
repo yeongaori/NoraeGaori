@@ -11,11 +11,11 @@ import (
 
 func HandleJoin(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	voiceChannelID, ok := discord.CallerVoiceChannel(s, i)
-	if !ok {
+	if ok == false {
 		discord.RespondErrorEmbed(s, i, messages.T(i.GuildID).Voice.EnterVoiceChannel)
 		return nil
 	}
-	if !guardVoiceAccess(s, i, moveAction, voiceChannelID, botVoiceChannelID(s, i.GuildID)) {
+	if guardVoiceAccess(s, i, moveAction, voiceChannelID, botVoiceChannelID(s, i.GuildID)) == false {
 		return nil
 	}
 
@@ -44,7 +44,7 @@ func respondChannel(s *discordgo.Session, i *discordgo.InteractionCreate, channe
 
 func joinChannel(s *discordgo.Session, guildID, channelID string) error {
 	botChannelID := botVoiceChannelID(s, guildID)
-	if botChannelID != "" && botChannelID != channelID && isPlaybackActive(guildID) {
+	if botChannelID != "" && botChannelID != channelID && isPlaybackActive(guildID) == true {
 		return moveToChannel(s, guildID, channelID)
 	}
 	return joinVoice(s, guildID, channelID)

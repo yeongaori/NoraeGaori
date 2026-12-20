@@ -117,10 +117,10 @@ func TestOptionBuilders(t *testing.T) {
 	if position := command.PositionOption("position", "d"); position.MinValue == nil || *position.MinValue != 1 {
 		t.Errorf("PositionOption min = %v, want 1", position.MinValue)
 	}
-	if !command.QueryOption("d").Autocomplete {
+	if command.QueryOption("d").Autocomplete == false {
 		t.Error("QueryOption autocomplete = false, want true")
 	}
-	if types := command.VoiceChannelOption("d").ChannelTypes; !slices.Equal(types, []discordgo.ChannelType{discordgo.ChannelTypeGuildVoice}) {
+	if types := command.VoiceChannelOption("d").ChannelTypes; slices.Equal(types, []discordgo.ChannelType{discordgo.ChannelTypeGuildVoice}) == false {
 		t.Errorf("VoiceChannelOption channel types = %v, want only voice channels", types)
 	}
 }

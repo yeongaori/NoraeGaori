@@ -18,7 +18,7 @@ func TestCallerVoiceChannelEmpty(t *testing.T) {
 	session := discordtest.SessionWithGuild(t, "bot", "g", []*discordgo.VoiceState{discordtest.VoiceState("g", "caller", "", false)}, nil)
 	ic := discordtest.SlashInteraction("g", "play", discordtest.Member("g", "caller"))
 
-	if channelID, ok := discord.CallerVoiceChannel(session, ic); ok || channelID != "" {
+	if channelID, ok := discord.CallerVoiceChannel(session, ic); ok == true || channelID != "" {
 		t.Errorf("CallerVoiceChannel = (%q, %v), want (\"\", false) for a voice state without a channel", channelID, ok)
 	}
 }
@@ -38,10 +38,10 @@ func TestIsGuildAdminEveryoneRole(t *testing.T) {
 		t.Fatalf("failed to seed the guild: %v", err)
 	}
 
-	if !discord.IsGuildAdmin(session, guildID, memberOf("anyone")) {
+	if discord.IsGuildAdmin(session, guildID, memberOf("anyone")) == false {
 		t.Error("a member was refused although @everyone holds Administrator")
 	}
-	if !discord.IsGuildAdmin(session, guildID, memberOf("anyone", "member-role", "deleted-role")) {
+	if discord.IsGuildAdmin(session, guildID, memberOf("anyone", "member-role", "deleted-role")) == false {
 		t.Error("an extra role or a deleted role hid the Administrator from @everyone")
 	}
 }
@@ -74,10 +74,10 @@ func TestIsGuildAdminUncached(t *testing.T) {
 func TestIsGuildAdminMissingGuild(t *testing.T) {
 	session, _ := discordtest.StubAPI(t, discordtest.Status(http.StatusNotFound))
 
-	if discord.IsGuildAdmin(session, "missing-guild", memberOf("owner")) {
+	if discord.IsGuildAdmin(session, "missing-guild", memberOf("owner")) == true {
 		t.Error("a member of a guild Discord cannot find was treated as an admin")
 	}
-	if discord.IsGuildAdmin(session, "missing-guild", nil) || discord.IsGuildAdmin(session, "missing-guild", &discordgo.Member{}) {
+	if discord.IsGuildAdmin(session, "missing-guild", nil) == true || discord.IsGuildAdmin(session, "missing-guild", &discordgo.Member{}) == true {
 		t.Error("a missing member was treated as an admin")
 	}
 }

@@ -24,7 +24,7 @@ func TestHandleInteractionSurvivesPanickingRoute(t *testing.T) {
 		Data:    discordgo.MessageComponentInteractionData{CustomID: "dispatch_panic:1"},
 	}})
 
-	if !hasRun {
+	if hasRun == false {
 		t.Error("the panicking route did not run")
 	}
 }
@@ -60,7 +60,7 @@ func TestHandleInteractionRoutes(t *testing.T) {
 	if len(routed) != 2 || routed[0] != "1" || routed[1] != "2" {
 		t.Errorf("routed arguments = %v, want the component then the modal", routed)
 	}
-	if *called {
+	if *called == true {
 		t.Error("a routed interaction ran a command handler")
 	}
 }
@@ -81,7 +81,7 @@ func TestHandleInteractionDropdown(t *testing.T) {
 
 	command.HandleInteraction(session, discordtest.ComponentInteraction("guild", "dropdown_menu_dispatch_menu", nil, "on"))
 
-	if !slices.Equal(picked, []string{"on"}) {
+	if slices.Equal(picked, []string{"on"}) == false {
 		t.Errorf("picked %v, want the one pick applied", picked)
 	}
 	if sent := requests(); len(sent) != 1 || discordtest.ResponseType(&sent[0]) != discordgo.InteractionResponseUpdateMessage {

@@ -45,7 +45,7 @@ func TestRetryWithBackoffStopsOnCancel(t *testing.T) {
 	if calls != 1 {
 		t.Errorf("called %d times, want 1 once the context was cancelled", calls)
 	}
-	if !errors.Is(err, context.Canceled) {
+	if errors.Is(err, context.Canceled) == false {
 		t.Errorf("retryWithBackoff returned %v, want %v", err, context.Canceled)
 	}
 }
@@ -57,7 +57,7 @@ func TestGetStreamURLTimeoutSavesNoError(t *testing.T) {
 	testutil.Swap(t, youtube.HookStreamURLTimeout, 300*time.Millisecond)
 	_, err := youtube.GetStreamURLContext(context.Background(), "https://www.youtube.com/watch?v=SGmfjVIGUcY", false, 128000)
 
-	if !errors.Is(err, context.DeadlineExceeded) {
+	if errors.Is(err, context.DeadlineExceeded) == false {
 		t.Errorf("GetStreamURLContext returned %v, want %v", err, context.DeadlineExceeded)
 	}
 	if saved := len(ytdlpUpdater.GetVersionManager().HookState().Versions["2026.08.19"].Errors); saved != 0 {
@@ -162,7 +162,7 @@ func TestGetVideoInfoNoVideoID(t *testing.T) {
 
 			song, err := youtube.GetVideoInfo("guild", tc.url, "requester", "requesterID")
 
-			if !errors.Is(err, youtube.ErrUnsupportedYouTubeURL) {
+			if errors.Is(err, youtube.ErrUnsupportedYouTubeURL) == false {
 				t.Errorf("err = %v, want ErrUnsupportedYouTubeURL", err)
 			}
 			if song != nil {

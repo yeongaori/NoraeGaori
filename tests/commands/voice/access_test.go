@@ -105,7 +105,7 @@ func promptButtonIDs(t *testing.T, requests []discordtest.Request) []string {
 
 	request := commandtest.LastRequest(t, requests)
 	buttons, ok := discordtest.JSONAt(t, request.Body, "data", "components", 0, "components").([]any)
-	if !ok {
+	if ok == false {
 		t.Fatalf("the prompt has no buttons: %v", request.Body)
 	}
 	customIDs := make([]string, 0, len(buttons))
@@ -174,25 +174,25 @@ func TestVoiceConfirmButtons(t *testing.T) {
 		testCase := &cases[i]
 		t.Run(testCase.name, func(t *testing.T) {
 			name, handle := "leave", commandtest.Handler(voice.HandleLeave)
-			if testCase.isMove {
+			if testCase.isMove == true {
 				name, handle = "switchvc", voice.HandleSwitchVC
 			}
 			fixture, probe, customIDs := createAdminPrompt(t, name, handle)
 			guild, _ := fixture.Session.State.Guild(commandtest.GuildID)
-			if testCase.moveBot {
+			if testCase.moveBot == true {
 				for _, voiceState := range guild.VoiceStates {
 					if voiceState.UserID == botID {
 						voiceState.ChannelID = commandtest.VoiceChannelID
 					}
 				}
 			}
-			if testCase.isDemoted {
+			if testCase.isDemoted == true {
 				guild.OwnerID = ""
 			}
 
 			_, arguments, _ := strings.Cut(customIDs[testCase.button], ":")
 			press := discordtest.ComponentInteraction(commandtest.GuildID, customIDs[testCase.button], discordtest.Member(commandtest.GuildID, testCase.presserID))
-			if testCase.isPresserAdmin {
+			if testCase.isPresserAdmin == true {
 				press.Member.Permissions = discordgo.PermissionAdministrator
 			}
 			voice.HookConfirmVoiceAction(fixture.Session, press, strings.Split(arguments, ":"))
