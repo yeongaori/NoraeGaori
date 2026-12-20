@@ -226,6 +226,9 @@ func TestCrossfadeKeepsOutgoingBuild(t *testing.T) {
 	if planned := cs.HookPlan(guildPlayer, crossfadeEndState(), 100, 0, crossfadeFade(), false, 128000); !planned {
 		t.Fatal("plan returned false, want an armed crossfade")
 	}
+	if _, err := cs.HookConsume(guildPlayer, 8200); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
 
 	if len(*spawned) != 1 || (*spawned)[0].binary != outgoing.Path {
 		t.Errorf("got spawns %v, want the incoming stream on the outgoing build %q", *spawned, outgoing.Path)

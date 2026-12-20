@@ -92,8 +92,6 @@ func armLoopTransition(t *testing.T, guildID string, periodSec float64) (*player
 
 	q := seedCrossfadeQueue(t, guildID)
 	cacheNextStreamURL(t, guildID, q.SongAt(1).ID(), "https://example.invalid/next")
-	next := stubAudioStream(t).(*fakeStream)
-	next.setEndState(&ffmpeg.EndState{TotalFrames: 1})
 
 	fade := player.HookCreateFadeSettings(&player.HookFadeSettingsFields{
 		AutoMix:      true,

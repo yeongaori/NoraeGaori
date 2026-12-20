@@ -39,6 +39,17 @@ func (cs *crossfadeState) slideTransition(reason string) {
 	cs.scope.Debugf("%s, deferred transition to frame %d", reason, cs.transitionFrame)
 }
 
+func (cs *crossfadeState) startNextStream(player *GuildPlayer) bool {
+	stream, err := player.startStream(cs.bArgs, cs.trimSilence || cs.autoMix, ffmpeg.BufSize)
+	if err != nil {
+		cs.scope.Warnf("failed to start next stream for guild %s: %v", cs.guildID, err)
+		cs.cancel("next stream failed")
+		return false
+	}
+	cs.bStream = stream
+	return true
+}
+
 func (cs *crossfadeState) refetchNextStream(player *GuildPlayer) {
 	guildID := cs.guildID
 	songID := cs.nextSongID
@@ -181,6 +192,9 @@ func (cs *crossfadeState) consume(player *GuildPlayer, conn voiceConnection, sto
 		return false, nil
 	}
 	if !cs.active {
+		if cs.bStream == nil && (*sentFrames < cs.transitionFrame-nextStreamLeadFrames || !cs.startNextStream(player)) {
+			return false, nil
+		}
 		if *sentFrames < cs.transitionFrame {
 			return false, nil
 		}

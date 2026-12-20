@@ -12,7 +12,6 @@ import (
 	"noraegaori/internal/audio/ffmpeg"
 	"noraegaori/internal/player"
 	"noraegaori/internal/queue"
-	"noraegaori/tests/testutil"
 	"noraegaori/tests/testutil/logtest"
 )
 
@@ -43,18 +42,6 @@ func autoMixFade(beats int) *player.HookFadeSettings {
 	})
 }
 
-func captureStreamArgs(t *testing.T) *[]string {
-	t.Helper()
-
-	var captured []string
-	stream := newFakeStream(0)
-	testutil.Swap(t, player.HookNewAudioStream, func(_ string, args []string, _ bool, _ int, _ func()) (player.HookAudioStream, error) {
-		captured = args
-		return stream, nil
-	})
-	return &captured
-}
-
 func planAutoMix(t *testing.T, guildID string, incoming *analysis.TrackAnalysis) (*player.HookCrossfadeState, []string) {
 	t.Helper()
 	return planAutoMixWith(t, guildID, incoming, nil)
@@ -78,7 +65,6 @@ func planAutoMixWith(t *testing.T, guildID string, incoming *analysis.TrackAnaly
 		delete(*player.HookPreCacheStore, cacheKey)
 		player.HookPreCacheStoreMu.Unlock()
 	})
-	args := captureStreamArgs(t)
 
 	endState := analyzedTailEndState()
 	fade := autoMixFade(64)
@@ -88,7 +74,7 @@ func planAutoMixWith(t *testing.T, guildID string, incoming *analysis.TrackAnaly
 		t.Fatal("plan returned false, want an armed transition")
 	}
 	t.Cleanup(cs.HookAbort)
-	return cs, *args
+	return cs, cs.HookBArgs()
 }
 
 func argumentAfter(args []string, flag string) string {
@@ -238,7 +224,6 @@ func setupPendingHeadPlan(t *testing.T, guildID string, pendingIndex, beats int)
 	cacheNextStreamURL(t, guildID, next.ID(), "https://example.invalid/next")
 	player.HookMarkAnalysisPending(guildID, pending.ID())
 	t.Cleanup(func() { player.HookClearAnalysisPending(guildID, pending.ID()) })
-	captureStreamArgs(t)
 
 	endState := analyzedTailEndState()
 	fade := autoMixFade(beats)

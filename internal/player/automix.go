@@ -20,6 +20,7 @@ const (
 	minUsableCrossfadeFrames = 100
 	fallbackSlideFrames      = 25
 	transitionLeadSec        = 2.0
+	nextStreamLeadFrames     = 500
 	minNextSongMarginSec     = 5.0
 )
 
@@ -44,6 +45,7 @@ type crossfadeState struct {
 	autoMix              bool
 	scope                *logger.Scoped
 	bStream              audioStream
+	bArgs                []string
 	nextSongID           int
 	bSeekSec             float64
 	bTempo               ffmpeg.Tempo
@@ -210,7 +212,7 @@ type crossfadePlan struct {
 	bitrate         int
 	trimSilence     bool
 	trimBLead       bool
-	bStream         audioStream
+	bArgs           []string
 	nextSongID      int
 	bSeekSec        float64
 	bTempo          ffmpeg.Tempo
@@ -251,13 +253,6 @@ func (cs *crossfadeState) createPlan(player *GuildPlayer, es *ffmpeg.EndState, s
 	resolved := transition.ResolveStyles(placement.auto, fade.styleOverrides, songOverrides(current))
 	resolved.ClampRolls(analysisPeriodSec(aAnal), placement.crossfadeFrames)
 
-	bArgs := ffmpeg.Args(nextURL, placement.bSeekSec, normalization, placement.bTempo)
-	bStream, err := player.startStream(bArgs, fade.autoMix || fade.trimSilence, ffmpeg.BufSize)
-	if err != nil {
-		scope.Warnf("failed to start next stream for guild %s: %v", guildID, err)
-		return nil
-	}
-
 	return &crossfadePlan{
 		autoMix:         fade.autoMix,
 		scope:           scope,
@@ -266,7 +261,7 @@ func (cs *crossfadeState) createPlan(player *GuildPlayer, es *ffmpeg.EndState, s
 		bitrate:         bitrate,
 		trimSilence:     fade.trimSilence,
 		trimBLead:       fade.trimSilence && !placement.beatmatched,
-		bStream:         bStream,
+		bArgs:           ffmpeg.Args(nextURL, placement.bSeekSec, normalization, placement.bTempo),
 		nextSongID:      next.ID(),
 		bSeekSec:        placement.bSeekSec,
 		bTempo:          placement.bTempo,
@@ -348,7 +343,7 @@ func (cs *crossfadeState) commit(p *crossfadePlan) {
 	cs.bitrate = p.bitrate
 	cs.trimSilence = p.trimSilence
 	cs.trimBLead = p.trimBLead
-	cs.bStream = p.bStream
+	cs.bArgs = p.bArgs
 	cs.nextSongID = p.nextSongID
 	cs.bSeekSec = p.bSeekSec
 	cs.bTempo = p.bTempo

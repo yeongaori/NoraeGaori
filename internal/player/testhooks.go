@@ -298,6 +298,14 @@ func (cs *crossfadeState) HookBStream() *audioStream {
 	return &cs.bStream
 }
 
+func (cs *crossfadeState) HookBArgs() []string {
+	return cs.bArgs
+}
+
+func (cs *crossfadeState) HookConsume(player *GuildPlayer, sentFrames int) (bool, error) {
+	return cs.consume(player, nil, nil, nil, 1, nil, &sentFrames)
+}
+
 func (cs *crossfadeState) HookBeatLoop() **transition.BeatLoop {
 	return &cs.beatLoop
 }
