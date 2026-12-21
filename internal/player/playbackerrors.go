@@ -173,8 +173,8 @@ func hasStaleStop(player *GuildPlayer, song *queue.Song) bool {
 	}
 }
 
-func dropFailedSong(guildID string) {
-	if err := queue.RemoveFirstSong(guildID); err != nil {
+func dropFailedSong(guildID string, songID int) {
+	if err := queue.RemoveSong(guildID, songID); err != nil {
 		logger.Errorf("Failed to remove failed song: %v", err)
 	}
 	clearAnnounced(guildID)

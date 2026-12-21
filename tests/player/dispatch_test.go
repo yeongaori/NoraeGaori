@@ -10,6 +10,7 @@ import (
 
 	"noraegaori/internal/player"
 	"noraegaori/internal/queue"
+	"noraegaori/tests/testutil/queuetest"
 )
 
 func newTestPlayer(guildID string, handler func(player.Command) error) *player.GuildPlayer {
@@ -144,10 +145,14 @@ func TestSkipSpam(t *testing.T) {
 	setupPlayerDB(t, guildID, 2)
 
 	p := newTestPlayer(guildID, func(cmd player.Command) error {
-		if cmd.Type == "skip" {
-			return queue.RemoveFirstSong(cmd.GuildID)
+		if cmd.Type != "skip" {
+			return nil
 		}
-		return nil
+		q, err := queue.GetQueue(cmd.GuildID, true)
+		if err != nil || q.SongCount() == 0 {
+			return err
+		}
+		return queue.RemoveSong(cmd.GuildID, q.SongAt(0).ID())
 	})
 	defer stopTestProcessor(p)
 
@@ -436,6 +441,41 @@ func TestAdvanceAfterSongKeepsID(t *testing.T) {
 	}
 	if want := []int{before.SongAt(1).ID(), before.SongAt(2).ID(), before.SongAt(0).ID()}; slices.Equal(got, want) == false {
 		t.Errorf("song IDs = %v, want %v", got, want)
+	}
+}
+
+func TestAdvanceAfterSongKeepsTarget(t *testing.T) {
+	cases := []struct {
+		name string
+		mode int
+	}{
+		{"repeat off", queue.RepeatOff},
+		{"repeat single", queue.RepeatSingle},
+		{"repeat all", queue.RepeatAll},
+	}
+
+	for i := range cases {
+		testCase := &cases[i]
+		t.Run(testCase.name, func(t *testing.T) {
+			setupPlayerDB(t, "guild1", 4)
+			if err := queue.SetRepeatMode("guild1", testCase.mode); err != nil {
+				t.Fatal(err)
+			}
+			before, err := queue.GetQueue("guild1", true)
+			if err != nil || before == nil {
+				t.Fatalf("GetQueue: %v", err)
+			}
+			if err := queue.SkipToSong("guild1", before.SongAt(2).ID()); err != nil {
+				t.Fatal(err)
+			}
+
+			player.HookAdvanceAfterSong("guild1", before.SongAt(0))
+
+			want := []int{before.SongAt(2).ID(), before.SongAt(3).ID()}
+			if got := queuetest.SongIDs(t, "guild1"); slices.Equal(got, want) == false {
+				t.Errorf("song IDs = %v, want %v", got, want)
+			}
+		})
 	}
 }
 

@@ -1,6 +1,7 @@
 package player_test
 
 import (
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -8,6 +9,7 @@ import (
 
 	"noraegaori/internal/queue"
 	"noraegaori/tests/testutil"
+	"noraegaori/tests/testutil/queuetest"
 
 	"github.com/bwmarrin/discordgo"
 	"noraegaori/internal/player"
@@ -114,6 +116,23 @@ func TestSeekKeepsCachedQueue(t *testing.T) {
 
 	if song.SeekTime() != want {
 		t.Errorf("cached seek time = %d, want %d", song.SeekTime(), want)
+	}
+}
+
+func TestResumeDropsEndedLive(t *testing.T) {
+	guildID := "resumeendedlive"
+	live := queue.CreateSong(&queue.SongFields{URL: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", Title: "Live", IsLive: true})
+	queuetest.Seed(t, guildID, live, queuetest.Song("Song 1", "user1"))
+	ids := queuetest.SongIDs(t, guildID)
+	testutil.StubInnertube(t, "OK", "")
+	testutil.Swap(t, player.HookPlayCurrentSong, func(*discordgo.Session, string) player.HookPlayResult { return player.HookPlayStop })
+
+	if err := player.GetPlayer(guildID).HookDefaultDispatch(player.Command{Type: "resume", GuildID: guildID}); err != nil {
+		t.Fatalf("the resume command returned %v, want nil", err)
+	}
+
+	if got, want := queuetest.SongIDs(t, guildID), ids[1:]; slices.Equal(got, want) == false {
+		t.Errorf("song IDs = %v, want %v", got, want)
 	}
 }
 

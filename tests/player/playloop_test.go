@@ -3,6 +3,7 @@ package player_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -14,6 +15,7 @@ import (
 	"noraegaori/internal/queue"
 	"noraegaori/internal/youtube"
 	"noraegaori/tests/testutil"
+	"noraegaori/tests/testutil/queuetest"
 )
 
 var errNoStreamURL = errors.New("stream url unavailable")
@@ -349,6 +351,50 @@ func TestPlaySingleSongRepeatOff(t *testing.T) {
 	}
 	if q.SongAt(0).Title() != "Song 1" {
 		t.Errorf("got %q, want the next song at the front", q.SongAt(0).Title())
+	}
+}
+
+func TestPlaySingleSongFailureKeepsTarget(t *testing.T) {
+	guildID := "singlefailedtarget"
+	preparedPlayer(t, guildID, 4)
+	ids := queuetest.SongIDs(t, guildID)
+	testutil.Swap(t, player.HookFetchStreamURL, func(context.Context, string, bool, int) (string, error) {
+		if err := queue.SkipToSong(guildID, ids[2]); err != nil {
+			t.Error(err)
+		}
+		return "", errors.New("ERROR: [youtube] abc: Private video")
+	})
+
+	if got := player.HookPlaySingleSong(nil, guildID); got != player.HookPlayContinue {
+		t.Errorf("got %v, want playContinue", got)
+	}
+
+	if got, want := queuetest.SongIDs(t, guildID), ids[2:]; slices.Equal(got, want) == false {
+		t.Errorf("song IDs = %v, want %v", got, want)
+	}
+}
+
+func TestPlaySingleSongDropsFailedSong(t *testing.T) {
+	guildID := "singledropfailed"
+	preparedPlayer(t, guildID, 2)
+	ids := queuetest.SongIDs(t, guildID)
+	stubStreamURL(t, "https://example.invalid/stream", nil)
+	stubJoinVoice(t, newMockVoiceConn(), nil)
+	testutil.Swap(t, player.HookReportStreamFailure, func(string, error) {})
+
+	failed := newFakeStream(0)
+	failed.errs <- errors.New("ERROR: [youtube] abc: Private video")
+	close(failed.pcm)
+	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, int, func()) (player.HookAudioStream, error) {
+		return failed, nil
+	})
+
+	if got := player.HookPlaySingleSong(nil, guildID); got != player.HookPlayContinue {
+		t.Errorf("got %v, want playContinue", got)
+	}
+
+	if got, want := queuetest.SongIDs(t, guildID), ids[1:]; slices.Equal(got, want) == false {
+		t.Errorf("song IDs = %v, want %v", got, want)
 	}
 }
 

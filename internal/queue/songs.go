@@ -252,7 +252,7 @@ func UpdateSongSeekTime(guildID string, songID int, seekTime int) error {
 	return nil
 }
 
-func RemoveFirstSong(guildID string) error {
+func RepeatSong(guildID string, songID, mode int) error {
 	release := guild.AcquireLock(guildID)
 	defer release()
 
@@ -262,62 +262,12 @@ func RemoveFirstSong(guildID string) error {
 	}
 	defer tx.Rollback()
 
-	var songID int
-	err = tx.QueryRow(
-		`SELECT id FROM songs WHERE guild_id = ? ORDER BY queue_position ASC LIMIT 1`,
-		guildID,
-	).Scan(&songID)
-
-	if err == sql.ErrNoRows {
+	position, err := songPosition(tx, guildID, songID)
+	if errors.Is(err, ErrSongNotInQueue) == true {
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("failed to get first song: %w", err)
-	}
-
-	_, err = tx.Exec(`DELETE FROM songs WHERE id = ?`, songID)
-	if err != nil {
-		return fmt.Errorf("failed to delete song: %w", err)
-	}
-
-	_, err = tx.Exec(
-		`UPDATE songs SET queue_position = queue_position - 1 WHERE guild_id = ?`,
-		guildID,
-	)
-	if err != nil {
-		return fmt.Errorf("failed to update positions: %w", err)
-	}
-
-	if err = tx.Commit(); err != nil {
-		return fmt.Errorf("failed to commit transaction: %w", err)
-	}
-
-	InvalidateCache(guildID)
-	logger.Debugf("Removed first song for guild: %s", guildID)
-	return nil
-}
-
-func RepeatFirstSong(guildID string, mode int) error {
-	release := guild.AcquireLock(guildID)
-	defer release()
-
-	tx, err := database.DB.Begin()
-	if err != nil {
-		return fmt.Errorf("failed to begin transaction: %w", err)
-	}
-	defer tx.Rollback()
-
-	var songID int
-	err = tx.QueryRow(
-		`SELECT id FROM songs WHERE guild_id = ? ORDER BY queue_position ASC LIMIT 1`,
-		guildID,
-	).Scan(&songID)
-
-	if err == sql.ErrNoRows {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("failed to get first song: %w", err)
+		return err
 	}
 
 	if mode == RepeatAll {
@@ -325,8 +275,8 @@ func RepeatFirstSong(guildID string, mode int) error {
 			`UPDATE songs SET queue_position = CASE
 				WHEN id = ? THEN (SELECT COUNT(*) FROM songs WHERE guild_id = ?) - 1
 				ELSE queue_position - 1 END
-			 WHERE guild_id = ?`,
-			songID, guildID, guildID,
+			 WHERE guild_id = ? AND queue_position >= ?`,
+			songID, guildID, guildID, position,
 		)
 		if err != nil {
 			return fmt.Errorf("failed to update positions: %w", err)
@@ -345,7 +295,7 @@ func RepeatFirstSong(guildID string, mode int) error {
 	return nil
 }
 
-func RemoveSong(guildID string, position int) error {
+func RemoveSong(guildID string, songID int) error {
 	release := guild.AcquireLock(guildID)
 	defer release()
 
@@ -355,14 +305,12 @@ func RemoveSong(guildID string, position int) error {
 	}
 	defer tx.Rollback()
 
-	var songID int
-	err = tx.QueryRow(
-		`SELECT id FROM songs WHERE guild_id = ? AND queue_position = ?`,
-		guildID, position,
-	).Scan(&songID)
-
+	position, err := songPosition(tx, guildID, songID)
+	if errors.Is(err, ErrSongNotInQueue) == true {
+		return nil
+	}
 	if err != nil {
-		return fmt.Errorf("failed to find song at position %d: %w", position, err)
+		return err
 	}
 
 	_, err = tx.Exec(`DELETE FROM songs WHERE id = ?`, songID)

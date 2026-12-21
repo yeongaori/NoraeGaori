@@ -20,7 +20,7 @@ func TestYtDlpRunsAreLimited(t *testing.T) {
 			resetAvailability(t)
 			useVersionManager(t)
 			writeFakeBinary(t, "echo run >> runs.txt\necho https://example.invalid/stream")
-			stubInnertube(t, "LOGIN_REQUIRED", botCheckReason)
+			testutil.StubInnertube(t, "LOGIN_REQUIRED", botCheckReason)
 			release := testutil.FillYtDlpSlots(t)
 
 			done := make(chan struct{})

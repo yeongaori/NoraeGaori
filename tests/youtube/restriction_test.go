@@ -2,11 +2,7 @@ package youtube_test
 
 import (
 	"errors"
-	"fmt"
-	"io"
-	"net/http"
 	"strings"
-	"sync"
 	"testing"
 
 	"noraegaori/internal/messages"
@@ -15,30 +11,6 @@ import (
 )
 
 const restrictedVideoURL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-
-type innertubeTransport func(*http.Request) (*http.Response, error)
-
-func (transport innertubeTransport) RoundTrip(request *http.Request) (*http.Response, error) {
-	return transport(request)
-}
-
-func stubInnertube(t *testing.T, status, reason string) {
-	t.Helper()
-
-	body := fmt.Sprintf(`{"playabilityStatus":{"status":%q,"reason":%q}}`, status, reason)
-	client := &http.Client{Transport: innertubeTransport(func(*http.Request) (*http.Response, error) {
-		return &http.Response{
-			StatusCode: http.StatusOK,
-			Header:     http.Header{"Content-Type": {"application/json"}},
-			Body:       io.NopCloser(strings.NewReader(body)),
-		}, nil
-	})}
-
-	initialized := &sync.Once{}
-	initialized.Do(func() {})
-	testutil.Swap(t, youtube.HookInnertubeOnce, initialized)
-	testutil.Swap(t, youtube.HookInnertubeClient, youtube.HookCreateInnertubeClient(&youtube.HookInnertubeClientFields{ClientName: "TEST", HTTPClient: client}))
-}
 
 func useEachLocale(t *testing.T, check func(lang string)) {
 	t.Helper()
@@ -113,7 +85,7 @@ func TestRestrictionMessages(t *testing.T) {
 
 func TestGetVideoInfoRechecksAgeGate(t *testing.T) {
 	resetAvailability(t)
-	stubInnertube(t, "LOGIN_REQUIRED", "Sign in to confirm your age")
+	testutil.StubInnertube(t, "LOGIN_REQUIRED", "Sign in to confirm your age")
 	hasRechecked := false
 	*youtube.HookCheckAvailabilityViaInnertube = func(guildID, url string) (*youtube.AvailabilityResult, error) {
 		hasRechecked = true
@@ -133,7 +105,7 @@ func TestGetVideoInfoRechecksAgeGate(t *testing.T) {
 
 func TestCheckAvailabilitySkipsFallback(t *testing.T) {
 	resetAvailability(t)
-	stubInnertube(t, "ERROR", "This video is unavailable")
+	testutil.StubInnertube(t, "ERROR", "This video is unavailable")
 
 	useEachLocale(t, func(lang string) {
 		_, _, err := youtube.CheckAvailability(restrictedVideoURL)
@@ -150,7 +122,7 @@ func TestCheckAvailabilitySkipsFallback(t *testing.T) {
 
 func TestGetVideoInfoKeepsRestriction(t *testing.T) {
 	resetAvailability(t)
-	stubInnertube(t, "UNPLAYABLE", "Join this channel to get access to members-only content like this video, and other exclusive perks.")
+	testutil.StubInnertube(t, "UNPLAYABLE", "Join this channel to get access to members-only content like this video, and other exclusive perks.")
 
 	useEachLocale(t, func(lang string) {
 		_, err := youtube.GetVideoInfo("", restrictedVideoURL, "requester", "requesterID")

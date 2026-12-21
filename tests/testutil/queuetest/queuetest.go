@@ -35,6 +35,20 @@ func SongsBy(requesterID string, count int) []*queue.Song {
 	return Songs(requesterIDs...)
 }
 
+func SongIDs(t *testing.T, guildID string) []int {
+	t.Helper()
+
+	q, err := queue.GetQueue(guildID, true)
+	if err != nil {
+		t.Fatalf("GetQueue: %v", err)
+	}
+	ids := make([]int, 0, q.SongCount())
+	for _, song := range q.Songs() {
+		ids = append(ids, song.ID())
+	}
+	return ids
+}
+
 func Seed(t *testing.T, guildID string, songs ...*queue.Song) *queue.Queue {
 	t.Helper()
 	return SeedWithVoice(t, guildID, "", songs...)

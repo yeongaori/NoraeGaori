@@ -2,10 +2,12 @@ package queue_test
 
 import (
 	"fmt"
+	"slices"
 	"sync"
 	"testing"
 
 	"noraegaori/internal/queue"
+	"noraegaori/tests/testutil/queuetest"
 )
 
 func seedSongs(t *testing.T, guildID string, n int) {
@@ -29,28 +31,22 @@ func TestSpamRemoveFirstSong(t *testing.T) {
 
 	guildID := "guild1"
 	seedSongs(t, guildID, 2)
+	ids := queuetest.SongIDs(t, guildID)
 
 	var wg sync.WaitGroup
 	for i := 0; i < 5; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := queue.RemoveFirstSong(guildID); err != nil {
-				t.Errorf("RemoveFirstSong returned error during spam: %v", err)
+			if err := queue.RemoveSong(guildID, ids[0]); err != nil {
+				t.Errorf("RemoveSong returned error during spam: %v", err)
 			}
 		}()
 	}
 	wg.Wait()
 
-	q, err := queue.GetQueue(guildID, true)
-	if err != nil {
-		t.Fatalf("Failed to get queue: %v", err)
-	}
-	if q == nil {
-		t.Fatal("Queue should still exist after spam removes")
-	}
-	if q.SongCount() != 0 {
-		t.Errorf("Expected empty queue after 5 removes on 2 songs, got %d", q.SongCount())
+	if got, want := queuetest.SongIDs(t, guildID), ids[1:]; slices.Equal(got, want) == false {
+		t.Errorf("song IDs = %v, want %v", got, want)
 	}
 }
 
@@ -59,6 +55,7 @@ func TestConcurrentAddAndRemoveFirst(t *testing.T) {
 
 	guildID := "guild1"
 	seedSongs(t, guildID, 3)
+	ids := queuetest.SongIDs(t, guildID)
 
 	var wg sync.WaitGroup
 	for i := 0; i < 10; i++ {
@@ -79,7 +76,7 @@ func TestConcurrentAddAndRemoveFirst(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			queue.RemoveFirstSong(guildID)
+			queue.RemoveSong(guildID, ids[i%len(ids)])
 		}()
 	}
 	wg.Wait()

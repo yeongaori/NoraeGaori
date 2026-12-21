@@ -40,7 +40,7 @@ func TestYtDlpRunsPassCookies(t *testing.T) {
 			useVersionManager(t)
 			writeFakeBinary(t, testutil.SaveCookiesScript)
 			testutil.UseYouTubeCookies(t)
-			stubInnertube(t, "LOGIN_REQUIRED", botCheckReason)
+			testutil.StubInnertube(t, "LOGIN_REQUIRED", botCheckReason)
 
 			tc.run()
 
@@ -55,7 +55,7 @@ echo https://example.invalid/stream`
 
 	resetAvailability(t)
 	useVersionManager(t)
-	stubInnertube(t, "LOGIN_REQUIRED", botCheckReason)
+	testutil.StubInnertube(t, "LOGIN_REQUIRED", botCheckReason)
 	cookiesPath := testutil.UseYouTubeCookies(t)
 	readLog := logtest.Capture(t)
 	export := time.Now().UnixNano()
@@ -155,7 +155,7 @@ exit 1`)
 	if err := messages.LoadLocale("en"); err != nil {
 		t.Fatalf("failed to load the %s locale: %v", "en", err)
 	}
-	stubInnertube(t, "LOGIN_REQUIRED", botCheckReason)
+	testutil.StubInnertube(t, "LOGIN_REQUIRED", botCheckReason)
 
 	_, err := youtube.GetVideoInfo("", restrictedVideoURL, "requester", "requesterID")
 
@@ -176,7 +176,7 @@ func TestGetVideoInfoPageReload(t *testing.T) {
 	resetAvailability(t)
 	useVersionManager(t)
 	writeFakeBinary(t, `echo '{"_type":"video","id":"dQw4w9WgXcQ","title":"A Song","duration":213}'`)
-	stubInnertube(t, "UNPLAYABLE", "The page needs to be reloaded.")
+	testutil.StubInnertube(t, "UNPLAYABLE", "The page needs to be reloaded.")
 
 	song, err := youtube.GetVideoInfo("", restrictedVideoURL, "requester", "requesterID")
 	if err != nil {
@@ -189,7 +189,7 @@ func TestGetVideoInfoPageReload(t *testing.T) {
 
 func TestCheckVideoAvailabilityBotCheck(t *testing.T) {
 	resetAvailability(t)
-	stubInnertube(t, "LOGIN_REQUIRED", botCheckReason)
+	testutil.StubInnertube(t, "LOGIN_REQUIRED", botCheckReason)
 	*youtube.HookRunYtDlpAvailability = func(context.Context, string) (*ytdlp.Result, error) {
 		return ytdlpResultFor(t, map[string]any{"_type": "video", "id": "abc", "title": "A Song"}), nil
 	}

@@ -38,7 +38,7 @@ func sendInnertubeRequest(t *testing.T, cookies string) innertubeCall {
 
 	var call innertubeCall
 	var mu sync.Mutex
-	client := &http.Client{Transport: innertubeTransport(func(req *http.Request) (*http.Response, error) {
+	client := &http.Client{Transport: testutil.InnertubeTransport(func(req *http.Request) (*http.Response, error) {
 		var body struct {
 			Context struct {
 				Client struct {

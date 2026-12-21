@@ -86,7 +86,7 @@ func resumeLiveSong(s *discordgo.Session, i *discordgo.InteractionCreate, curren
 	} else if isStillLive == false {
 		logger.Debugf("Live stream has ended, skipping to next song")
 
-		if err := queue.RemoveSong(i.GuildID, 0); err != nil {
+		if err := queue.RemoveSong(i.GuildID, currentSong.ID()); err != nil {
 			discord.UpdateErrorEmbed(s, i, messages.T(i.GuildID).Music.PlaybackStartError)
 			return err
 		}

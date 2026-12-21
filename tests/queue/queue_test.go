@@ -110,28 +110,37 @@ func addSongCases() []addSongCase {
 }
 
 func TestRemoveSong(t *testing.T) {
-	guildID := "guild1"
-	queuetest.Seed(t, guildID, queuetest.SongsBy("user1", 5)...)
-
-	testCases := []struct {
-		name      string
-		position  int
-		expectErr bool
+	cases := []struct {
+		name    string
+		songID  func(ids []int) int
+		wantIDs func(ids []int) []int
 	}{
-		{"Remove valid position", 2, false},
-		{"Remove negative position", -1, true},
-		{"Remove out of bounds", 100, true},
+		{"the first song", func(ids []int) int { return ids[0] }, func(ids []int) []int { return []int{ids[1], ids[2]} }},
+		{"a middle song", func(ids []int) int { return ids[1] }, func(ids []int) []int { return []int{ids[0], ids[2]} }},
+		{"a missing song", func([]int) int { return 0 }, func(ids []int) []int { return ids }},
 	}
 
-	for i := range testCases {
-		tc := &testCases[i]
-		t.Run(tc.name, func(t *testing.T) {
-			err := queue.RemoveSong(guildID, tc.position)
-			if tc.expectErr == true && err == nil {
-				t.Error("Expected error but got none")
+	for i := range cases {
+		testCase := &cases[i]
+		t.Run(testCase.name, func(t *testing.T) {
+			queuetest.Seed(t, "guild1", queuetest.SongsBy("user1", 3)...)
+			ids := queuetest.SongIDs(t, "guild1")
+
+			if err := queue.RemoveSong("guild1", testCase.songID(ids)); err != nil {
+				t.Fatalf("Unexpected error: %v", err)
 			}
-			if tc.expectErr == false && err != nil {
-				t.Errorf("Unexpected error: %v", err)
+
+			left, err := queue.GetQueue("guild1", true)
+			if err != nil || left == nil {
+				t.Fatalf("Unexpected error: %v", err)
+			}
+			for position, song := range left.Songs() {
+				if song.Position() != position {
+					t.Errorf("position corruption at %d: %d", position, song.Position())
+				}
+			}
+			if got, want := queuetest.SongIDs(t, "guild1"), testCase.wantIDs(ids); slices.Equal(got, want) == false {
+				t.Errorf("song IDs = %v, want %v", got, want)
 			}
 		})
 	}
@@ -149,20 +158,6 @@ func queueTitles(t *testing.T, guildID string) []string {
 		titles = append(titles, song.Title())
 	}
 	return titles
-}
-
-func queueSongIDs(t *testing.T, guildID string) []int {
-	t.Helper()
-
-	q, err := queue.GetQueue(guildID, true)
-	if err != nil {
-		t.Fatalf("GetQueue: %v", err)
-	}
-	ids := make([]int, 0, q.SongCount())
-	for _, song := range q.Songs() {
-		ids = append(ids, song.ID())
-	}
-	return ids
 }
 
 func TestSongsCopies(t *testing.T) {
@@ -434,30 +429,34 @@ func TestUpdateVoiceChannel(t *testing.T) {
 	}
 }
 
-func TestRepeatFirstSong(t *testing.T) {
+func TestRepeatSong(t *testing.T) {
+	firstSong := func(ids []int) int { return ids[0] }
+	missingSong := func([]int) int { return 0 }
 	cases := []struct {
 		name    string
 		songs   int
+		songID  func(ids []int) int
 		mode    int
 		wantIDs func(ids []int) []int
 	}{
-		{"all moves the song to the end", 3, queue.RepeatAll, func(ids []int) []int { return []int{ids[1], ids[2], ids[0]} }},
-		{"single keeps the song first", 3, queue.RepeatSingle, func(ids []int) []int { return ids }},
-		{"an empty queue", 0, queue.RepeatAll, func(ids []int) []int { return ids }},
+		{"all moves the song to the end", 3, firstSong, queue.RepeatAll, func(ids []int) []int { return []int{ids[1], ids[2], ids[0]} }},
+		{"all moves a middle song to the end", 3, func(ids []int) int { return ids[1] }, queue.RepeatAll, func(ids []int) []int { return []int{ids[0], ids[2], ids[1]} }},
+		{"single keeps the song first", 3, firstSong, queue.RepeatSingle, func(ids []int) []int { return ids }},
+		{"a missing song", 3, missingSong, queue.RepeatAll, func(ids []int) []int { return ids }},
+		{"an empty queue", 0, missingSong, queue.RepeatAll, func(ids []int) []int { return ids }},
 	}
 
 	for i := range cases {
 		testCase := &cases[i]
 		t.Run(testCase.name, func(t *testing.T) {
 			queuetest.Seed(t, "guild1", queuetest.SongsBy("user1", testCase.songs)...)
-			ids := queueSongIDs(t, "guild1")
-			if len(ids) > 0 {
-				if err := queue.UpdateSongSeekTime("guild1", ids[0], 30000); err != nil {
-					t.Fatalf("Unexpected error: %v", err)
-				}
+			ids := queuetest.SongIDs(t, "guild1")
+			songID := testCase.songID(ids)
+			if err := queue.UpdateSongSeekTime("guild1", songID, 30000); err != nil {
+				t.Fatalf("Unexpected error: %v", err)
 			}
 
-			if err := queue.RepeatFirstSong("guild1", testCase.mode); err != nil {
+			if err := queue.RepeatSong("guild1", songID, testCase.mode); err != nil {
 				t.Fatalf("Unexpected error: %v", err)
 			}
 
@@ -469,11 +468,11 @@ func TestRepeatFirstSong(t *testing.T) {
 				if song.Position() != position {
 					t.Errorf("position corruption at %d: %d", position, song.Position())
 				}
-				if song.ID() == ids[0] && song.SeekTime() != 0 {
+				if song.ID() == songID && song.SeekTime() != 0 {
 					t.Errorf("seek time = %d, want 0", song.SeekTime())
 				}
 			}
-			if got, want := queueSongIDs(t, "guild1"), testCase.wantIDs(ids); slices.Equal(got, want) == false {
+			if got, want := queuetest.SongIDs(t, "guild1"), testCase.wantIDs(ids); slices.Equal(got, want) == false {
 				t.Errorf("song IDs = %v, want %v", got, want)
 			}
 		})

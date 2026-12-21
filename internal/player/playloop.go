@@ -190,7 +190,7 @@ func advanceAfterSong(guildID string, song *queue.Song) error {
 
 	if repeatMode == queue.RepeatOff || song.IsLive() == true {
 		logger.Debugf("Repeat check: queue=%v, repeatMode=%d, song.IsLive=%v", finalQueue != nil, repeatMode, song.IsLive())
-		if err := queue.RemoveFirstSong(guildID); err != nil {
+		if err := queue.RemoveSong(guildID, song.ID()); err != nil {
 			logger.Errorf("Failed to remove finished song: %v", err)
 			return err
 		}
@@ -203,7 +203,7 @@ func advanceAfterSong(guildID string, song *queue.Song) error {
 	}
 
 	logger.Debugf("Repeating %s at position %d", song.Title(), position)
-	if err := queue.RepeatFirstSong(guildID, repeatMode); err != nil {
+	if err := queue.RepeatSong(guildID, song.ID(), repeatMode); err != nil {
 		logger.Errorf("Failed to repeat the finished song: %v", err)
 		return err
 	}
@@ -371,7 +371,7 @@ func (p *songPlayback) handleStreamURLError(streamErr error) playResult {
 		return playContinue
 	}
 
-	dropFailedSong(p.guildID)
+	dropFailedSong(p.guildID, p.song.ID())
 	return playContinue
 }
 
@@ -544,7 +544,7 @@ func (p *songPlayback) handleFailure(err error) playResult {
 		return playContinue
 	}
 
-	dropFailedSong(p.guildID)
+	dropFailedSong(p.guildID, p.song.ID())
 	dismissLoadingMessage(p.session, p.guildID)
 	p.abort()
 	return playContinue

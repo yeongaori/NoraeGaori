@@ -230,7 +230,7 @@ func resumeInternal(session *discordgo.Session, guildID string) error {
 			if err != nil || active == false {
 				logger.Warnf("Live stream ended or unavailable: %s", song.Title())
 
-				if err := queue.RemoveFirstSong(guildID); err != nil {
+				if err := queue.RemoveSong(guildID, song.ID()); err != nil {
 					logger.Errorf("Failed to remove ended live stream: %v", err)
 				}
 
@@ -363,9 +363,9 @@ func removeSkippedSong(guildID string, logEmpty func(format string, args ...inte
 	q, err := queue.GetQueue(guildID, false)
 	if err == nil && q != nil && q.SongCount() > 0 {
 		logger.Debugf("Removing song: %s", q.SongAt(0).Title())
+		err = queue.RemoveSong(guildID, q.SongAt(0).ID())
 	}
-
-	if err = queue.RemoveFirstSong(guildID); err != nil {
+	if err != nil {
 		logger.Errorf("Failed to remove song: %v", err)
 		return fmt.Errorf("failed to remove song: %w", err)
 	}

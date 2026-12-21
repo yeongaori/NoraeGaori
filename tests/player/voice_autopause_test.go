@@ -15,6 +15,7 @@ import (
 	"noraegaori/internal/queue"
 	"noraegaori/tests/testutil"
 	"noraegaori/tests/testutil/discordtest"
+	"noraegaori/tests/testutil/queuetest"
 )
 
 func respondAsDiscord(r *http.Request) (int, string) {
@@ -158,7 +159,7 @@ func ignoredJoinCases() []ignoredJoinCase {
 		{
 			name: "an empty queue", userID: "listener", channelID: "voice",
 			prepare: func(t *testing.T, guildID string, _ *player.GuildPlayer) {
-				if err := queue.RemoveFirstSong(guildID); err != nil {
+				if err := queue.RemoveSong(guildID, queuetest.SongIDs(t, guildID)[0]); err != nil {
 					t.Fatalf("failed to empty the queue: %v", err)
 				}
 			},
