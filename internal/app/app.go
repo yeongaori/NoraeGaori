@@ -95,6 +95,14 @@ func prepareMedia() error {
 }
 
 func Run(token string) error {
+	instance, err := lockInstance()
+	if err != nil {
+		return err
+	}
+	defer func() {
+		_ = instance.Close()
+	}()
+
 	logger.Debug("Initializing database...")
 	if err := database.Initialize(); err != nil {
 		return fmt.Errorf("failed to initialize database: %w", err)

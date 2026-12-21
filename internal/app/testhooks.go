@@ -3,9 +3,11 @@
 package app
 
 var HookConvertStoredStyles = convertStoredStyles
+var HookErrAlreadyRunning = errAlreadyRunning
 var HookForceExitAfter = forceExitAfter
 var HookIsDisconnected = &isDisconnected
 var HookIsShuttingDown = &isShuttingDown
+var HookLockInstance = lockInstance
 var HookOnConnect = onConnect
 var HookOnDisconnect = onDisconnect
 var HookOnGuildDelete = onGuildDelete
