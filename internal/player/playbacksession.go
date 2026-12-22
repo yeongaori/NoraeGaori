@@ -70,12 +70,8 @@ func (s *playbackSession) playFrame(pcmData []int16, firstFrameCh chan<- struct{
 		return true, nil
 	}
 
-	s.player.mu.Lock()
-	volumeFactor := s.player.Volume
-	ramping := s.player.Ramping
-	s.player.mu.Unlock()
-
-	gain := s.frameGain(ramping)
+	volumeFactor, isStopFading := s.player.nextFrameVolume()
+	gain := s.frameGain(isStopFading)
 
 	wasActive := s.crossfade.active
 	if done, err := s.crossfade.consume(s.player, s.voice, s.stopCh, pcmData, volumeFactor, s.opusEncoder, &s.sentFrames); done == true {
@@ -294,12 +290,12 @@ func (s *playbackSession) reachedSilentTail() bool {
 		s.crossfade.armed == false && s.sentFrames >= s.endStateAdj.TotalFrames-s.endStateAdj.SilentTailFrames
 }
 
-func (s *playbackSession) frameGain(ramping bool) float64 {
+func (s *playbackSession) frameGain(isStopFading bool) float64 {
 	gain := 1.0
 
 	fadeInGain, fadingIn := fadeInGainAt(s.sentFrames, s.fadeInStartFrame, s.fadeInFrames)
 	if fadingIn == true {
-		if ramping == false {
+		if isStopFading == false {
 			s.heldFadeInGain = fadeInGain
 		}
 		gain *= s.heldFadeInGain

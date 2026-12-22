@@ -333,6 +333,7 @@ type MusicMessages struct {
 	SeekOutOfBounds            string `json:"seek_out_of_bounds"`
 	SeekLiveStream             string `json:"seek_live_stream"`
 	SeekFailed                 string `json:"seek_failed"`
+	SeekSongChanged            string `json:"seek_song_changed"`
 	PlaybackEndedTitle         string `json:"playback_ended_title"`
 	PlaybackEndedSkip          string `json:"playback_ended_skip"`
 	PlaybackEndedSkipStay      string `json:"playback_ended_skip_stay"`

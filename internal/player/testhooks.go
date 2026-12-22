@@ -64,6 +64,7 @@ type HookBackfillItem = backfillItem
 
 var HookAcquireFFmpeg = &acquireFFmpeg
 var HookAdvanceAfterSong = advanceAfterSong
+var HookAdvanceForAutoMix = advanceForAutoMix
 var HookAnalysisBackfillGap = &analysisBackfillGap
 var HookAnalysisFailed = analysisFailed
 var HookAnalyzeSegment = &analyzeSegment
@@ -138,6 +139,7 @@ var HookPreCacheStore = &preCacheStore
 var HookPreCacheStoreMu = &preCacheStoreMu
 var HookPreCacheTimeout = &preCacheTimeout
 var HookPrepareVoice = prepareVoice
+var HookRampVolumeDown = rampVolumeDown
 var HookRateLimitCooldown = &rateLimitCooldown
 var HookRateLimitNotices = &rateLimitNotices
 var HookReadFloat32Samples = readFloat32Samples
@@ -246,6 +248,14 @@ func (player *GuildPlayer) HookHaltLocked() {
 	player.haltLocked()
 }
 
+func (fade *stopFade) HookIsSongOver() bool {
+	return fade.isSongOver
+}
+
+func (player *GuildPlayer) HookNextFrameVolume() (float64, bool) {
+	return player.nextFrameVolume()
+}
+
 func (player *GuildPlayer) HookNoteCommand(name string) {
 	player.noteCommand(name)
 }
@@ -304,6 +314,11 @@ func (cs *crossfadeState) HookBArgs() []string {
 
 func (cs *crossfadeState) HookConsume(player *GuildPlayer, sentFrames int) (bool, error) {
 	return cs.consume(player, nil, nil, nil, 1, nil, &sentFrames)
+}
+
+func (cs *crossfadeState) HookFinishOnDrain(player *GuildPlayer, conn voiceConnection, enc *opus.Encoder) (bool, error) {
+	cs.active = true
+	return cs.finishOnDrain(player, conn, nil, enc, new(int))
 }
 
 func (cs *crossfadeState) HookBeatLoop() **transition.BeatLoop {

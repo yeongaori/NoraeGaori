@@ -496,6 +496,7 @@
     "seek_out_of_bounds": "곡의 길이를 초과한 위치입니다.",
     "seek_live_stream": "라이브 스트림은 이동할 수 없습니다.",
     "seek_failed": "이동에 실패했습니다: %v",
+    "seek_song_changed": "이동하기 전에 곡이 바뀌어 위치를 옮기지 않았습니다.",
     "playback_ended_title": "재생 종료",
     "playback_ended_skip": "**%s**이(가) 스킵되었습니다.\n모든 노래 재생이 완료되어 음성 채널에서 나갑니다.",
     "playback_ended_skip_stay": "**%s**이(가) 스킵되었습니다.\n모든 노래 재생이 완료되었습니다.",

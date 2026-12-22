@@ -10,6 +10,16 @@ import (
 	"noraegaori/internal/queue"
 )
 
+const stopFadeMargin = 2 * time.Second
+
+type stopFade struct {
+	totalFrames  int
+	passedFrames int
+	done         chan struct{}
+	isSongOver   bool
+	isSkipped    bool
+}
+
 func SetVolume(guildID string, volume float64) error {
 
 	if math.IsNaN(volume) == true || math.IsInf(volume, 0) == true {
@@ -33,10 +43,9 @@ func SetVolume(guildID string, volume float64) error {
 	return nil
 }
 
-func rampVolumeBeforeStop(guildID string) {
+func rampVolumeBeforeStop(guildID string) *stopFade {
 	if enabled, err := queue.GetFadeOnStop(guildID); err == nil && enabled == true {
-		rampVolumeDown(guildID, 1)
-		return
+		return rampVolumeDown(guildID, 1)
 	}
 
 	player := GetPlayer(guildID)
@@ -44,53 +53,72 @@ func rampVolumeBeforeStop(guildID string) {
 	fadingIn := player.FadingIn
 	player.mu.Unlock()
 	if fadingIn == false {
-		return
+		return nil
 	}
 	if fadeOut, err := queue.GetFadeOut(guildID); err == nil && fadeOut == true {
-		rampVolumeDown(guildID, 1)
+		return rampVolumeDown(guildID, 1)
 	}
+	return nil
 }
 
-func rampVolumeDown(guildID string, seconds float64) {
+func rampVolumeDown(guildID string, seconds float64) *stopFade {
 	player := GetPlayer(guildID)
 
 	player.mu.Lock()
-	if player.Ramping == true {
-		player.mu.Unlock()
-		for {
-			time.Sleep(20 * time.Millisecond)
-			player.mu.Lock()
-			ramping := player.Ramping
+	fade := player.stopFade
+	if fade == nil {
+		if player.Playing == false || player.Paused == true || player.Volume <= 0 {
 			player.mu.Unlock()
-			if ramping == false {
-				return
-			}
+			return nil
+		}
+		fade = &stopFade{
+			totalFrames: max(1, int(seconds*dsp.FramesPerSecond)),
+			done:        make(chan struct{}),
+		}
+		player.stopFade = fade
+	}
+	player.mu.Unlock()
+
+	timeout := time.Duration(fade.totalFrames)*20*time.Millisecond + stopFadeMargin
+	select {
+	case <-fade.done:
+	case <-time.After(timeout):
+		player.endStopFade(false)
+	}
+	return fade
+}
+
+func (player *GuildPlayer) nextFrameVolume() (float64, bool) {
+	player.mu.Lock()
+	defer player.mu.Unlock()
+
+	fade := player.stopFade
+	if fade == nil {
+		return player.Volume, false
+	}
+	if fade.passedFrames < fade.totalFrames {
+		fade.passedFrames++
+		if fade.passedFrames == fade.totalFrames {
+			close(fade.done)
 		}
 	}
-	playing := player.Playing
-	paused := player.Paused
-	start := player.Volume
-	if playing == false || paused == true || start <= 0 {
-		player.mu.Unlock()
+	return player.Volume * dsp.QSinOut(float64(fade.passedFrames)/float64(fade.totalFrames)), true
+}
+
+func (player *GuildPlayer) endStopFade(isSongOver bool) {
+	player.mu.Lock()
+	defer player.mu.Unlock()
+	player.endStopFadeLocked(isSongOver)
+}
+
+func (player *GuildPlayer) endStopFadeLocked(isSongOver bool) {
+	fade := player.stopFade
+	if fade == nil {
 		return
 	}
-	player.Ramping = true
-	player.mu.Unlock()
-
-	steps := int(seconds * dsp.FramesPerSecond)
-	if steps < 1 {
-		steps = 1
+	player.stopFade = nil
+	fade.isSongOver = isSongOver
+	if fade.passedFrames < fade.totalFrames {
+		close(fade.done)
 	}
-	for i := 1; i <= steps; i++ {
-		p := float64(i) / float64(steps)
-		player.mu.Lock()
-		player.Volume = start * dsp.QSinOut(p)
-		player.mu.Unlock()
-		time.Sleep(20 * time.Millisecond)
-	}
-
-	player.mu.Lock()
-	player.Volume = 0
-	player.Ramping = false
-	player.mu.Unlock()
 }

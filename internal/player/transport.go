@@ -138,17 +138,21 @@ func Seek(guildID string, positionMs int) error {
 	}
 	fadingOut := player.FadingOut
 	player.mu.Unlock()
-	if fadingOut == true {
-		logger.Debugf("Fade-out in progress, letting it finish for guild: %s", guildID)
-		return nil
-	}
 
-	if fadeOut, err := queue.GetFadeOut(guildID); err == nil && fadeOut == true {
+	if fadeOut, err := queue.GetFadeOut(guildID); err == nil && fadeOut == true && fadingOut == false {
 		seconds, err := queue.GetFadeOutDuration(guildID)
 		if err != nil || seconds <= 0 {
 			seconds = 1
 		}
 		rampVolumeDown(guildID, seconds)
+	}
+
+	q, err = queue.GetQueue(guildID, false)
+	if err != nil || q == nil || q.SongCount() == 0 {
+		return ErrNotPlaying
+	}
+	if q.SongAt(0).ID() != song.ID() {
+		return ErrSongChanged
 	}
 
 	player.mu.Lock()
@@ -167,6 +171,14 @@ func Seek(guildID string, positionMs int) error {
 	}
 	logger.Debugf("Set position to %dms for guild %s", positionMs, guildID)
 	return nil
+}
+
+func currentSongID(guildID string) int {
+	q, err := queue.GetQueue(guildID, false)
+	if err != nil || q == nil || q.SongCount() == 0 {
+		return 0
+	}
+	return q.SongAt(0).ID()
 }
 
 func RestartToNormalize(guildID string) {
@@ -267,9 +279,21 @@ func Skip(session *discordgo.Session, guildID string) error {
 		return nil
 	}
 
-	rampVolumeBeforeStop(guildID)
+	songID := currentSongID(guildID)
+	fade := rampVolumeBeforeStop(guildID)
+	if currentSongID(guildID) != songID {
+		logger.Debugf("Song already ended during the fade for guild: %s", guildID)
+		return requireNextSong(guildID, logger.Infof)
+	}
 
 	player.mu.Lock()
+	if fade != nil {
+		if fade.isSkipped == true {
+			player.mu.Unlock()
+			return nil
+		}
+		fade.isSkipped = true
+	}
 	wasPlaying := player.Playing
 	wasLoading := player.Loading
 
@@ -284,7 +308,7 @@ func Skip(session *discordgo.Session, guildID string) error {
 		player.clearPlayback()
 	}
 
-	if err := removeSkippedSong(guildID, logger.Infof); err != nil {
+	if err := removeSkippedSong(guildID, songID, logger.Infof); err != nil {
 		return err
 	}
 
@@ -295,13 +319,14 @@ func Skip(session *discordgo.Session, guildID string) error {
 
 func SkipTo(session *discordgo.Session, guildID string) error {
 	logger.Debugf("Called for guild %s", guildID)
-	rampVolumeBeforeStop(guildID)
+	fade := rampVolumeBeforeStop(guildID)
 	player := GetPlayer(guildID)
 	player.noteCommand("skipto")
 
 	player.mu.Lock()
-	wasPlaying := player.Playing
-	wasLoading := player.Loading
+	isTargetStarted := fade != nil && fade.isSongOver == true
+	wasPlaying := player.Playing == true && isTargetStarted == false
+	wasLoading := player.Loading == true && isTargetStarted == false
 
 	if wasPlaying == true || wasLoading == true {
 		player.drainDoneLocked()
@@ -334,6 +359,7 @@ func skipInternal(session *discordgo.Session, guildID string) error {
 		return nil
 	}
 
+	songID := currentSongID(guildID)
 	rampVolumeBeforeStop(guildID)
 	player.mu.Lock()
 
@@ -350,7 +376,7 @@ func skipInternal(session *discordgo.Session, guildID string) error {
 		player.clearPlayback()
 	}
 
-	if err := removeSkippedSong(guildID, logger.Debugf); err != nil {
+	if err := removeSkippedSong(guildID, songID, logger.Debugf); err != nil {
 		return err
 	}
 
@@ -359,20 +385,18 @@ func skipInternal(session *discordgo.Session, guildID string) error {
 	return nil
 }
 
-func removeSkippedSong(guildID string, logEmpty func(format string, args ...interface{})) error {
-	q, err := queue.GetQueue(guildID, false)
-	if err == nil && q != nil && q.SongCount() > 0 {
-		logger.Debugf("Removing song: %s", q.SongAt(0).Title())
-		err = queue.RemoveSong(guildID, q.SongAt(0).ID())
-	}
-	if err != nil {
+func removeSkippedSong(guildID string, songID int, logEmpty func(format string, args ...interface{})) error {
+	if err := queue.RemoveSong(guildID, songID); err != nil {
 		logger.Errorf("Failed to remove song: %v", err)
 		return fmt.Errorf("failed to remove song: %w", err)
 	}
 
 	logger.Debugf("Skipped song for guild: %s", guildID)
+	return requireNextSong(guildID, logEmpty)
+}
 
-	q, err = queue.GetQueue(guildID, true)
+func requireNextSong(guildID string, logEmpty func(format string, args ...interface{})) error {
+	q, err := queue.GetQueue(guildID, true)
 	if err != nil || q == nil || q.SongCount() == 0 {
 		logEmpty("Queue is empty after skip for guild: %s", guildID)
 		return ErrQueueEmpty

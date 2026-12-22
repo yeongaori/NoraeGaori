@@ -250,10 +250,6 @@ func (cs *crossfadeState) finishOnDrain(player *GuildPlayer, conn voiceConnectio
 		return false, nil
 	}
 
-	player.mu.Lock()
-	volume := player.Volume
-	player.mu.Unlock()
-
 	for cs.mixedFrames < cs.crossfadeFrames {
 		var aFrame []int16
 		if cs.beatLoop != nil && cs.beatLoop.IsReady() == true {
@@ -261,6 +257,7 @@ func (cs *crossfadeState) finishOnDrain(player *GuildPlayer, conn voiceConnectio
 		}
 
 		bFrame := cs.nextBFrame()
+		volume, _ := player.nextFrameVolume()
 		if err := cs.mixAndSend(player, conn, stopCh, aFrame, bFrame, volume, enc); err != nil {
 			cs.abort()
 			return true, err

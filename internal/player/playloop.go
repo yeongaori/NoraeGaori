@@ -261,6 +261,8 @@ func playSingleSong(session *discordgo.Session, guildID string) playResult {
 		return playStop
 	}
 
+	defer p.player.endStopFade(true)
+
 	logger.Debugf("Starting playback: %s", p.song.Title())
 
 	p.bitrate = lookupVoiceChannelBitrate(session, p.queue.VoiceChannelID())
@@ -462,6 +464,7 @@ func (p *songPlayback) takeRestartRequest() (string, bool) {
 
 		p.seekTime = player.SeekTargetMs
 		player.FadeInNext = true
+		player.endStopFadeLocked(false)
 		player.resetStopLocked()
 	}
 	player.mu.Unlock()

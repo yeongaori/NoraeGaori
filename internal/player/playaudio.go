@@ -64,13 +64,12 @@ func advanceForAutoMix(player *GuildPlayer, song *queue.Song, crossfade *crossfa
 	callOnSongStart(guildID)
 
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || q.SongCount() == 0 {
+	isNextCurrent := err == nil && q != nil && q.SongCount() > 0 && q.SongAt(0).ID() == crossfade.nextSongID
+	player.endStopFade(isNextCurrent)
+	if isNextCurrent == false {
 		return
 	}
 	next := q.SongAt(0)
-	if next.ID() != crossfade.nextSongID {
-		return
-	}
 	if announceNext != nil {
 		go announceNext(next)
 	}

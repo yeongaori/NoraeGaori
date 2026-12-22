@@ -25,6 +25,7 @@ var (
 	ErrCommandQueueFull      = errors.New("command queue is full")
 	ErrCommandTimeout        = errors.New("command timed out")
 	ErrNotPlaying            = errors.New("not playing")
+	ErrSongChanged           = errors.New("song changed before the seek")
 	errSessionHalted         = errors.New("playback session was halted")
 )
 
@@ -82,7 +83,7 @@ type GuildPlayer struct {
 	PendingStream    *PendingStream
 	FadingOut        bool
 	FadingIn         bool
-	Ramping          bool
+	stopFade         *stopFade
 	AutoMixAdvanced  bool
 	FadeInNext       bool
 	SeekTargetMs     int

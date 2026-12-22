@@ -102,6 +102,9 @@ func HandleSeek(s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	if err := player.Seek(i.GuildID, posMs); errors.Is(err, player.ErrNotPlaying) == true {
 		discord.UpdateErrorEmbed(s, i, messages.T(i.GuildID).Music.NotPlayingOrLoading)
 		return nil
+	} else if errors.Is(err, player.ErrSongChanged) == true {
+		discord.UpdateErrorEmbed(s, i, messages.T(i.GuildID).Music.SeekSongChanged)
+		return nil
 	} else if err != nil {
 		discord.UpdateErrorEmbed(s, i, fmt.Sprintf(messages.T(i.GuildID).Music.SeekFailed, err))
 		return err

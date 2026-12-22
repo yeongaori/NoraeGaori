@@ -496,6 +496,7 @@
     "seek_out_of_bounds": "Position is past the end of the song.",
     "seek_live_stream": "Cannot seek a live stream.",
     "seek_failed": "Failed to seek: %v",
+    "seek_song_changed": "The song changed before the jump, so the position was not moved.",
     "playback_ended_title": "Playback Ended",
     "playback_ended_skip": "**%s** has been skipped.\nAll songs have finished playing. Leaving the voice channel.",
     "playback_ended_skip_stay": "**%s** has been skipped.\nAll songs have finished playing.",
