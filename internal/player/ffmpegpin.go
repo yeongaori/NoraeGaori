@@ -53,7 +53,7 @@ func (player *GuildPlayer) startStream(args []string, collectTail bool, bufSize 
 
 func (player *GuildPlayer) startLiveStream(url string, bitrate int, normalization, collectTail bool) (audioStream, error) {
 	binary, done := player.ffmpeg.claim()
-	pipe, err := getLiveStreamPipe(url, false, bitrate, 0, binary)
+	pipe, err := getLiveStreamPipe(url, bitrate, 0, binary)
 	if err != nil {
 		done()
 		return nil, err

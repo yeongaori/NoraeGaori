@@ -37,10 +37,10 @@ var (
 	runYtDlpStreamURL = fetchStreamURLWithYtDlp
 )
 
-func GetStreamURLContext(ctx context.Context, url string, sponsorBlock bool, bitrate int) (string, error) {
-	key := streamURLCacheKey(url, sponsorBlock, bitrate)
+func GetStreamURLContext(ctx context.Context, url string, bitrate int) (string, error) {
+	key := streamURLCacheKey(url, bitrate)
 	fetch := func() (string, error) {
-		return runYtDlpStreamURL(url, sponsorBlock, bitrate)
+		return runYtDlpStreamURL(url, bitrate)
 	}
 
 	var release func()
@@ -117,18 +117,18 @@ func fetchPendingStreamURL(key string, pending *pendingStreamURL, release func()
 	streamURLCacheEntries[key] = streamURLCacheEntry{streamURL: pending.streamURL, validUntil: streamURLValidUntil(pending.streamURL, now)}
 }
 
-func InvalidateStreamURL(url string, sponsorBlock bool, bitrate int) {
+func InvalidateStreamURL(url string, bitrate int) {
 	streamURLCacheMutex.Lock()
 	defer streamURLCacheMutex.Unlock()
-	delete(streamURLCacheEntries, streamURLCacheKey(url, sponsorBlock, bitrate))
+	delete(streamURLCacheEntries, streamURLCacheKey(url, bitrate))
 }
 
-func streamURLCacheKey(url string, sponsorBlock bool, bitrate int) string {
+func streamURLCacheKey(url string, bitrate int) string {
 	video := extractVideoID(url)
 	if video == "" {
 		video = url
 	}
-	return fmt.Sprintf("%s|%s|%t", video, GetAudioFormat(bitrate), sponsorBlock)
+	return fmt.Sprintf("%s|%s", video, GetAudioFormat(bitrate))
 }
 
 func streamURLValidUntil(streamURL string, now time.Time) time.Time {

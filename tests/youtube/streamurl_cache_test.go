@@ -16,13 +16,13 @@ import (
 func TestGetStreamURLSharesFetch(t *testing.T) {
 	var runs atomic.Int32
 	release := make(chan struct{})
-	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, bool, int) (string, error) {
+	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, int) (string, error) {
 		runs.Add(1)
 		<-release
 		return "https://rr1.googlevideo.com/videoplayback?id=shared", nil
 	})
 	const url = "https://www.youtube.com/watch?v=shareFetch1"
-	t.Cleanup(func() { youtube.InvalidateStreamURL(url, false, 128000) })
+	t.Cleanup(func() { youtube.InvalidateStreamURL(url, 128000) })
 
 	const requests = 20
 	var wg sync.WaitGroup
@@ -30,7 +30,7 @@ func TestGetStreamURLSharesFetch(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, _ = youtube.GetStreamURLContext(context.Background(), url, false, 128000)
+			_, _ = youtube.GetStreamURLContext(context.Background(), url, 128000)
 		}()
 	}
 	time.Sleep(100 * time.Millisecond)
@@ -44,28 +44,26 @@ func TestGetStreamURLSharesFetch(t *testing.T) {
 
 func TestGetStreamURLCachesResult(t *testing.T) {
 	var runs atomic.Int32
-	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, bool, int) (string, error) {
+	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, int) (string, error) {
 		runs.Add(1)
 		return "https://rr1.googlevideo.com/videoplayback?id=cached", nil
 	})
 
 	steps := []struct {
-		url          string
-		sponsorBlock bool
-		bitrate      int
-		wantRuns     int32
+		url      string
+		bitrate  int
+		wantRuns int32
 	}{
-		{"https://www.youtube.com/watch?v=cacheResul1", false, 128000, 1},
-		{"https://www.youtube.com/watch?v=cacheResul1", false, 128000, 1},
-		{"https://music.youtube.com/watch?v=cacheResul1", false, 128000, 1},
-		{"https://www.youtube.com/watch?v=cacheResul1", false, 32000, 2},
-		{"https://www.youtube.com/watch?v=cacheResul1", true, 128000, 3},
-		{"https://www.youtube.com/watch?v=cacheResul1", false, 128000, 3},
+		{"https://www.youtube.com/watch?v=cacheResul1", 128000, 1},
+		{"https://www.youtube.com/watch?v=cacheResul1", 128000, 1},
+		{"https://music.youtube.com/watch?v=cacheResul1", 128000, 1},
+		{"https://www.youtube.com/watch?v=cacheResul1", 32000, 2},
+		{"https://www.youtube.com/watch?v=cacheResul1", 128000, 2},
 	}
 	for i := range steps {
 		step := &steps[i]
-		t.Cleanup(func() { youtube.InvalidateStreamURL(step.url, step.sponsorBlock, step.bitrate) })
-		if _, err := youtube.GetStreamURLContext(context.Background(), step.url, step.sponsorBlock, step.bitrate); err != nil {
+		t.Cleanup(func() { youtube.InvalidateStreamURL(step.url, step.bitrate) })
+		if _, err := youtube.GetStreamURLContext(context.Background(), step.url, step.bitrate); err != nil {
 			t.Fatalf("GetStreamURLContext returned %v, want %v", err, nil)
 		}
 		if got := runs.Load(); got != step.wantRuns {
@@ -76,17 +74,17 @@ func TestGetStreamURLCachesResult(t *testing.T) {
 
 func TestGetStreamURLSkipsFailedResult(t *testing.T) {
 	var runs atomic.Int32
-	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, bool, int) (string, error) {
+	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, int) (string, error) {
 		if runs.Add(1) == 1 {
 			return "", errors.New("video unavailable")
 		}
 		return "https://rr1.googlevideo.com/videoplayback?id=retried", nil
 	})
 	const url = "https://www.youtube.com/watch?v=skipFailed1"
-	t.Cleanup(func() { youtube.InvalidateStreamURL(url, false, 128000) })
+	t.Cleanup(func() { youtube.InvalidateStreamURL(url, 128000) })
 
 	for range 3 {
-		_, _ = youtube.GetStreamURLContext(context.Background(), url, false, 128000)
+		_, _ = youtube.GetStreamURLContext(context.Background(), url, 128000)
 	}
 
 	if got := runs.Load(); got != 2 {
@@ -96,15 +94,15 @@ func TestGetStreamURLSkipsFailedResult(t *testing.T) {
 
 func TestGetStreamURLExpiredResult(t *testing.T) {
 	var runs atomic.Int32
-	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, bool, int) (string, error) {
+	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, int) (string, error) {
 		runs.Add(1)
 		return "https://rr1.googlevideo.com/videoplayback?expire=1000000000&id=expired", nil
 	})
 	const url = "https://www.youtube.com/watch?v=expiredRes1"
-	t.Cleanup(func() { youtube.InvalidateStreamURL(url, false, 128000) })
+	t.Cleanup(func() { youtube.InvalidateStreamURL(url, 128000) })
 
 	for range 2 {
-		_, _ = youtube.GetStreamURLContext(context.Background(), url, false, 128000)
+		_, _ = youtube.GetStreamURLContext(context.Background(), url, 128000)
 	}
 
 	if got := runs.Load(); got != 2 {
@@ -113,11 +111,11 @@ func TestGetStreamURLExpiredResult(t *testing.T) {
 }
 
 func TestGetStreamURLFetchPanic(t *testing.T) {
-	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, bool, int) (string, error) {
+	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, int) (string, error) {
 		panic("stream URL fetch")
 	})
 
-	if _, err := youtube.GetStreamURLContext(context.Background(), "https://www.youtube.com/watch?v=fetchPanic1", false, 128000); err == nil {
+	if _, err := youtube.GetStreamURLContext(context.Background(), "https://www.youtube.com/watch?v=fetchPanic1", 128000); err == nil {
 		t.Error("GetStreamURLContext returned nil, want an error after a panic")
 	}
 }
@@ -125,22 +123,22 @@ func TestGetStreamURLFetchPanic(t *testing.T) {
 func TestGetStreamURLWaiterCancel(t *testing.T) {
 	var runs atomic.Int32
 	release := make(chan struct{})
-	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, bool, int) (string, error) {
+	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, int) (string, error) {
 		runs.Add(1)
 		<-release
 		return "https://rr1.googlevideo.com/videoplayback?id=waited", nil
 	})
 	const url = "https://www.youtube.com/watch?v=waiterCanc1"
-	t.Cleanup(func() { youtube.InvalidateStreamURL(url, false, 128000) })
+	t.Cleanup(func() { youtube.InvalidateStreamURL(url, 128000) })
 
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(50*time.Millisecond, cancel)
-	if _, err := youtube.GetStreamURLContext(ctx, url, false, 128000); errors.Is(err, context.Canceled) == false {
+	if _, err := youtube.GetStreamURLContext(ctx, url, 128000); errors.Is(err, context.Canceled) == false {
 		t.Errorf("GetStreamURLContext returned %v, want %v", err, context.Canceled)
 	}
 
 	close(release)
-	if _, err := youtube.GetStreamURLContext(context.Background(), url, false, 128000); err != nil {
+	if _, err := youtube.GetStreamURLContext(context.Background(), url, 128000); err != nil {
 		t.Errorf("GetStreamURLContext returned %v, want %v", err, nil)
 	}
 	if got := runs.Load(); got != 1 {
@@ -150,16 +148,16 @@ func TestGetStreamURLWaiterCancel(t *testing.T) {
 
 func TestInvalidateStreamURL(t *testing.T) {
 	var runs atomic.Int32
-	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, bool, int) (string, error) {
+	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, int) (string, error) {
 		runs.Add(1)
 		return "https://rr1.googlevideo.com/videoplayback?id=invalidated", nil
 	})
 	const url = "https://www.youtube.com/watch?v=invalidate1"
-	t.Cleanup(func() { youtube.InvalidateStreamURL(url, false, 128000) })
+	t.Cleanup(func() { youtube.InvalidateStreamURL(url, 128000) })
 
-	_, _ = youtube.GetStreamURLContext(context.Background(), url, false, 128000)
-	youtube.InvalidateStreamURL(url, false, 128000)
-	_, _ = youtube.GetStreamURLContext(context.Background(), url, false, 128000)
+	_, _ = youtube.GetStreamURLContext(context.Background(), url, 128000)
+	youtube.InvalidateStreamURL(url, 128000)
+	_, _ = youtube.GetStreamURLContext(context.Background(), url, 128000)
 
 	if got := runs.Load(); got != 2 {
 		t.Errorf("yt-dlp ran %d times, want %d", got, 2)

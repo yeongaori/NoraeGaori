@@ -308,7 +308,7 @@ func GetAudioFormat(bitrate int) string {
 	}
 }
 
-func fetchStreamURLWithYtDlp(url string, sponsorBlock bool, bitrate int) (string, error) {
+func fetchStreamURLWithYtDlp(url string, bitrate int) (string, error) {
 
 	if err := ytCircuitBreaker.canAttempt(); err != nil {
 		logger.Warnf("Circuit breaker open: %v", err)
@@ -316,7 +316,7 @@ func fetchStreamURLWithYtDlp(url string, sponsorBlock bool, bitrate int) (string
 	}
 
 	audioFormat := GetAudioFormat(bitrate)
-	logger.Debugf("Getting stream URL for: %s (SponsorBlock: %v, Format: %s)", url, sponsorBlock, audioFormat)
+	logger.Debugf("Getting stream URL for: %s (Format: %s)", url, audioFormat)
 
 	ctx, cancel := context.WithTimeout(context.Background(), streamURLTimeout)
 	defer cancel()
@@ -330,11 +330,6 @@ func fetchStreamURLWithYtDlp(url string, sponsorBlock bool, bitrate int) (string
 			NoPlaylist()
 		cmd = applyJsRuntime(cmd).
 			Format(audioFormat)
-
-		if sponsorBlock == true {
-			cmd = cmd.SponsorblockMark("all").
-				SponsorblockRemove("sponsor,selfpromo,interaction,intro,outro")
-		}
 
 		logger.Debugf("Running yt-dlp command for: %s", url)
 		result, err := runYtDlp(ctx, cmd, url)

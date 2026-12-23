@@ -55,7 +55,7 @@ func TestGetStreamURLTimeoutSavesNoError(t *testing.T) {
 	writeFakeBinary(t, "exec sleep 5")
 
 	testutil.Swap(t, youtube.HookStreamURLTimeout, 300*time.Millisecond)
-	_, err := youtube.GetStreamURLContext(context.Background(), "https://www.youtube.com/watch?v=SGmfjVIGUcY", false, 128000)
+	_, err := youtube.GetStreamURLContext(context.Background(), "https://www.youtube.com/watch?v=SGmfjVIGUcY", 128000)
 
 	if errors.Is(err, context.DeadlineExceeded) == false {
 		t.Errorf("GetStreamURLContext returned %v, want %v", err, context.DeadlineExceeded)

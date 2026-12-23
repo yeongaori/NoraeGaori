@@ -149,7 +149,7 @@ func TestStartLiveStreamPinnedBuild(t *testing.T) {
 	builds := useFFmpegBuilds(t)
 	pipe := io.NopCloser(strings.NewReader("audio"))
 	var ytdlpBuild *dependency.Binary
-	testutil.Swap(t, player.HookGetLiveStreamPipe, func(_ string, _ bool, _, _ int, ffmpeg *dependency.Binary) (io.ReadCloser, error) {
+	testutil.Swap(t, player.HookGetLiveStreamPipe, func(_ string, _, _ int, ffmpeg *dependency.Binary) (io.ReadCloser, error) {
 		ytdlpBuild = ffmpeg
 		return pipe, nil
 	})
@@ -175,7 +175,7 @@ func TestStartLiveStreamPinnedBuild(t *testing.T) {
 func TestStartLiveStreamFailure(t *testing.T) {
 	builds := useFFmpegBuilds(t)
 	guildPlayer := &player.GuildPlayer{GuildID: "pinlivefail"}
-	testutil.Swap(t, player.HookGetLiveStreamPipe, func(string, bool, int, int, *dependency.Binary) (io.ReadCloser, error) {
+	testutil.Swap(t, player.HookGetLiveStreamPipe, func(string, int, int, *dependency.Binary) (io.ReadCloser, error) {
 		return nil, errFakeStream
 	})
 
@@ -183,7 +183,7 @@ func TestStartLiveStreamFailure(t *testing.T) {
 		t.Fatalf("got %v, want the pipe error", err)
 	}
 
-	*player.HookGetLiveStreamPipe = func(string, bool, int, int, *dependency.Binary) (io.ReadCloser, error) {
+	*player.HookGetLiveStreamPipe = func(string, int, int, *dependency.Binary) (io.ReadCloser, error) {
 		return io.NopCloser(strings.NewReader("")), nil
 	}
 	testutil.Swap(t, player.HookNewAudioStreamPipe, func(string, []string, io.ReadCloser, bool, func()) (player.HookAudioStream, error) {

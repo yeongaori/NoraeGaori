@@ -63,7 +63,7 @@ func PreCacheNext(guildID string, bitrate int) {
 	go func() {
 		defer cancel()
 
-		if err := preCacheSong(ctx, guildID, nextSong, q.Settings().SponsorBlock, bitrate); err != nil {
+		if err := preCacheSong(ctx, guildID, nextSong, bitrate); err != nil {
 			logger.Errorf("Failed to pre-cache %s: %v", nextSong.Title(), err)
 			preCacheStoreMu.Lock()
 			if preCacheStore[cacheKey] == claim {
@@ -76,10 +76,10 @@ func PreCacheNext(guildID string, bitrate int) {
 	}()
 }
 
-func preCacheSong(ctx context.Context, guildID string, song *queue.Song, sponsorBlock bool, bitrate int) error {
+func preCacheSong(ctx context.Context, guildID string, song *queue.Song, bitrate int) error {
 
 	fetchStart := time.Now()
-	streamURL, err := fetchStreamURL(ctx, song.URL(), sponsorBlock, bitrate)
+	streamURL, err := fetchStreamURL(ctx, song.URL(), bitrate)
 	if err != nil && errors.Is(ctx.Err(), context.Canceled) == false {
 		return fmt.Errorf("failed to get stream URL: %w", err)
 	}

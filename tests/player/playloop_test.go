@@ -23,18 +23,18 @@ var errNoStreamURL = errors.New("stream url unavailable")
 func stubStreamURL(t *testing.T, url string, err error) {
 	t.Helper()
 
-	testutil.Swap(t, player.HookFetchStreamURL, func(context.Context, string, bool, int) (string, error) { return url, err })
+	testutil.Swap(t, player.HookFetchStreamURL, func(context.Context, string, int) (string, error) { return url, err })
 }
 
 func countYtDlpRuns(t *testing.T, url string) *atomic.Int32 {
 	t.Helper()
 
 	runs := &atomic.Int32{}
-	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, bool, int) (string, error) {
+	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, int) (string, error) {
 		runs.Add(1)
 		return "https://example.invalid/stream", nil
 	})
-	t.Cleanup(func() { youtube.InvalidateStreamURL(url, false, 128000) })
+	t.Cleanup(func() { youtube.InvalidateStreamURL(url, 128000) })
 
 	return runs
 }
@@ -358,7 +358,7 @@ func TestPlaySingleSongFailureKeepsTarget(t *testing.T) {
 	guildID := "singlefailedtarget"
 	preparedPlayer(t, guildID, 4)
 	ids := queuetest.SongIDs(t, guildID)
-	testutil.Swap(t, player.HookFetchStreamURL, func(context.Context, string, bool, int) (string, error) {
+	testutil.Swap(t, player.HookFetchStreamURL, func(context.Context, string, int) (string, error) {
 		if err := queue.SkipToSong(guildID, ids[2]); err != nil {
 			t.Error(err)
 		}
@@ -486,7 +486,7 @@ func TestPlaySingleSongStopDuringFetch(t *testing.T) {
 	guildID := "singlestopfetch"
 	guildPlayer := preparedPlayer(t, guildID, 1)
 	testutil.Swap(t, player.HookReportStreamFailure, func(string, error) {})
-	testutil.Swap(t, player.HookFetchStreamURL, func(context.Context, string, bool, int) (string, error) {
+	testutil.Swap(t, player.HookFetchStreamURL, func(context.Context, string, int) (string, error) {
 		guildPlayer.HookMu().Lock()
 		defer guildPlayer.HookMu().Unlock()
 		close(*guildPlayer.HookStopChan())

@@ -66,7 +66,7 @@ func TestLeaveDuringLoading(t *testing.T) {
 	testutil.Swap(t, player.HookNewAudioStream, func(string, []string, bool, int, func()) (player.HookAudioStream, error) {
 		return fakeAudioStream(), nil
 	})
-	testutil.Swap(t, player.HookFetchStreamURL, func(context.Context, string, bool, int) (string, error) {
+	testutil.Swap(t, player.HookFetchStreamURL, func(context.Context, string, int) (string, error) {
 		if err := player.HookLeaveInternal(guildID); err != nil {
 			t.Errorf("leave returned %v, want nil", err)
 		}

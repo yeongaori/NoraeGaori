@@ -16,10 +16,10 @@ func TestPlaybackSkipsYtDlpQueue(t *testing.T) {
 		run     func(guildID string, song *queue.Song)
 	}{
 		{"a song start", "slotstart", func(guildID string, song *queue.Song) {
-			_, _, _ = player.HookResolveSongStreamURL(player.GetPlayer(guildID), song, guildID, false, 128000)
+			_, _, _ = player.HookResolveSongStreamURL(player.GetPlayer(guildID), song, guildID, 128000)
 		}},
 		{"a restart", "slotrestart", func(guildID string, song *queue.Song) {
-			_, _ = player.HookResolveRestartURL(guildID, song, false, 128000, "")
+			_, _ = player.HookResolveRestartURL(guildID, song, 128000, "")
 		}},
 		{"a crossfade restart", "slotcrossfade", func(guildID string, song *queue.Song) {
 			cs := player.HookNewCrossfadeState()

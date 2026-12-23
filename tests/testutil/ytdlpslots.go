@@ -19,9 +19,9 @@ func FillYtDlpSlots(t *testing.T) func() {
 	started := make(chan struct{}, youtube.HookSharedYtDlpSlotCount)
 	blocked := make(chan struct{})
 	previous := *youtube.HookRunYtDlpStreamURL
-	Swap(t, youtube.HookRunYtDlpStreamURL, func(url string, sponsorBlock bool, bitrate int) (string, error) {
+	Swap(t, youtube.HookRunYtDlpStreamURL, func(url string, bitrate int) (string, error) {
 		if strings.Contains(url, "fillSlots") == false {
-			return previous(url, sponsorBlock, bitrate)
+			return previous(url, bitrate)
 		}
 		started <- struct{}{}
 		<-blocked
@@ -31,7 +31,7 @@ func FillYtDlpSlots(t *testing.T) func() {
 	var fills sync.WaitGroup
 	for i := range youtube.HookSharedYtDlpSlotCount {
 		fills.Go(func() {
-			_, _ = youtube.GetStreamURLContext(context.Background(), fmt.Sprintf("https://www.youtube.com/watch?v=fillSlots%02d", i), false, 128000)
+			_, _ = youtube.GetStreamURLContext(context.Background(), fmt.Sprintf("https://www.youtube.com/watch?v=fillSlots%02d", i), 128000)
 		})
 	}
 	release := sync.OnceFunc(func() {

@@ -80,8 +80,8 @@ func (cs *crossfadeState) refetchNextStream(player *GuildPlayer) {
 			return
 		}
 
-		youtube.InvalidateStreamURL(next.URL(), q.Settings().SponsorBlock, bitrate)
-		freshURL, err := youtube.GetStreamURLContext(youtube.WithPlaybackPriority(context.Background()), next.URL(), q.Settings().SponsorBlock, bitrate)
+		youtube.InvalidateStreamURL(next.URL(), bitrate)
+		freshURL, err := youtube.GetStreamURLContext(youtube.WithPlaybackPriority(context.Background()), next.URL(), bitrate)
 		if err != nil {
 			cs.scope.Debugf("refetch failed for song ID %d in guild %s: %v", songID, guildID, err)
 			return

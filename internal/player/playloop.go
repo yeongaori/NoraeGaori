@@ -127,7 +127,7 @@ func markPlayerLoading(player *GuildPlayer, guildID string) bool {
 	return true
 }
 
-func resolveSongStreamURL(player *GuildPlayer, song *queue.Song, guildID string, sponsorBlock bool, bitrate int) (string, bool, error) {
+func resolveSongStreamURL(player *GuildPlayer, song *queue.Song, guildID string, bitrate int) (string, bool, error) {
 	player.mu.Lock()
 	hasPending := player.PendingStream != nil && player.PendingStream.SongID == song.ID() && song.SeekTime() == 0
 	player.mu.Unlock()
@@ -147,7 +147,7 @@ func resolveSongStreamURL(player *GuildPlayer, song *queue.Song, guildID string,
 		return cached, hasPending, nil
 	}
 
-	streamURL, err := fetchStreamURL(youtube.WithPlaybackPriority(context.Background()), song.URL(), sponsorBlock, bitrate)
+	streamURL, err := fetchStreamURL(youtube.WithPlaybackPriority(context.Background()), song.URL(), bitrate)
 	return streamURL, hasPending, err
 }
 
@@ -267,7 +267,7 @@ func playSingleSong(session *discordgo.Session, guildID string) playResult {
 
 	p.bitrate = lookupVoiceChannelBitrate(session, p.queue.VoiceChannelID())
 
-	streamURL, hasPending, streamErr := resolveSongStreamURL(p.player, p.song, guildID, p.queue.Settings().SponsorBlock, p.bitrate)
+	streamURL, hasPending, streamErr := resolveSongStreamURL(p.player, p.song, guildID, p.bitrate)
 	if streamErr != nil {
 		return p.handleStreamURLError(streamErr)
 	}
@@ -481,7 +481,7 @@ func (p *songPlayback) takeRestartRequest() (string, bool) {
 }
 
 func (p *songPlayback) restart(restartReason string) bool {
-	restartURL, restartErr := resolveRestartURL(p.guildID, p.song, p.queue.Settings().SponsorBlock, p.bitrate, p.streamURL)
+	restartURL, restartErr := resolveRestartURL(p.guildID, p.song, p.bitrate, p.streamURL)
 	if restartErr != nil {
 		logger.Warnf("Failed to resolve stream URL for %s: %v", restartReason, restartErr)
 		return false
@@ -521,7 +521,7 @@ func (p *songPlayback) handleFailure(err error) playResult {
 	}
 
 	if isVoiceError == false {
-		youtube.InvalidateStreamURL(p.song.URL(), p.queue.Settings().SponsorBlock, p.bitrate)
+		youtube.InvalidateStreamURL(p.song.URL(), p.bitrate)
 	}
 
 	logger.Errorf("Playback error: %v", err)

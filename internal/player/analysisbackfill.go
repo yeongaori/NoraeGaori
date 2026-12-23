@@ -261,15 +261,10 @@ func analyzeBackfillItem(ctx context.Context, guildID string, item *backfillItem
 			return nil
 		}
 
-		sponsorBlock := false
-		if q, err := queue.GetQueue(guildID, false); err == nil && q != nil {
-			sponsorBlock = q.Settings().SponsorBlock
-		}
-
 		songCtx, cancel := context.WithTimeout(ctx, analysisBackfillTimeout)
 		defer cancel()
 
-		streamURL, err := fetchBackfillStreamURL(songCtx, song.URL(), sponsorBlock, bitrate)
+		streamURL, err := fetchBackfillStreamURL(songCtx, song.URL(), bitrate)
 		if err != nil {
 			if ctx.Err() == nil {
 				markAnalysisFailed(song.URL(), item.segment)

@@ -108,9 +108,9 @@ func downloadRateLimitArg() (string, bool) {
 	return fmt.Sprintf("%.2fM", limitMbps/8.0), true
 }
 
-func streamPipeArgs(url string, sponsorBlock bool, bitrate, seekTime int, ffmpeg *dependency.Binary) []string {
+func streamPipeArgs(url string, bitrate, seekTime int, ffmpeg *dependency.Binary) []string {
 	audioFormat := GetAudioFormat(bitrate)
-	logger.Debugf("Creating stream pipe for: %s (SponsorBlock: %v, Format: %s)", url, sponsorBlock, audioFormat)
+	logger.Debugf("Creating stream pipe for: %s (Format: %s)", url, audioFormat)
 
 	args := []string{
 		"--no-warnings",
@@ -128,13 +128,6 @@ func streamPipeArgs(url string, sponsorBlock bool, bitrate, seekTime int, ffmpeg
 	if rateLimit, limited := downloadRateLimitArg(); limited == true {
 		args = append(args, "--limit-rate", rateLimit)
 		logger.Debugf("Applying download rate limit: %s MB/s", rateLimit)
-	}
-
-	if sponsorBlock == true {
-		args = append(args,
-			"--sponsorblock-mark", "all",
-			"--sponsorblock-remove", "sponsor,selfpromo,interaction,intro,outro",
-		)
 	}
 
 	if seekTime > 0 {
@@ -174,14 +167,14 @@ func logStderrUntilClosed(ctx context.Context, stderrPipe io.ReadCloser) chan st
 	return stderrDone
 }
 
-func GetStreamPipe(url string, sponsorBlock bool, bitrate int, seekTime int, ffmpeg *dependency.Binary) (*StreamPipe, error) {
+func GetStreamPipe(url string, bitrate int, seekTime int, ffmpeg *dependency.Binary) (*StreamPipe, error) {
 
 	if err := ytCircuitBreaker.canAttempt(); err != nil {
 		logger.Warnf("Circuit breaker open: %v", err)
 		return nil, err
 	}
 
-	args := streamPipeArgs(url, sponsorBlock, bitrate, seekTime, ffmpeg)
+	args := streamPipeArgs(url, bitrate, seekTime, ffmpeg)
 
 	ctx, cancel := context.WithCancel(context.Background())
 

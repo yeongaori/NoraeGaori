@@ -113,7 +113,7 @@ func TestClearAnnouncedRemovedSong(t *testing.T) {
 func TestResolveRestartURLReuses(t *testing.T) {
 	song := queue.CreateSong(&queue.SongFields{ID: 1, URL: "https://example.invalid/watch?v=check"})
 
-	got, err := player.HookResolveRestartURL("check-restart-guild", song, false, 96000, "https://cdn.invalid/existing")
+	got, err := player.HookResolveRestartURL("check-restart-guild", song, 96000, "https://cdn.invalid/existing")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -127,7 +127,7 @@ func TestResolveRestartURLRefetches(t *testing.T) {
 	runs := countYtDlpRuns(t, song.URL())
 
 	for range 2 {
-		if _, err := player.HookResolveRestartURL("check-restart-guild", song, false, 128000, ""); err != nil {
+		if _, err := player.HookResolveRestartURL("check-restart-guild", song, 128000, ""); err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 	}
@@ -140,7 +140,7 @@ func TestResolveRestartURLRefetches(t *testing.T) {
 func TestResolveRestartURLLive(t *testing.T) {
 	song := queue.CreateSong(&queue.SongFields{ID: 2, URL: "https://example.invalid/watch?v=live", IsLive: true})
 
-	got, err := player.HookResolveRestartURL("check-restart-guild", song, false, 96000, "")
+	got, err := player.HookResolveRestartURL("check-restart-guild", song, 96000, "")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

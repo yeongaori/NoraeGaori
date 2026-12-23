@@ -98,9 +98,9 @@ func TestGetStreamURLPassesCookies(t *testing.T) {
 	writeFakeBinary(t, testutil.SaveCookiesScript)
 	testutil.UseYouTubeCookies(t)
 	const url = "https://www.youtube.com/watch?v=withCookies"
-	t.Cleanup(func() { youtube.InvalidateStreamURL(url, false, 128000) })
+	t.Cleanup(func() { youtube.InvalidateStreamURL(url, 128000) })
 
-	if _, err := youtube.GetStreamURLContext(context.Background(), url, false, 128000); err != nil {
+	if _, err := youtube.GetStreamURLContext(context.Background(), url, 128000); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -113,7 +113,7 @@ func TestGetStreamPipeRemovesCookies(t *testing.T) {
 	writeFakeBinary(t, testutil.SaveCookiesScript+"\nexec sleep 5")
 	testutil.UseYouTubeCookies(t)
 
-	pipe, err := youtube.GetStreamPipe("https://www.youtube.com/watch?v=withCookies", false, 128000, 0, nil)
+	pipe, err := youtube.GetStreamPipe("https://www.youtube.com/watch?v=withCookies", 128000, 0, nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -134,7 +134,7 @@ func TestGetStreamPipeFailedStart(t *testing.T) {
 	tempDir := t.TempDir()
 	t.Setenv("TMPDIR", tempDir)
 
-	pipe, err := youtube.GetStreamPipe("https://www.youtube.com/watch?v=withCookies", false, 128000, 0, nil)
+	pipe, err := youtube.GetStreamPipe("https://www.youtube.com/watch?v=withCookies", 128000, 0, nil)
 	if err == nil {
 		_ = pipe.Close()
 		t.Fatal("Expected error but got none")

@@ -45,18 +45,18 @@ func TestYtDlpRunsAreLimited(t *testing.T) {
 
 func TestPlaybackSkipsYtDlpQueue(t *testing.T) {
 	var runs atomic.Int32
-	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, bool, int) (string, error) {
+	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, int) (string, error) {
 		runs.Add(1)
 		return "https://rr1.googlevideo.com/videoplayback?id=priority", nil
 	})
 	const url = "https://www.youtube.com/watch?v=skipsQueue1"
-	t.Cleanup(func() { youtube.InvalidateStreamURL(url, false, 128000) })
+	t.Cleanup(func() { youtube.InvalidateStreamURL(url, 128000) })
 	release := testutil.FillYtDlpSlots(t)
 
 	queued := make(chan struct{})
 	go func() {
 		defer close(queued)
-		_, _ = youtube.GetStreamURLContext(context.Background(), url, false, 128000)
+		_, _ = youtube.GetStreamURLContext(context.Background(), url, 128000)
 	}()
 	time.Sleep(50 * time.Millisecond)
 	if got := runs.Load(); got != 0 {
@@ -65,7 +65,7 @@ func TestPlaybackSkipsYtDlpQueue(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	if _, err := youtube.GetStreamURLContext(youtube.WithPlaybackPriority(ctx), url, false, 128000); err != nil {
+	if _, err := youtube.GetStreamURLContext(youtube.WithPlaybackPriority(ctx), url, 128000); err != nil {
 		t.Error("playback waited behind the queued yt-dlp runs")
 	}
 
@@ -77,18 +77,18 @@ func TestPlaybackSkipsYtDlpQueue(t *testing.T) {
 }
 
 func TestGetStreamURLCancelInQueue(t *testing.T) {
-	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, bool, int) (string, error) {
+	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, int) (string, error) {
 		return "https://rr1.googlevideo.com/videoplayback?id=queued", nil
 	})
 	const url = "https://www.youtube.com/watch?v=cancelQueu1"
-	t.Cleanup(func() { youtube.InvalidateStreamURL(url, false, 128000) })
+	t.Cleanup(func() { youtube.InvalidateStreamURL(url, 128000) })
 	release := testutil.FillYtDlpSlots(t)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(50*time.Millisecond, cancel)
 	timer := time.AfterFunc(2*time.Second, release)
 
-	if _, err := youtube.GetStreamURLContext(ctx, url, false, 128000); errors.Is(err, context.Canceled) == false {
+	if _, err := youtube.GetStreamURLContext(ctx, url, 128000); errors.Is(err, context.Canceled) == false {
 		t.Errorf("GetStreamURLContext returned %v, want %v", err, context.Canceled)
 	}
 	if timer.Stop() == false {
@@ -112,9 +112,9 @@ func TestYtDlpTimeoutSkipsQueue(t *testing.T) {
 
 func TestYtDlpSlotReleasedOnJoin(t *testing.T) {
 	const url = "https://www.youtube.com/watch?v=slotOnJoin1"
-	t.Cleanup(func() { youtube.InvalidateStreamURL(url, false, 128000) })
+	t.Cleanup(func() { youtube.InvalidateStreamURL(url, 128000) })
 	unblock := make(chan struct{})
-	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, bool, int) (string, error) {
+	testutil.Swap(t, youtube.HookRunYtDlpStreamURL, func(string, int) (string, error) {
 		<-unblock
 		return "https://rr1.googlevideo.com/videoplayback?id=joined", nil
 	})
@@ -123,13 +123,13 @@ func TestYtDlpSlotReleasedOnJoin(t *testing.T) {
 	queued := make(chan struct{})
 	go func() {
 		defer close(queued)
-		_, _ = youtube.GetStreamURLContext(context.Background(), url, false, 128000)
+		_, _ = youtube.GetStreamURLContext(context.Background(), url, 128000)
 	}()
 	time.Sleep(50 * time.Millisecond)
 	playback := make(chan struct{})
 	go func() {
 		defer close(playback)
-		_, _ = youtube.GetStreamURLContext(youtube.WithPlaybackPriority(context.Background()), url, false, 128000)
+		_, _ = youtube.GetStreamURLContext(youtube.WithPlaybackPriority(context.Background()), url, 128000)
 	}()
 	time.Sleep(50 * time.Millisecond)
 	release()
@@ -156,17 +156,17 @@ func TestYtDlpSlotReleasedOnJoin(t *testing.T) {
 func TestYtDlpSlotReleased(t *testing.T) {
 	const url = "https://www.youtube.com/watch?v=slotReleas1"
 	fetch := func(ctx context.Context) {
-		_, _ = youtube.GetStreamURLContext(ctx, url, false, 128000)
+		_, _ = youtube.GetStreamURLContext(ctx, url, 128000)
 	}
 
 	cases := []struct {
 		name   string
-		stream func(string, bool, int) (string, error)
+		stream func(string, int) (string, error)
 		run    func()
 	}{
-		{"a failed fetch", func(string, bool, int) (string, error) { return "", errors.New("video unavailable") }, func() { fetch(context.Background()) }},
-		{"a panicking fetch", func(string, bool, int) (string, error) { panic("stream URL fetch") }, func() { fetch(context.Background()) }},
-		{"a playback fetch", func(string, bool, int) (string, error) { return "", errors.New("video unavailable") }, func() { fetch(youtube.WithPlaybackPriority(context.Background())) }},
+		{"a failed fetch", func(string, int) (string, error) { return "", errors.New("video unavailable") }, func() { fetch(context.Background()) }},
+		{"a panicking fetch", func(string, int) (string, error) { panic("stream URL fetch") }, func() { fetch(context.Background()) }},
+		{"a playback fetch", func(string, int) (string, error) { return "", errors.New("video unavailable") }, func() { fetch(youtube.WithPlaybackPriority(context.Background())) }},
 		{"a finished run", nil, func() {
 			_, finish := youtube.HookCreateYtDlpContext(time.Second)
 			finish()

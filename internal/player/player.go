@@ -140,8 +140,8 @@ var (
 
 	playCurrentSong func(*discordgo.Session, string) playResult
 
-	getLiveStreamPipe = func(url string, sponsorBlock bool, bitrate, seekTime int, ffmpeg *dependency.Binary) (io.ReadCloser, error) {
-		return youtube.GetStreamPipe(url, sponsorBlock, bitrate, seekTime, ffmpeg)
+	getLiveStreamPipe = func(url string, bitrate, seekTime int, ffmpeg *dependency.Binary) (io.ReadCloser, error) {
+		return youtube.GetStreamPipe(url, bitrate, seekTime, ffmpeg)
 	}
 
 	fetchStreamURL = youtube.GetStreamURLContext

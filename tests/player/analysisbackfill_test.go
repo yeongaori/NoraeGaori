@@ -41,10 +41,10 @@ func installBackfillFake(t *testing.T) *backfillFake {
 			return &analysis.TrackAnalysis{BPM: 120, PeriodSec: 0.5, Duration: 90}, nil
 		},
 	}
-	testutil.Swap(t, player.HookFetchBackfillStreamURL, func(_ context.Context, url string, _ bool, _ int) (string, error) {
+	testutil.Swap(t, player.HookFetchBackfillStreamURL, func(_ context.Context, url string, _ int) (string, error) {
 		return url, nil
 	})
-	testutil.Swap(t, player.HookFetchStreamURL, func(_ context.Context, url string, _ bool, _ int) (string, error) {
+	testutil.Swap(t, player.HookFetchStreamURL, func(_ context.Context, url string, _ int) (string, error) {
 		return url, nil
 	})
 	testutil.Swap(t, player.HookAnalyzeSegment, func(ctx context.Context, streamURL string, startSec float64, seconds int) (*analysis.TrackAnalysis, error) {
@@ -266,7 +266,7 @@ func TestPreCacheSongMarksPending(t *testing.T) {
 
 	done := make(chan error, 1)
 	go func() {
-		done <- player.HookPreCacheSong(context.Background(), guildID, songs[1], false, 128000)
+		done <- player.HookPreCacheSong(context.Background(), guildID, songs[1], 128000)
 	}()
 	waitForReads(t, fake, 1)
 	if got := player.PendingAnalyses(guildID); got[songs[1].ID()] != 1 || len(got) != 1 {
@@ -366,7 +366,7 @@ func TestPreCacheNextReadsUnderLock(t *testing.T) {
 	enableAutoMix(t, guildID)
 	t.Cleanup(func() { player.ClearPreCache(guildID) })
 	installBackfillFake(t)
-	testutil.Swap(t, player.HookFetchStreamURL, func(_ context.Context, url string, _ bool, _ int) (string, error) {
+	testutil.Swap(t, player.HookFetchStreamURL, func(_ context.Context, url string, _ int) (string, error) {
 		time.Sleep(10 * time.Millisecond)
 		return url, nil
 	})

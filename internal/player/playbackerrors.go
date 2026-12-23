@@ -101,13 +101,13 @@ func clearAnnounced(guildID string) {
 	delete(announcedSongs, guildID)
 }
 
-func resolveRestartURL(guildID string, song *queue.Song, sponsorBlock bool, bitrate int, current string) (string, error) {
+func resolveRestartURL(guildID string, song *queue.Song, bitrate int, current string) (string, error) {
 	if current != "" || song.IsLive() == true {
 		return current, nil
 	}
 	invalidatePreCache(guildID, song.ID())
-	youtube.InvalidateStreamURL(song.URL(), sponsorBlock, bitrate)
-	return fetchStreamURL(youtube.WithPlaybackPriority(context.Background()), song.URL(), sponsorBlock, bitrate)
+	youtube.InvalidateStreamURL(song.URL(), bitrate)
+	return fetchStreamURL(youtube.WithPlaybackPriority(context.Background()), song.URL(), bitrate)
 }
 
 func clearRetryCount(guildID, songURL string) {

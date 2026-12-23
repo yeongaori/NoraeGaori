@@ -68,11 +68,11 @@ func stubQueuedPreCache(t *testing.T, guildID string) {
 
 	testutil.Swap(t, player.HookPreCacheNext, player.PreCacheNext)
 	testutil.Swap(t, player.HookAnalysisBackfillGap, 0)
-	testutil.Swap(t, player.HookFetchStreamURL, func(_ context.Context, url string, _ bool, _ int) (string, error) {
+	testutil.Swap(t, player.HookFetchStreamURL, func(_ context.Context, url string, _ int) (string, error) {
 		time.Sleep(20 * time.Millisecond)
 		return url, nil
 	})
-	testutil.Swap(t, player.HookFetchBackfillStreamURL, func(_ context.Context, url string, _ bool, _ int) (string, error) {
+	testutil.Swap(t, player.HookFetchBackfillStreamURL, func(_ context.Context, url string, _ int) (string, error) {
 		return url, nil
 	})
 	testutil.Swap(t, player.HookAnalyzeSegment, func(_ context.Context, _ string, startSec float64, _ int) (*analysis.TrackAnalysis, error) {
