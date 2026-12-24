@@ -10,12 +10,14 @@ import (
 	"noraegaori/internal/audio/analysis"
 	"noraegaori/internal/audio/dsp"
 	"os/exec"
+	"sync"
 	"time"
 
 	"noraegaori/internal/dependency"
 	"noraegaori/internal/logger"
 	"noraegaori/internal/priority"
 	"noraegaori/internal/queue"
+	"noraegaori/internal/youtube"
 )
 
 const (
@@ -78,8 +80,16 @@ func PreCacheNext(guildID string, bitrate int) {
 
 func preCacheSong(ctx context.Context, guildID string, song *queue.Song, bitrate int) error {
 
+	var segments []youtube.SkipSegment
+	var hasSegments bool
+	var lookup sync.WaitGroup
+	lookup.Go(func() {
+		segments, hasSegments = lookupSkipSegments(ctx, guildID, song)
+	})
+
 	fetchStart := time.Now()
 	streamURL, err := fetchStreamURL(ctx, song.URL(), bitrate)
+	lookup.Wait()
 	if err != nil && errors.Is(ctx.Err(), context.Canceled) == false {
 		return fmt.Errorf("failed to get stream URL: %w", err)
 	}
@@ -94,6 +104,8 @@ func preCacheSong(ctx context.Context, guildID string, song *queue.Song, bitrate
 		return nil
 	}
 	cache.StreamURL = streamURL
+	cache.SkipSegments = segments
+	cache.HasSkipSegments = hasSegments
 	preCacheStoreMu.Unlock()
 
 	logger.Debugf("Cached stream URL for: %s (fetched in %.1fs)", song.Title(), time.Since(fetchStart).Seconds())

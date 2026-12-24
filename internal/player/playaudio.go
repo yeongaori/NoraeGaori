@@ -108,10 +108,10 @@ func fadeOutGainAt(frame, startFrame, frames int) (float64, bool) {
 	return dsp.QSinOut(float64(frame-startFrame) / float64(frames)), true
 }
 
-func openPlaybackStream(player *GuildPlayer, song *queue.Song, streamURL string, seekTime, bitrate int, normalization, collectTail bool, bufSize int) (audioStream, error) {
+func openPlaybackStream(player *GuildPlayer, song *queue.Song, streamURL string, part songPart, bitrate int, normalization bool, fade *fadeSettings) (audioStream, error) {
 	if song.IsLive() == true {
 		logger.Debugf("Opening live yt-dlp pipe for guild: %s", player.GuildID)
-		return player.startLiveStream(song.URL(), bitrate, normalization, collectTail)
+		return player.startLiveStream(song.URL(), bitrate, normalization, false)
 	}
 
 	if streamURL == "" {
@@ -125,9 +125,11 @@ func openPlaybackStream(player *GuildPlayer, song *queue.Song, streamURL string,
 		"-reconnect_delay_max", "5",
 	}
 
-	if seekTime > 0 {
-		seekSeconds := float64(seekTime) / 1000.0
-		args = append(args, "-ss", fmt.Sprintf("%.3f", seekSeconds))
+	if part.startSec > 0 {
+		args = append(args, "-ss", fmt.Sprintf("%.3f", part.startSec))
+	}
+	if part.endSec > 0 {
+		args = append(args, "-to", fmt.Sprintf("%.3f", part.endSec))
 	}
 
 	args = append(args, "-i", streamURL)
@@ -143,7 +145,8 @@ func openPlaybackStream(player *GuildPlayer, song *queue.Song, streamURL string,
 		"pipe:1",
 	)
 
-	return player.startStream(args, collectTail, bufSize)
+	collectTail := (fade.autoMix == true || fade.trimSilence == true) && part.hasNext == false
+	return player.startStream(args, collectTail, bufSizeFor(fade))
 }
 
 func acquireOpusEncoder(resumeMode bool, pending *PendingStream, bitrate int, guildID string) (*opus.Encoder, error) {
@@ -192,7 +195,7 @@ func classifyDrain(stream audioStream, song *queue.Song, sentFrames, frameOffset
 }
 
 func offsetEndState(es *ffmpeg.EndState, frameOffset int) *ffmpeg.EndState {
-	if frameOffset <= 0 {
+	if frameOffset == 0 {
 		return es
 	}
 
@@ -204,7 +207,7 @@ func offsetEndState(es *ffmpeg.EndState, frameOffset int) *ffmpeg.EndState {
 	}
 }
 
-func playAudio(player *GuildPlayer, song *queue.Song, streamURL string, seekTime int, normalization bool, bitrate int, firstFrameCh chan<- struct{}, fade *fadeSettings, announceNext func(*queue.Song)) error {
+func playAudio(player *GuildPlayer, song *queue.Song, streamURL string, skipSegments []youtube.SkipSegment, seekTime int, normalization bool, bitrate int, firstFrameCh chan<- struct{}, fade *fadeSettings, announceNext func(*queue.Song)) error {
 	logger.Debugf("Entered function for guild: %s", player.GuildID)
 
 	stopCh := player.currentStopChan()
@@ -212,11 +215,10 @@ func playAudio(player *GuildPlayer, song *queue.Song, streamURL string, seekTime
 	defer signalPlaybackDone(player)
 	defer clearFadeFlags(player)
 
-	guildID := markPlaybackStarted(player, song, seekTime)
+	part, _ := findNextPart(skipSegments, float64(seekTime)/1000, songSeconds(song))
+	guildID := markPlaybackStarted(player, song, part.startMs())
 
 	retries := notifySongStart(guildID, song)
-
-	collectTail := (fade.autoMix == true || fade.trimSilence == true) && song.IsLive() == false
 
 	stream, resumed := adoptPendingStream(player, song, seekTime, fade)
 
@@ -225,7 +227,7 @@ func playAudio(player *GuildPlayer, song *queue.Song, streamURL string, seekTime
 	}
 
 	if stream == nil {
-		opened, openErr := openPlaybackStream(player, song, streamURL, seekTime, bitrate, normalization, collectTail, bufSizeFor(fade))
+		opened, openErr := openPlaybackStream(player, song, streamURL, part, bitrate, normalization, fade)
 		if openErr != nil {
 			return openErr
 		}
@@ -263,7 +265,7 @@ func playAudio(player *GuildPlayer, song *queue.Song, streamURL string, seekTime
 
 	defer player.transitionArmed.Store(false)
 
-	session = createPlaybackSession(player, song, stopCh, stream, opusEncoder, resumed, seekTime, normalization, bitrate, fade)
+	session = createPlaybackSession(player, song, streamURL, skipSegments, part, stopCh, stream, opusEncoder, resumed, seekTime, normalization, bitrate, fade)
 	return session.run(firstFrameCh, announceNext)
 }
 
@@ -353,10 +355,10 @@ func adoptPendingStream(player *GuildPlayer, song *queue.Song, seekTime int, fad
 	return pending.Stream, pending
 }
 
-func createPlaybackSession(player *GuildPlayer, song *queue.Song, stopCh chan struct{}, stream audioStream, opusEncoder *opus.Encoder, resumed *PendingStream, seekTime int, normalization bool, bitrate int, fade *fadeSettings) *playbackSession {
+func createPlaybackSession(player *GuildPlayer, song *queue.Song, streamURL string, skipSegments []youtube.SkipSegment, part songPart, stopCh chan struct{}, stream audioStream, opusEncoder *opus.Encoder, resumed *PendingStream, seekTime int, normalization bool, bitrate int, fade *fadeSettings) *playbackSession {
 	resumeMode := resumed != nil
 	frameOffset := 0
-	baseOffsetMs := seekTime
+	baseOffsetMs := part.startMs()
 	if resumeMode == true {
 		frameOffset = resumed.FramesConsumed
 		baseOffsetMs = int(resumed.StartOffsetSec * 1000)
@@ -371,6 +373,8 @@ func createPlaybackSession(player *GuildPlayer, song *queue.Song, stopCh chan st
 		player:         player,
 		song:           song,
 		guildID:        player.GuildID,
+		streamURL:      streamURL,
+		skipSegments:   skipSegments,
 		stopCh:         stopCh,
 		stream:         stream,
 		opusEncoder:    opusEncoder,
@@ -388,6 +392,7 @@ func createPlaybackSession(player *GuildPlayer, song *queue.Song, stopCh chan st
 		heldFadeInGain: 1.0,
 		replanAllowed:  true,
 	}
+	session.enterPart(part)
 
 	if resumeMode == true && resumed.Tail != nil {
 		session.activeTail = resumed.Tail

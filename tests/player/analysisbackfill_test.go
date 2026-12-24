@@ -422,7 +422,7 @@ func TestSettleTailAnalysisSavesLive(t *testing.T) {
 	live := &analysis.TrackAnalysis{BPM: 128, Duration: 88}
 	es := &ffmpeg.EndState{TotalFrames: 9000, TailStartFrame: 4500, Analysis: live}
 
-	settled := player.HookSettleTailAnalysis(songs[0], es, 2000)
+	settled := player.HookSettleTailAnalysis(songs[0], es, 2000, false)
 	if settled != es || settled.Analysis != live {
 		t.Fatal("a full live ending was replaced, want the stream's own end state kept")
 	}
@@ -443,7 +443,7 @@ func TestSettleTailAnalysisLateSeek(t *testing.T) {
 	live := &analysis.TrackAnalysis{BPM: 131, Duration: 12}
 	es := &ffmpeg.EndState{TotalFrames: 750, TailStartFrame: 0, SilentTailFrames: 3, Analysis: live}
 
-	settled := player.HookSettleTailAnalysis(songs[0], es, 165000)
+	settled := player.HookSettleTailAnalysis(songs[0], es, 165000, false)
 	if settled == es {
 		t.Fatal("the stream's end state was changed in place, want a copy carrying the stored tail")
 	}
@@ -464,7 +464,7 @@ func TestSettleTailAnalysisLateSeek(t *testing.T) {
 func TestSettleTailAnalysisNone(t *testing.T) {
 	songs := seedBackfillQueue(t, "settle-none", "3:00")
 	es := &ffmpeg.EndState{TotalFrames: 100}
-	if settled := player.HookSettleTailAnalysis(songs[0], es, 0); settled != es || settled.Analysis != nil {
+	if settled := player.HookSettleTailAnalysis(songs[0], es, 0, false); settled != es || settled.Analysis != nil {
 		t.Errorf("settled = %+v, want the same end state with no analysis", settled)
 	}
 }

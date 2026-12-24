@@ -50,7 +50,7 @@ func runPlayAudio(t *testing.T, guildPlayer *player.GuildPlayer, song *queue.Son
 
 	done := make(chan error, 1)
 	go func() {
-		done <- player.HookPlayAudio(guildPlayer, song, "fake://url", 0, false, 128000, firstFrameCh, &player.HookFadeSettings{}, func(*queue.Song) {})
+		done <- player.HookPlayAudio(guildPlayer, song, "fake://url", nil, 0, false, 128000, firstFrameCh, &player.HookFadeSettings{}, func(*queue.Song) {})
 	}()
 
 	select {
@@ -124,7 +124,7 @@ func TestPlayAudioBufSize(t *testing.T) {
 		tc := &cases[i]
 		t.Run(tc.name, func(t *testing.T) {
 			opened = 0
-			err := player.HookPlayAudio(guildPlayer, song, "fake://url", 0, false, 128000, make(chan struct{}, 1), player.HookCreateFadeSettings(&tc.fade), func(*queue.Song) {})
+			err := player.HookPlayAudio(guildPlayer, song, "fake://url", nil, 0, false, 128000, make(chan struct{}, 1), player.HookCreateFadeSettings(&tc.fade), func(*queue.Song) {})
 			if err == nil || strings.Contains(err.Error(), "voice connection is nil") == false {
 				t.Fatalf("got %v, want a nil-voice-connection error", err)
 			}
@@ -313,10 +313,8 @@ func TestClassifyDrainPrefersError(t *testing.T) {
 func TestOffsetEndStateUnshifted(t *testing.T) {
 	original := &ffmpeg.EndState{TotalFrames: 100, TailStartFrame: 80, SilentTailFrames: 5}
 
-	for _, offset := range []int{0, -1} {
-		if got := player.HookOffsetEndState(original, offset); got != original {
-			t.Errorf("offset %d returned a copy, want the original untouched", offset)
-		}
+	if got := player.HookOffsetEndState(original, 0); got != original {
+		t.Errorf("offset %d returned a copy, want the original untouched", 0)
 	}
 }
 
@@ -339,6 +337,14 @@ func TestOffsetEndStateShifts(t *testing.T) {
 	}
 	if original.TotalFrames != 100 || original.TailStartFrame != 80 {
 		t.Error("the original end state was modified")
+	}
+
+	later := player.HookOffsetEndState(original, -30)
+	if later.TotalFrames != 130 {
+		t.Errorf("totalFrames = %d, want 130", later.TotalFrames)
+	}
+	if later.TailStartFrame != 110 {
+		t.Errorf("tailStartFrame = %d, want 110", later.TailStartFrame)
 	}
 }
 

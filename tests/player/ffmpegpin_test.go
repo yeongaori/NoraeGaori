@@ -203,7 +203,7 @@ func TestOpenPlaybackStreamPin(t *testing.T) {
 	spawned := captureSpawns(t)
 	guildPlayer := &player.GuildPlayer{GuildID: "pinopen"}
 
-	if _, err := player.HookOpenPlaybackStream(guildPlayer, queue.CreateSong(&queue.SongFields{URL: "https://example.invalid/v"}), "https://example.invalid/stream", 0, 128000, false, false, 1); err != nil {
+	if _, err := player.HookOpenPlaybackStream(guildPlayer, queue.CreateSong(&queue.SongFields{URL: "https://example.invalid/v"}), "https://example.invalid/stream", player.HookCreateSongPart(0, 0, false), 128000, false, &player.HookFadeSettings{}); err != nil {
 		t.Fatalf("openPlaybackStream returned %v, want nil", err)
 	}
 	if len(*spawned) != 1 || (*spawned)[0].binary != builds.current.Path || *guildPlayer.HookFfmpeg().HookLiveStreams() != 1 {

@@ -245,6 +245,7 @@ type songPlayback struct {
 	guildID       string
 	bitrate       int
 	streamURL     string
+	skipSegments  []youtube.SkipSegment
 	hasPending    bool
 	seekTime      int
 	normalization bool
@@ -267,12 +268,9 @@ func playSingleSong(session *discordgo.Session, guildID string) playResult {
 
 	p.bitrate = lookupVoiceChannelBitrate(session, p.queue.VoiceChannelID())
 
-	streamURL, hasPending, streamErr := resolveSongStreamURL(p.player, p.song, guildID, p.bitrate)
-	if streamErr != nil {
-		return p.handleStreamURLError(streamErr)
+	if err := p.resolveStream(); err != nil {
+		return p.handleStreamURLError(err)
 	}
-	p.streamURL = streamURL
-	p.hasPending = hasPending
 
 	if isCurrent, result := p.isStillCurrentSong(); isCurrent == false {
 		return result
@@ -413,7 +411,7 @@ func (p *songPlayback) playUntilDone(firstFrameCh chan struct{}) (playResult, bo
 	}
 	for {
 		logger.Debugf("Calling playAudio for: %s (seekTime: %d, volume: %g, normalization: %v)", p.song.Title(), p.seekTime, p.queue.Settings().Volume, p.normalization)
-		err := playAudio(p.player, p.song, p.streamURL, p.seekTime, p.normalization, p.bitrate, firstFrameCh, &p.fade, announceNext)
+		err := playAudio(p.player, p.song, p.streamURL, p.skipSegments, p.seekTime, p.normalization, p.bitrate, firstFrameCh, &p.fade, announceNext)
 		if err == nil {
 			return playContinue, true
 		}

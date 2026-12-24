@@ -95,6 +95,9 @@ type GuildPlayer struct {
 	lastCommand      string
 	lastCommandAt    time.Time
 	ffmpeg           ffmpegPin
+
+	skipSegments       []youtube.SkipSegment
+	skipSegmentsSongID int
 }
 
 type fadeSettings struct {
@@ -154,6 +157,7 @@ var (
 	announcePlaybackEnd       func(session *discordgo.Session, guildID, reason string, isLeaving bool)
 	announceReconnect         func(session *discordgo.Session, guildID string, song *queue.Song)
 	announceRateLimit         func(session *discordgo.Session, guildID string, song *queue.Song)
+	announceSkipFailure       func(session *discordgo.Session, guildID string, song *queue.Song)
 	rateLimitCooldown         = youtube.RateLimitCooldown
 	dismissLoadingMessage     func(session *discordgo.Session, guildID string)
 	lookupVoiceChannelBitrate func(session *discordgo.Session, channelID string) int
@@ -171,6 +175,7 @@ func init() {
 	announcePlaybackEnd = sendEndMessage
 	announceReconnect = sendReconnectMessage
 	announceRateLimit = sendRateLimitMessage
+	announceSkipFailure = sendSkipFailureMessage
 	dismissLoadingMessage = deleteLoadingMessage
 	lookupVoiceChannelBitrate = readChannelBitrate
 	announceSongError = sendSongErrorMessage
@@ -211,6 +216,9 @@ type PreCache struct {
 	CancelFunc context.CancelFunc
 	Analysis   *analysis.TrackAnalysis
 	FailedAt   time.Time
+
+	SkipSegments    []youtube.SkipSegment
+	HasSkipSegments bool
 }
 
 func IsPlaybackActive(guildID string) bool {

@@ -84,6 +84,7 @@ var HookAnnouncePlaybackCrash = &announcePlaybackCrash
 var HookAnnouncePlaybackEnd = &announcePlaybackEnd
 var HookAnnounceRateLimit = &announceRateLimit
 var HookAnnounceReconnect = &announceReconnect
+var HookAnnounceSkipFailure = &announceSkipFailure
 var HookAnnounceSongError = &announceSongError
 var HookAnnouncedSongs = &announcedSongs
 var HookAnnouncedSongsMu = &announcedSongsMu
@@ -104,7 +105,9 @@ var HookDeliverNowPlaying = deliverNowPlaying
 var HookDismissLoadingMessage = &dismissLoadingMessage
 var HookFadeInGainAt = fadeInGainAt
 var HookFadeOutGainAt = fadeOutGainAt
+var HookFetchSkipSegments = &fetchSkipSegments
 var HookFetchStreamURL = &fetchStreamURL
+var HookFindNextPart = findNextPart
 var HookForgetAutoPause = forgetAutoPause
 var HookGetLiveStreamPipe = &getLiveStreamPipe
 var HookHandlePlaybackError = handlePlaybackError
@@ -183,6 +186,10 @@ func HookCreateGuildPlayer(fields *HookGuildPlayerFields) *GuildPlayer {
 	}
 	player.processorRunning.Store(fields.ProcessorRunning)
 	return player
+}
+
+func HookCreateSongPart(startSec, endSec float64, hasNext bool) songPart {
+	return songPart{startSec: startSec, endSec: endSec, hasNext: hasNext}
 }
 
 func HookCreateFadeSettings(fields *HookFadeSettingsFields) *fadeSettings {

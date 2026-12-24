@@ -104,7 +104,7 @@ func runPlayAudioWithFade(t *testing.T, guildPlayer *player.GuildPlayer, song *q
 
 	done := make(chan error, 1)
 	go func() {
-		done <- player.HookPlayAudio(guildPlayer, song, "fake://url", 0, false, 128000, make(chan struct{}, 1), fade, func(*queue.Song) {})
+		done <- player.HookPlayAudio(guildPlayer, song, "fake://url", nil, 0, false, 128000, make(chan struct{}, 1), fade, func(*queue.Song) {})
 	}()
 
 	select {
@@ -400,7 +400,7 @@ func TestPlayAudioMidSongQueue(t *testing.T) {
 	fade := autoMixFade(64)
 	done := make(chan error, 1)
 	go func() {
-		done <- player.HookPlayAudio(guildPlayer, song, "fake://url", 0, false, 128000, make(chan struct{}, 1), fade, func(*queue.Song) {})
+		done <- player.HookPlayAudio(guildPlayer, song, "fake://url", nil, 0, false, 128000, make(chan struct{}, 1), fade, func(*queue.Song) {})
 	}()
 
 	pushed := 0

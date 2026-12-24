@@ -24,6 +24,7 @@ func TestMain(m *testing.M) {
 	*player.HookAnnouncePlaybackEnd = func(*discordgo.Session, string, string, bool) {}
 	*player.HookAnnounceReconnect = func(*discordgo.Session, string, *queue.Song) {}
 	*player.HookAnnounceRateLimit = func(*discordgo.Session, string, *queue.Song) {}
+	*player.HookAnnounceSkipFailure = func(*discordgo.Session, string, *queue.Song) {}
 	*player.HookDismissLoadingMessage = func(*discordgo.Session, string) {}
 	*player.HookLookupVoiceChannelBitrate = func(*discordgo.Session, string) int { return 128000 }
 	*player.HookAnnounceSongError = func(*discordgo.Session, string, *queue.Song, string) {}

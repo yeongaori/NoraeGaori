@@ -11,9 +11,16 @@ import (
 
 	"noraegaori/internal/logger"
 	"noraegaori/internal/queue"
+	"noraegaori/internal/youtube"
 )
 
 func (s *playbackSession) run(firstFrameCh chan<- struct{}, announceNext func(*queue.Song)) error {
+	defer func() {
+		if s.nextPartStream != nil {
+			s.nextPartStream.Stop()
+		}
+	}()
+
 	for {
 		conn := s.player.currentVoice()
 		s.voice = conn
@@ -26,6 +33,11 @@ func (s *playbackSession) run(firstFrameCh chan<- struct{}, announceNext func(*q
 		select {
 		case pcmData, ok := <-s.stream.PCM():
 			if ok == false {
+				if isSwitched, err := s.switchToNextPart(); err != nil {
+					return err
+				} else if isSwitched == true {
+					continue
+				}
 				if done, err := s.crossfade.finishOnDrain(s.player, conn, s.stopCh, s.opusEncoder, &s.sentFrames); done == true {
 					return err
 				}
@@ -56,6 +68,7 @@ func (s *playbackSession) playFrame(pcmData []int16, firstFrameCh chan<- struct{
 	} else if s.readyToReplan() == true {
 		s.replanTransition()
 	}
+	s.prepareNextPart()
 	s.recheckPreCache()
 
 	s.publishArmed()
@@ -111,6 +124,14 @@ type playbackSession struct {
 	resumeMode    bool
 	fade          fadeSettings
 
+	streamURL        string
+	skipSegments     []youtube.SkipSegment
+	part             songPart
+	nextPart         songPart
+	nextPartStream   audioStream
+	hasTriedNextPart bool
+	partEndFrame     int
+
 	sentFrames           int
 	firstFrameSignaled   bool
 	retryCreditCleared   bool
@@ -131,9 +152,12 @@ type playbackSession struct {
 	endStateAdj          *ffmpeg.EndState
 }
 
-func settleTailAnalysis(song *queue.Song, es *ffmpeg.EndState, baseOffsetMs int) *ffmpeg.EndState {
+func settleTailAnalysis(song *queue.Song, es *ffmpeg.EndState, baseOffsetMs int, isCut bool) *ffmpeg.EndState {
 	if es.Analysis != nil {
 		es.Analysis.Offset = float64(baseOffsetMs)/1000 + float64(es.TailStartFrame)/dsp.FramesPerSecond
+	}
+	if isCut == true {
+		return es
 	}
 	tail, isLive := chooseTailAnalysis(es.Analysis, analysis.LoadTrackAnalysis(song.URL(), analysis.SegmentTail))
 	if isLive == true {
@@ -162,6 +186,10 @@ func (s *playbackSession) planEndOfStream() {
 	if qErr == nil && nq != nil {
 		s.fade = readFadeSettings(nq)
 	}
+	if s.part.hasNext == true {
+		s.planPartEnd(es)
+		return
+	}
 	s.logNextSongReadiness(nq, es)
 	go preCacheNext(s.guildID, s.bitrate)
 
@@ -169,7 +197,7 @@ func (s *playbackSession) planEndOfStream() {
 		return
 	}
 
-	es = settleTailAnalysis(s.song, es, s.baseOffsetMs)
+	es = settleTailAnalysis(s.song, es, s.baseOffsetMs, s.part.endSec > 0)
 	if s.fade.trimSilence == true && es.SilentTailFrames > 0 {
 		s.player.mu.Lock()
 		s.player.TrimEndMs = s.baseOffsetMs + (es.TotalFrames-es.SilentTailFrames)*20
@@ -277,7 +305,7 @@ func (s *playbackSession) consumeLeadingSilence(pcmData []int16) bool {
 	if s.skippedLeadingFrames > 0 {
 		s.player.mu.Lock()
 		s.player.PlaybackStart = s.player.PlaybackStart.Add(-time.Duration(s.skippedLeadingFrames) * 20 * time.Millisecond)
-		s.player.TrimStartMs = s.skippedLeadingFrames * 20
+		s.player.TrimStartMs = s.baseOffsetMs + s.skippedLeadingFrames*20
 		s.player.mu.Unlock()
 		s.fadeInStartFrame = s.sentFrames
 		logger.Debugf("Skipped %d leading silent frames (%.1fs) for guild: %s", s.skippedLeadingFrames, float64(s.skippedLeadingFrames)/dsp.FramesPerSecond, s.guildID)

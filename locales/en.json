@@ -601,6 +601,8 @@
     "rate_limited_desc": "YouTube is limiting requests right now. Playback continues automatically once requests are allowed again.",
     "rate_limit_cleared_title": "Playback Resumed",
     "rate_limit_cleared_desc": "YouTube is accepting requests again.",
+    "skip_segments_failed_title": "Failed to Load SponsorBlock",
+    "skip_segments_failed_desc": "The segments to skip could not be loaded, so the whole song plays.",
     "playback_crash_retry": "Playback was interrupted by an internal error, retrying",
     "leaving_empty_desc": "Leaving the voice channel",
     "leaving_empty_footer": "The queue is empty",

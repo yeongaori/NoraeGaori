@@ -438,6 +438,8 @@ type PlayerMessages struct {
 	RateLimitedDesc            string `json:"rate_limited_desc"`
 	RateLimitClearedTitle      string `json:"rate_limit_cleared_title"`
 	RateLimitClearedDesc       string `json:"rate_limit_cleared_desc"`
+	SkipSegmentsFailedTitle    string `json:"skip_segments_failed_title"`
+	SkipSegmentsFailedDesc     string `json:"skip_segments_failed_desc"`
 	PlaybackCrashRetry         string `json:"playback_crash_retry"`
 	LeavingEmptyDesc           string `json:"leaving_empty_desc"`
 	LeavingEmptyFooter         string `json:"leaving_empty_footer"`
