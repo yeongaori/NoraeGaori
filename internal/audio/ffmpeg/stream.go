@@ -102,7 +102,7 @@ func (m *monoTail) snapshot() ([]float32, int64) {
 	return samples, m.produced - int64(m.count)
 }
 
-func Args(streamURL string, seekSeconds float64, normalization bool, tempo Tempo) []string {
+func Args(streamURL string, seekSeconds, endSeconds float64, normalization bool, tempo Tempo) []string {
 	args := []string{
 		"-hide_banner",
 		"-nostats",
@@ -114,6 +114,9 @@ func Args(streamURL string, seekSeconds float64, normalization bool, tempo Tempo
 
 	if seekSeconds > 0 {
 		args = append(args, "-ss", fmt.Sprintf("%.3f", seekSeconds))
+	}
+	if endSeconds > 0 {
+		args = append(args, "-to", fmt.Sprintf("%.3f", endSeconds))
 	}
 
 	args = append(args, "-i", streamURL)

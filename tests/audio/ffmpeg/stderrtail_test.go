@@ -39,7 +39,7 @@ func requireFFmpeg(t *testing.T) {
 func TestStartReportsDiagnostics(t *testing.T) {
 	requireFFmpeg(t)
 
-	stream, err := ffmpeg.Start("ffmpeg", ffmpeg.Args("/nonexistent/definitely-not-a-media-file", 0, false, ffmpeg.Tempo{}), false, ffmpeg.BufSize, nil)
+	stream, err := ffmpeg.Start("ffmpeg", ffmpeg.Args("/nonexistent/definitely-not-a-media-file", 0, 0, false, ffmpeg.Tempo{}), false, ffmpeg.BufSize, nil)
 	if err != nil {
 		t.Fatalf("Start returned %v, want nil", err)
 	}

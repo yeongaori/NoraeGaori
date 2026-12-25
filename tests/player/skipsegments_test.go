@@ -427,7 +427,7 @@ func TestPlaySingleSongSkipSegments(t *testing.T) {
 				t.Fatal(err)
 			}
 			if testCase.isCached == true {
-				savePreCachedSegments(t, testCase.guildID, []youtube.SkipSegment{{Start: 0, End: 20}, {Start: 160, End: 180}})
+				savePreCachedSegments(t, testCase.guildID, 0, []youtube.SkipSegment{{Start: 0, End: 20}, {Start: 160, End: 180}})
 			}
 
 			failed := newFakeStream(0)
@@ -458,16 +458,17 @@ func TestPlaySingleSongSkipSegments(t *testing.T) {
 	}
 }
 
-func savePreCachedSegments(t *testing.T, guildID string, segments []youtube.SkipSegment) {
+func savePreCachedSegments(t *testing.T, guildID string, position int, segments []youtube.SkipSegment) *player.PreCache {
 	t.Helper()
 
 	q, err := queue.GetQueue(guildID, true)
-	if err != nil || q == nil || q.SongCount() == 0 {
+	if err != nil || q == nil || q.SongCount() <= position {
 		t.Fatalf("queue not ready: %v", err)
 	}
-	songID := q.SongAt(0).ID()
+	songID := q.SongAt(position).ID()
 	cacheNextStreamURL(t, guildID, songID, "https://example.invalid/stream")
 	cached := player.GetPreCache(guildID, songID)
 	cached.SkipSegments = segments
 	cached.HasSkipSegments = true
+	return cached
 }

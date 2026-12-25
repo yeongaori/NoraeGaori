@@ -40,7 +40,8 @@ func (cs *crossfadeState) slideTransition(reason string) {
 }
 
 func (cs *crossfadeState) startNextStream(player *GuildPlayer) bool {
-	stream, err := player.startStream(cs.bArgs, cs.trimSilence == true || cs.autoMix == true, ffmpeg.BufSize)
+	collectTail := (cs.trimSilence == true || cs.autoMix == true) && cs.bPart.hasNext == false
+	stream, err := player.startStream(cs.bArgs, collectTail, ffmpeg.BufSize)
 	if err != nil {
 		cs.scope.Warnf("failed to start next stream for guild %s: %v", cs.guildID, err)
 		cs.cancel("next stream failed")
@@ -54,10 +55,11 @@ func (cs *crossfadeState) refetchNextStream(player *GuildPlayer) {
 	guildID := cs.guildID
 	songID := cs.nextSongID
 	seekSec := cs.bSeekSec
+	endSec := cs.bPart.endSec
 	tempo := cs.bTempo
 	normalization := cs.normalization
 	bitrate := cs.bitrate
-	collectTail := cs.trimSilence == true || cs.autoMix == true
+	collectTail := (cs.trimSilence == true || cs.autoMix == true) && cs.bPart.hasNext == false
 
 	invalidatePreCache(guildID, songID)
 	cs.bRefetching.Store(true)
@@ -87,7 +89,7 @@ func (cs *crossfadeState) refetchNextStream(player *GuildPlayer) {
 			return
 		}
 
-		stream, err := player.startStream(ffmpeg.Args(freshURL, seekSec, normalization, tempo), collectTail, ffmpeg.BufSize)
+		stream, err := player.startStream(ffmpeg.Args(freshURL, seekSec, endSec, normalization, tempo), collectTail, ffmpeg.BufSize)
 		if err != nil {
 			cs.scope.Warnf("refetched stream failed to start for guild %s: %v", guildID, err)
 			return
@@ -180,6 +182,8 @@ func (cs *crossfadeState) handoff(player *GuildPlayer, enc *opus.Encoder) {
 		LeadingSkipFrames: cs.bLeadSkipFrames,
 		StartOffsetSec:    cs.bSeekSec + cs.bTempo.Drift(),
 		Tail:              tail,
+		SkipSegments:      cs.bSkipSegments,
+		SkipSegmentsErr:   cs.bSkipSegmentsErr,
 	}
 	player.mu.Unlock()
 	cs.handedOff = true

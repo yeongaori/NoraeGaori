@@ -32,6 +32,8 @@ type PendingStream struct {
 	LeadingSkipFrames int
 	StartOffsetSec    float64
 	Tail              *transition.Tail
+	SkipSegments      []youtube.SkipSegment
+	SkipSegmentsErr   error
 }
 
 type crossfadeState struct {
@@ -47,6 +49,10 @@ type crossfadeState struct {
 	bStream              audioStream
 	bArgs                []string
 	nextSongID           int
+	aEndSec              float64
+	bPart                songPart
+	bSkipSegments        []youtube.SkipSegment
+	bSkipSegmentsErr     error
 	bSeekSec             float64
 	bTempo               ffmpeg.Tempo
 	transitionFrame      int
@@ -205,25 +211,28 @@ func songSeconds(song *queue.Song) float64 {
 }
 
 type crossfadePlan struct {
-	autoMix         bool
-	scope           *logger.Scoped
-	guildID         string
-	normalization   bool
-	bitrate         int
-	trimSilence     bool
-	trimBLead       bool
-	bArgs           []string
-	nextSongID      int
-	bSeekSec        float64
-	bTempo          ffmpeg.Tempo
-	transitionFrame int
-	crossfadeFrames int
-	minUsableFrames int
-	totalFrames     int
-	slideFrames     int
-	resolved        *transition.Resolved
-	window          transition.Window
-	description     string
+	autoMix          bool
+	scope            *logger.Scoped
+	guildID          string
+	normalization    bool
+	bitrate          int
+	trimSilence      bool
+	trimBLead        bool
+	bArgs            []string
+	nextSongID       int
+	bPart            songPart
+	bSkipSegments    []youtube.SkipSegment
+	bSkipSegmentsErr error
+	bSeekSec         float64
+	bTempo           ffmpeg.Tempo
+	transitionFrame  int
+	crossfadeFrames  int
+	minUsableFrames  int
+	totalFrames      int
+	slideFrames      int
+	resolved         *transition.Resolved
+	window           transition.Window
+	description      string
 }
 
 func (cs *crossfadeState) createPlan(player *GuildPlayer, es *ffmpeg.EndState, sentFrames int, originSec float64, fade *fadeSettings, normalization bool, bitrate int) *crossfadePlan {
@@ -233,18 +242,21 @@ func (cs *crossfadeState) createPlan(player *GuildPlayer, es *ffmpeg.EndState, s
 		return nil
 	}
 	effectiveEnd := es.TotalFrames - es.SilentTailFrames
+	bSegments, bSegmentsErr := getCachedSkipSegments(guildID, next)
+	bPart, _ := findNextPart(bSegments, 0, songSeconds(next))
 
 	var aAnal, bAnal *analysis.TrackAnalysis
 	var placement transitionPlacement
 	if fade.autoMix == true {
 		aAnal = es.Analysis
-		placement, bAnal, ok = cs.placeTransition(scope, guildID, es, current, next, sentFrames, originSec, fade, effectiveEnd)
+		placement, bAnal, ok = cs.placeTransition(scope, guildID, es, current, next, bPart, sentFrames, originSec, fade, effectiveEnd)
 	} else {
-		placement, ok = placeCrossfade(fade, effectiveEnd, sentFrames, songSeconds(next))
+		placement, ok = placeCrossfade(fade, effectiveEnd, sentFrames, bPart.lengthSec(songSeconds(next)))
 	}
 	if ok == false {
 		return nil
 	}
+	placement.bSeekSec += bPart.startSec
 
 	if es.SilentTailFrames > 0 {
 		scope.Debugf("trimming %d silent tail frames, effective end %d of %d for guild: %s", es.SilentTailFrames, effectiveEnd, es.TotalFrames, guildID)
@@ -254,23 +266,26 @@ func (cs *crossfadeState) createPlan(player *GuildPlayer, es *ffmpeg.EndState, s
 	resolved.ClampRolls(analysisPeriodSec(aAnal), placement.crossfadeFrames)
 
 	return &crossfadePlan{
-		autoMix:         fade.autoMix,
-		scope:           scope,
-		guildID:         guildID,
-		normalization:   normalization,
-		bitrate:         bitrate,
-		trimSilence:     fade.trimSilence,
-		trimBLead:       fade.trimSilence == true && placement.beatmatched == false,
-		bArgs:           ffmpeg.Args(nextURL, placement.bSeekSec, normalization, placement.bTempo),
-		nextSongID:      next.ID(),
-		bSeekSec:        placement.bSeekSec,
-		bTempo:          placement.bTempo,
-		transitionFrame: placement.transitionFrame,
-		crossfadeFrames: placement.crossfadeFrames,
-		minUsableFrames: min(minUsableCrossfadeFrames, placement.crossfadeFrames),
-		totalFrames:     effectiveEnd,
-		slideFrames:     resolveSlideFrames(aAnal, placement.beatmatched),
-		resolved:        resolved,
+		autoMix:          fade.autoMix,
+		scope:            scope,
+		guildID:          guildID,
+		normalization:    normalization,
+		bitrate:          bitrate,
+		trimSilence:      fade.trimSilence,
+		trimBLead:        fade.trimSilence == true && placement.beatmatched == false,
+		bArgs:            ffmpeg.Args(nextURL, placement.bSeekSec, bPart.endSec, normalization, placement.bTempo),
+		nextSongID:       next.ID(),
+		bPart:            bPart,
+		bSkipSegments:    bSegments,
+		bSkipSegmentsErr: bSegmentsErr,
+		bSeekSec:         placement.bSeekSec,
+		bTempo:           placement.bTempo,
+		transitionFrame:  placement.transitionFrame,
+		crossfadeFrames:  placement.crossfadeFrames,
+		minUsableFrames:  min(minUsableCrossfadeFrames, placement.crossfadeFrames),
+		totalFrames:      effectiveEnd,
+		slideFrames:      resolveSlideFrames(aAnal, placement.beatmatched),
+		resolved:         resolved,
 		window: transition.Window{
 			Frames:    placement.crossfadeFrames,
 			PeriodSec: analysisPeriodSec(aAnal),
@@ -312,16 +327,16 @@ func crossfadeScope(autoMix bool) *logger.Scoped {
 	return logger.Scope("Crossfade")
 }
 
-func (cs *crossfadeState) placeTransition(scope *logger.Scoped, guildID string, es *ffmpeg.EndState, current, next *queue.Song, sentFrames int, originSec float64, fade *fadeSettings, effectiveEnd int) (transitionPlacement, *analysis.TrackAnalysis, bool) {
-	bAnal := LookupAnalysis(guildID, next, analysis.SegmentHead)
+func (cs *crossfadeState) placeTransition(scope *logger.Scoped, guildID string, es *ffmpeg.EndState, current, next *queue.Song, bPart songPart, sentFrames int, originSec float64, fade *fadeSettings, effectiveEnd int) (transitionPlacement, *analysis.TrackAnalysis, bool) {
+	bAnal := lookupNextHead(guildID, next, bPart)
 	pair := &transition.Pair{
 		From: transition.Track{
 			URL:      current.URL(),
-			Duration: songSeconds(current),
+			Duration: songPart{endSec: cs.aEndSec}.lengthSec(songSeconds(current)),
 			End:      originSec + float64(effectiveEnd)/dsp.FramesPerSecond,
 			Analysis: es.Analysis,
 		},
-		To:            transition.Track{URL: next.URL(), Duration: songSeconds(next), Analysis: bAnal},
+		To:            transition.Track{URL: next.URL(), Duration: bPart.lengthSec(songSeconds(next)), Analysis: bAnal},
 		MaxBeats:      fade.autoMixBeats,
 		EarliestStart: originSec + float64(sentFrames)/dsp.FramesPerSecond + transitionLeadSec,
 		Settings:      transition.ResolveSettings(songOverrides(current)),
@@ -345,6 +360,9 @@ func (cs *crossfadeState) commit(p *crossfadePlan) {
 	cs.trimBLead = p.trimBLead
 	cs.bArgs = p.bArgs
 	cs.nextSongID = p.nextSongID
+	cs.bPart = p.bPart
+	cs.bSkipSegments = p.bSkipSegments
+	cs.bSkipSegmentsErr = p.bSkipSegmentsErr
 	cs.bSeekSec = p.bSeekSec
 	cs.bTempo = p.bTempo
 	cs.transitionFrame = p.transitionFrame

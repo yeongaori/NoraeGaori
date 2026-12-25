@@ -2,11 +2,13 @@ package player
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"sync"
 	"time"
 
+	"noraegaori/internal/audio/analysis"
 	"noraegaori/internal/audio/dsp"
 	"noraegaori/internal/audio/ffmpeg"
 	"noraegaori/internal/logger"
@@ -19,7 +21,11 @@ import (
 
 const skipEdgeSec = 1.0
 
-var fetchSkipSegments = youtube.GetSkipSegments
+var (
+	fetchSkipSegments = youtube.GetSkipSegments
+
+	errSkipSegmentsMissing = errors.New("skip segments were not loaded before the crossfade")
+)
 
 type songPart struct {
 	startSec float64
@@ -29,6 +35,18 @@ type songPart struct {
 
 func (part songPart) startMs() int {
 	return int(math.Round(part.startSec * 1000))
+}
+
+func (part songPart) lengthSec(songSec float64) float64 {
+	endSec := part.endSec
+	if endSec == 0 {
+		endSec = songSec
+	}
+	return max(0, endSec-part.startSec)
+}
+
+func (part songPart) isHeadCut() bool {
+	return part.startSec > 0 || (part.endSec > 0 && part.endSec < analysisHeadSecs)
 }
 
 func findNextPart(segments []youtube.SkipSegment, positionSec, songSec float64) (songPart, bool) {
@@ -64,23 +82,53 @@ func lookupSkipSegments(ctx context.Context, guildID string, song *queue.Song) (
 	return segments, true
 }
 
-func resolveSkipSegments(player *GuildPlayer, song *queue.Song) ([]youtube.SkipSegment, error) {
+func getCachedSkipSegments(guildID string, song *queue.Song) ([]youtube.SkipSegment, error) {
+	if isEnabled, err := queue.GetSponsorBlock(guildID); err != nil || isEnabled == false {
+		return nil, nil
+	}
+
+	preCacheStoreMu.RLock()
+	defer preCacheStoreMu.RUnlock()
+
+	cached := lookupPreCacheLocked(guildID, song.ID())
+	if cached == nil || cached.HasSkipSegments == false {
+		return nil, errSkipSegmentsMissing
+	}
+	return cached.SkipSegments, nil
+}
+
+func lookupNextHead(guildID string, song *queue.Song, part songPart) *analysis.TrackAnalysis {
+	if part.isHeadCut() == false {
+		return LookupAnalysis(guildID, song, analysis.SegmentHead)
+	}
+
+	cached := GetCachedAnalysis(guildID, song.ID())
+	if cached == nil {
+		return nil
+	}
+	head := *cached
+	head.Offset -= part.startSec
+	return &head
+}
+
+func resolveSkipSegments(player *GuildPlayer, song *queue.Song, isSkipping bool) ([]youtube.SkipSegment, error) {
 	player.mu.Lock()
+	pending := player.PendingStream
 	segments := player.skipSegments
 	isKnown := player.skipSegmentsSongID == song.ID()
 	player.mu.Unlock()
+	if pending != nil && pending.SongID == song.ID() && song.SeekTime() == 0 {
+		return pending.SkipSegments, pending.SkipSegmentsErr
+	}
+	if isSkipping == false {
+		return nil, nil
+	}
 	if isKnown == true {
 		return segments, nil
 	}
 
-	preCacheStoreMu.RLock()
-	if cached := lookupPreCacheLocked(player.GuildID, song.ID()); cached != nil {
-		segments = cached.SkipSegments
-		isKnown = cached.HasSkipSegments
-	}
-	preCacheStoreMu.RUnlock()
-	if isKnown == true {
-		return segments, nil
+	if cached, err := getCachedSkipSegments(player.GuildID, song); err == nil {
+		return cached, nil
 	}
 	return fetchSkipSegments(context.Background(), song.URL())
 }
@@ -91,11 +139,9 @@ func (p *songPlayback) resolveStream() error {
 	var segments []youtube.SkipSegment
 	var lookupErr error
 	var lookup sync.WaitGroup
-	if isSkipping == true {
-		lookup.Go(func() {
-			segments, lookupErr = resolveSkipSegments(p.player, p.song)
-		})
-	}
+	lookup.Go(func() {
+		segments, lookupErr = resolveSkipSegments(p.player, p.song, isSkipping)
+	})
 
 	streamURL, hasPending, err := resolveSongStreamURL(p.player, p.song, p.guildID, p.bitrate)
 	if err != nil {
@@ -103,11 +149,11 @@ func (p *songPlayback) resolveStream() error {
 	}
 	p.streamURL = streamURL
 	p.hasPending = hasPending
-	if isSkipping == false || hasPending == true {
-		return nil
-	}
 
 	lookup.Wait()
+	if isSkipping == false && len(segments) == 0 {
+		return nil
+	}
 	p.skipSegments = segments
 	p.player.mu.Lock()
 	p.player.skipSegments = segments
@@ -134,6 +180,7 @@ func sendSkipFailureMessage(session *discordgo.Session, guildID string, song *qu
 
 func (s *playbackSession) enterPart(part songPart) {
 	s.part = part
+	s.crossfade.aEndSec = part.endSec
 	s.hasTriedNextPart = false
 	if part.hasNext == true {
 		s.nextPart, _ = findNextPart(s.skipSegments, part.endSec, songSeconds(s.song))
@@ -153,6 +200,13 @@ func (s *playbackSession) openNextPart() error {
 	}
 
 	s.hasTriedNextPart = true
+	if s.streamURL == "" {
+		streamURL, err := fetchStreamURL(youtube.WithPlaybackPriority(context.Background()), s.song.URL(), s.bitrate)
+		if err != nil {
+			return err
+		}
+		s.streamURL = streamURL
+	}
 	stream, err := openPlaybackStream(s.player, s.song, s.streamURL, s.nextPart, s.bitrate, s.normalization, &s.fade)
 	if err != nil {
 		return err

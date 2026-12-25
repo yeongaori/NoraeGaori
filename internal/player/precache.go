@@ -57,7 +57,7 @@ func PreCacheNext(guildID string, bitrate int) {
 	}
 
 	cacheKey := preCacheKey(guildID, nextSong.ID())
-	ctx, cancel, claim, ok := claimPreCache(cacheKey, nextSong)
+	ctx, cancel, claim, ok := claimPreCache(cacheKey, nextSong, q.Settings().SponsorBlock)
 	if ok == false {
 		return
 	}
@@ -111,7 +111,8 @@ func preCacheSong(ctx context.Context, guildID string, song *queue.Song, bitrate
 	logger.Debugf("Cached stream URL for: %s (fetched in %.1fs)", song.Title(), time.Since(fetchStart).Seconds())
 
 	if automix, err := queue.GetAutoMix(guildID); err == nil && automix == true {
-		analyzeCacheHead(ctx, guildID, song, streamURL, cacheKey)
+		part, _ := findNextPart(segments, 0, songSeconds(song))
+		analyzeCacheHead(ctx, guildID, song, streamURL, cacheKey, part)
 	}
 
 	scheduleCacheExpiry(cacheKey, cache, song)
@@ -119,11 +120,12 @@ func preCacheSong(ctx context.Context, guildID string, song *queue.Song, bitrate
 	return nil
 }
 
-func claimPreCache(cacheKey string, nextSong *queue.Song) (context.Context, context.CancelFunc, *PreCache, bool) {
+func claimPreCache(cacheKey string, nextSong *queue.Song, isSkipping bool) (context.Context, context.CancelFunc, *PreCache, bool) {
 	preCacheStoreMu.Lock()
 	isRetry := false
+	streamURL := ""
 	if cached, exists := preCacheStore[cacheKey]; exists == true && time.Since(cached.Timestamp) < preCacheTTL {
-		if cached.FailedAt.IsZero() == true {
+		if cached.FailedAt.IsZero() == true && (isSkipping == false || cached.lacksSkipSegments() == false) {
 			preCacheStoreMu.Unlock()
 			logger.Debugf("Song already cached: %s", nextSong.Title())
 			return nil, nil, nil, false
@@ -134,9 +136,14 @@ func claimPreCache(cacheKey string, nextSong *queue.Song) (context.Context, cont
 			return nil, nil, nil, false
 		}
 		isRetry = true
+		streamURL = cached.StreamURL
+		if cached.CancelFunc != nil {
+			cached.CancelFunc()
+		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), preCacheTimeout)
 	claim := &PreCache{
+		StreamURL:  streamURL,
 		SongID:     nextSong.ID(),
 		Timestamp:  time.Now(),
 		CancelFunc: cancel,
@@ -152,10 +159,21 @@ func claimPreCache(cacheKey string, nextSong *queue.Song) (context.Context, cont
 	return ctx, cancel, claim, true
 }
 
-func analyzeCacheHead(ctx context.Context, guildID string, song *queue.Song, streamURL, cacheKey string) {
-	head := analysis.LoadTrackAnalysis(song.URL(), analysis.SegmentHead)
+func (cache *PreCache) lacksSkipSegments() bool {
+	return cache.HasSkipSegments == false && cache.StreamURL != "" && time.Since(cache.Timestamp) >= preCacheRetryDelay
+}
+
+func analyzeCacheHead(ctx context.Context, guildID string, song *queue.Song, streamURL, cacheKey string, part songPart) {
+	var head *analysis.TrackAnalysis
+	if part.isHeadCut() == false {
+		head = analysis.LoadTrackAnalysis(song.URL(), analysis.SegmentHead)
+	}
 	reused := head != nil
 	source := "reused"
+	seconds := analysisHeadSecs
+	if part.endSec > 0 {
+		seconds = min(seconds, int(part.endSec-part.startSec))
+	}
 
 	var analyzeErr error
 	var analyzeDuration time.Duration
@@ -164,7 +182,7 @@ func analyzeCacheHead(ctx context.Context, guildID string, song *queue.Song, str
 		analyzeErr = withAnalysisSlot(ctx, func() error {
 			analyzeStart := time.Now()
 			var err error
-			head, err = analyzeSegment(ctx, streamURL, 0, analysisHeadSecs)
+			head, err = analyzeSegment(ctx, streamURL, part.startSec, seconds)
 			analyzeDuration = time.Since(analyzeStart)
 			return err
 		})
@@ -179,7 +197,7 @@ func analyzeCacheHead(ctx context.Context, guildID string, song *queue.Song, str
 		}
 		preCacheStoreMu.Unlock()
 
-		if reused == false {
+		if reused == false && part.isHeadCut() == false {
 			if saveErr := analysis.SaveTrackAnalysis(song.URL(), analysis.SegmentHead, head); saveErr != nil {
 				logger.Warnf("Failed to save head analysis for %s: %v", song.Title(), saveErr)
 			}
