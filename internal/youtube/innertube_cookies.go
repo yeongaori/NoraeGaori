@@ -30,7 +30,7 @@ func loadYouTubeCookies() []*http.Cookie {
 		return nil
 	}
 
-	cookies := parseYouTubeCookies(contents, time.Now())
+	cookies := parseYouTubeCookies(contents, "youtube.com", time.Now())
 	for _, cookie := range cookies {
 		if cookie.Name == "SAPISID" {
 			return cookies
@@ -39,7 +39,7 @@ func loadYouTubeCookies() []*http.Cookie {
 	return nil
 }
 
-func parseYouTubeCookies(contents []byte, now time.Time) []*http.Cookie {
+func parseYouTubeCookies(contents []byte, domain string, now time.Time) []*http.Cookie {
 	var cookies []*http.Cookie
 	scanner := bufio.NewScanner(bytes.NewReader(contents))
 	for scanner.Scan() == true {
@@ -49,7 +49,7 @@ func parseYouTubeCookies(contents []byte, now time.Time) []*http.Cookie {
 		}
 
 		fields := strings.Split(line, "\t")
-		if len(fields) != 7 || strings.HasSuffix(fields[0], "youtube.com") == false {
+		if len(fields) != 7 || strings.HasSuffix(fields[0], domain) == false {
 			continue
 		}
 

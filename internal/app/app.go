@@ -143,6 +143,7 @@ func Run(token string) error {
 	updaterCtx, updaterCancel := context.WithCancel(context.Background())
 	defer updaterCancel()
 	ytdlpUpdater.StartUpdater(updaterCtx, dependency.CheckUpdates)
+	youtube.StartCookieRefresh(updaterCtx)
 
 	logger.Debugf("Opus encoder: %s", opus.GetEncoderType())
 	logger.Info("Starting Discord bot...")

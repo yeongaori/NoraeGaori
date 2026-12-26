@@ -1,6 +1,7 @@
 package ytdlp
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"errors"
 	"os"
@@ -44,10 +45,10 @@ func AddYouTubeCookies(args []string) ([]string, func()) {
 	return append([]string{"--cookies", path}, args...), remove
 }
 
-func ReadYouTubeCookies() ([]byte, error) {
+func resolveYouTubeCookiesPath() string {
 	cfg := config.GetConfig()
-	if cfg == nil || cfg.YouTubeCookiesFile == "" {
-		return nil, nil
+	if cfg == nil {
+		return ""
 	}
 
 	source := cfg.YouTubeCookiesFile
@@ -56,8 +57,51 @@ func ReadYouTubeCookies() ([]byte, error) {
 			source = filepath.Join(home, homePath)
 		}
 	}
+	return source
+}
 
+func ReadYouTubeCookies() ([]byte, error) {
+	source := resolveYouTubeCookiesPath()
+	if source == "" {
+		return nil, nil
+	}
 	return os.ReadFile(source) // #nosec G304
+}
+
+func SaveYouTubeCookies(previous, contents []byte) error {
+	path, err := filepath.EvalSymlinks(resolveYouTubeCookiesPath())
+	if err != nil {
+		return err
+	}
+
+	temp, err := os.CreateTemp(filepath.Dir(path), "*."+filepath.Base(path))
+	if err != nil {
+		return err
+	}
+	defer os.Remove(temp.Name())
+
+	_, writeErr := temp.Write(contents)
+	if err := errors.Join(writeErr, temp.Sync(), temp.Close()); err != nil {
+		return err
+	}
+
+	current, err := os.ReadFile(path) // #nosec G304
+	if err != nil {
+		return err
+	}
+	if bytes.Equal(current, previous) == false {
+		return nil
+	}
+	if err := os.Rename(temp.Name(), path); err != nil {
+		return err
+	}
+
+	warnedCookiesMutex.Lock()
+	defer warnedCookiesMutex.Unlock()
+	if warnedCookiesHash == sha256.Sum256(previous) {
+		warnedCookiesHash = sha256.Sum256(contents)
+	}
+	return nil
 }
 
 func CopyYouTubeCookies() (string, func()) {
