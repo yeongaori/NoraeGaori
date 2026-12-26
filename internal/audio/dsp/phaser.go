@@ -8,6 +8,8 @@ const (
 	phaserHighHz   = 3000.0
 	phaserFeedback = 0.6
 	phaserRatio    = phaserHighHz / phaserLowHz
+
+	phaserBlockSamples = 32
 )
 
 var (
@@ -62,26 +64,30 @@ func phaserCoefficient(phase float64) float64 {
 
 func (p *Phaser) Process(block []float64, from, to float64) {
 	steps := len(block) / Channels
-	left, right, phase, step := p.left, p.right, p.phase, p.step
-	var work workBuffer
-	for start := 0; start+1 < len(block); start += workLength {
-		chunk := block[start:min(start+workLength, len(block))]
+	left, right, phase := p.left, p.right, p.phase
+	leftCoefficient, rightCoefficient := phaserCoefficient(phase), phaserCoefficient(phase+math.Pi/2)
+	var work [phaserBlockSamples * Channels]float64
+	for start := 0; start+1 < len(block); start += len(work) {
+		chunk := block[start:min(start+len(work), len(block))]
 		end := copy(work[:], chunk) &^ 1
+		samples := float64(end / Channels)
+		phase += samples * p.step
+		nextLeft, nextRight := phaserCoefficient(phase), phaserCoefficient(phase+math.Pi/2)
+		leftStep, rightStep := (nextLeft-leftCoefficient)/samples, (nextRight-rightCoefficient)/samples
 		for i := 0; i < end; i += Channels {
 			mix := from + (to-from)*float64((start+i)/Channels+1)/float64(steps)
 			var wetLeft, wetRight float64
-			left, wetLeft = left.run(work[i], phaserCoefficient(phase))
-			right, wetRight = right.run(work[i+1], phaserCoefficient(phase+math.Pi/2)) // #nosec G602
+			left, wetLeft = left.run(work[i], leftCoefficient)
+			right, wetRight = right.run(work[i+1], rightCoefficient) // #nosec G602
 			work[i] += mix * (wetLeft - work[i])
 			work[i+1] += mix * (wetRight - work[i+1]) // #nosec G602
-			phase += step
-			if phase >= 2*math.Pi || phase <= -2*math.Pi {
-				phase = math.Mod(phase, 2*math.Pi)
-			}
+			leftCoefficient += leftStep
+			rightCoefficient += rightStep
 		}
 		copy(chunk, work[:end])
+		leftCoefficient, rightCoefficient = nextLeft, nextRight
 	}
-	p.left, p.right, p.phase = left, right, phase
+	p.left, p.right, p.phase = left, right, math.Mod(phase, 2*math.Pi)
 }
 
 func (c phaserChannel) run(input, coefficient float64) (phaserChannel, float64) { //nolint:gocritic

@@ -98,6 +98,51 @@ func TestPhaserNotchMoves(t *testing.T) {
 	}
 }
 
+type referencePhaser struct {
+	inputs   [6]float64
+	outputs  [6]float64
+	feedback float64
+}
+
+func (r *referencePhaser) run(input, phase float64) float64 {
+	tangent := math.Tan(math.Pi * dsp.PhaserFrequency(phase) / 48000)
+	coefficient := (tangent - 1) / (tangent + 1)
+	signal := input + 0.6*r.feedback
+	for i := range r.inputs {
+		output := coefficient*(signal-r.outputs[i]) + r.inputs[i]
+		r.inputs[i], r.outputs[i] = signal, output
+		signal = output
+	}
+	r.feedback = signal
+	return signal
+}
+
+func TestPhaserFollowsSweep(t *testing.T) {
+	const rate, limit = 0.875, 1.0
+	for _, blockSamples := range []int{64, 960, 50} {
+		phaser := dsp.PreparePhaser(rate)
+		var left, right referencePhaser
+		block := make([]float64, blockSamples*2)
+		for start := 0; start < 3*48000; start += blockSamples {
+			for i := range blockSamples {
+				block[i*2] = 9000 * math.Sin(2*math.Pi*1000*float64(start+i)/48000)
+				block[i*2+1] = block[i*2]
+			}
+			phaser.Process(block, 0.5, 0.5)
+			for i := range blockSamples {
+				dry := 9000 * math.Sin(2*math.Pi*1000*float64(start+i)/48000)
+				phase := 2 * math.Pi * rate * float64(start+i) / 48000
+				wants := [2]float64{(dry + left.run(dry, phase)) / 2, (dry + right.run(dry, phase+math.Pi/2)) / 2}
+				for channel, want := range wants {
+					if got := block[i*2+channel]; math.Abs(got-want) > limit {
+						t.Fatalf("blocks of %d samples: sample %d = %.3f, want %.3f within %.1f", blockSamples, start+i, got, want, limit)
+					}
+				}
+			}
+		}
+	}
+}
+
 func TestBitcrusherZeroIsBitExact(t *testing.T) {
 	crusher := &dsp.Bitcrusher{}
 	phase := 0.0
