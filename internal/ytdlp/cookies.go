@@ -34,7 +34,7 @@ func WarnInvalidYouTubeCookies(stderr string) {
 		return
 	}
 	warnedCookiesHash = hash
-	logger.Warnf("The YouTube cookies are no longer valid, export them again")
+	logger.Warnf("The YouTube cookies are no longer valid, log in again")
 }
 
 func AddYouTubeCookies(args []string) ([]string, func()) {

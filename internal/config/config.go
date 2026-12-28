@@ -209,6 +209,24 @@ func saveConfig(cfg *Config) error {
 	return writeJSON(configPath, cfg)
 }
 
+func SetYouTubeCookiesFile(path string) error {
+	if err := ensureConfigFile(); err != nil {
+		return err
+	}
+
+	data, err := os.ReadFile(configPath)
+	if err != nil {
+		return fmt.Errorf("failed to read config file: %w", err)
+	}
+	var cfg Config
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		return fmt.Errorf("failed to parse config file: %w", err)
+	}
+
+	cfg.YouTubeCookiesFile = path
+	return saveConfig(&cfg)
+}
+
 func saveAdmins(admins *AdminsConfig) error {
 	return writeJSON(adminsPath, admins)
 }

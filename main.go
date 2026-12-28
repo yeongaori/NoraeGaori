@@ -1,12 +1,15 @@
 package main
 
 import (
-	"fmt"
+	"context"
 	"os"
+	"os/signal"
 	"runtime/debug"
+	"syscall"
 
 	"noraegaori/internal/app"
 	"noraegaori/internal/logger"
+	"noraegaori/internal/login"
 )
 
 const (
@@ -18,15 +21,32 @@ func main() {
 	os.Exit(run())
 }
 
-func run() int {
-	debug.SetGCPercent(300)
-
-	if err := app.LoadEnv(); err != nil {
-		fmt.Printf("Warning: %v\n", err)
-	}
-
+func runLogin() int {
 	logger.Initialize(os.Getenv("DEBUG_MODE") == "true")
 	defer logger.Close()
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	if err := login.Run(ctx); err != nil {
+		return 1
+	}
+	return 0
+}
+
+func run() int {
+	if len(os.Args) > 1 && os.Args[1] == "login" {
+		return runLogin()
+	}
+
+	debug.SetGCPercent(300)
+
+	err := app.LoadEnv()
+	logger.Initialize(os.Getenv("DEBUG_MODE") == "true")
+	defer logger.Close()
+	if err != nil {
+		logger.Warnf("%v", err)
+	}
 
 	token := os.Getenv("DISCORD_BOT_TOKEN")
 	if token == "" {

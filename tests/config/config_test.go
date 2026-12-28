@@ -177,6 +177,47 @@ func TestSaveAndLoadConfig(t *testing.T) {
 	}
 }
 
+func TestSetYouTubeCookiesFile(t *testing.T) {
+	cases := []struct {
+		name       string
+		saved      string
+		wantPrefix string
+		wantVolume float64
+	}{
+		{"an existing config", `{"prefix":"?","default_volume":75,"youtube_cookies_file":"old.txt"}`, "?", 75},
+		{"no config yet", "", "!", 100},
+	}
+	for i := range cases {
+		tc := &cases[i]
+		t.Run(tc.name, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			setupTestConfig(t)
+			defer teardownTestConfig(t)
+			if tc.saved != "" {
+				writeWatchedFile(t, *config.HookConfigPath, tc.saved)
+			}
+
+			if err := config.SetYouTubeCookiesFile("new.txt"); err != nil {
+				t.Fatalf("Failed to save config: %v", err)
+			}
+
+			if err := config.HookLoadConfig(); err != nil {
+				t.Fatalf("Failed to load config: %v", err)
+			}
+			got := config.HookConfig.Load()
+			if got.YouTubeCookiesFile != "new.txt" {
+				t.Errorf("youtube_cookies_file = %q, want %q", got.YouTubeCookiesFile, "new.txt")
+			}
+			if got.Prefix != tc.wantPrefix {
+				t.Errorf("Expected prefix %s, got %s", tc.wantPrefix, got.Prefix)
+			}
+			if got.DefaultVolume != tc.wantVolume {
+				t.Errorf("Expected volume %g, got %g", tc.wantVolume, got.DefaultVolume)
+			}
+		})
+	}
+}
+
 func TestSaveConfigReplacesFile(t *testing.T) {
 	t.Chdir(t.TempDir())
 	setupTestConfig(t)

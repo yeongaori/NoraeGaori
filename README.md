@@ -98,7 +98,7 @@ make build
 | `max_download_speed_mbps` | `10`         | Max download speed per server                                                                                                                                                                  |
 | `log_file`                | `latest.log` | Save all terminal output to this file; `off` disables                                                                                                                                          |
 | `ytdlp_channel`           | `auto`       | yt-dlp release channel. `auto` runs stable and switches to nightly only while stable fails its canary, returning to stable once a working stable ships. `stable` or `nightly` pins one channel |
-| `youtube_cookies_file`    |              | Path to a Netscape-format `cookies.txt` for yt-dlp, for when YouTube asks to confirm you are not a bot; empty disables                                                                         |
+| `youtube_cookies_file`    |              | Path to a Netscape-format `cookies.txt`, for when YouTube asks to confirm you are not a bot. Run `./noraegaori login` to sign in with a browser and fill this in. The bot keeps the file refreshed; empty disables |
 
 ### `config/admins.json`
 
