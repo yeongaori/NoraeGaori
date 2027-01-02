@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -52,16 +53,42 @@ func TestRetryWithBackoffStopsOnCancel(t *testing.T) {
 
 func TestGetStreamURLTimeoutSavesNoError(t *testing.T) {
 	useVersionManager(t)
-	writeFakeBinary(t, "exec sleep 5")
-
 	testutil.Swap(t, youtube.HookStreamURLTimeout, 300*time.Millisecond)
-	_, err := youtube.GetStreamURLContext(context.Background(), "https://www.youtube.com/watch?v=SGmfjVIGUcY", 128000)
 
-	if errors.Is(err, context.DeadlineExceeded) == false {
-		t.Errorf("GetStreamURLContext returned %v, want %v", err, context.DeadlineExceeded)
+	for _, script := range []string{
+		"exec sleep 5",
+		fmt.Sprintf("echo https://example.invalid/stream %d", time.Now().Unix()+5),
+	} {
+		writeFakeBinary(t, script)
+
+		_, err := youtube.GetStreamURLContext(context.Background(), "https://www.youtube.com/watch?v=SGmfjVIGUcY", 128000)
+
+		if errors.Is(err, context.DeadlineExceeded) == false {
+			t.Errorf("GetStreamURLContext returned %v, want %v", err, context.DeadlineExceeded)
+		}
+		if saved := len(ytdlpUpdater.GetVersionManager().HookState().Versions["2026.08.19"].Errors); saved != 0 {
+			t.Errorf("a timed-out fetch saved %d version errors, want 0", saved)
+		}
 	}
-	if saved := len(ytdlpUpdater.GetVersionManager().HookState().Versions["2026.08.19"].Errors); saved != 0 {
-		t.Errorf("a timed-out fetch saved %d version errors, want 0", saved)
+}
+
+func TestGetStreamURLWaitsUntilAvailable(t *testing.T) {
+	useVersionManager(t)
+	opensAt := time.Unix(time.Now().Unix()+2, 0)
+	writeFakeBinary(t, fmt.Sprintf("echo https://example.invalid/stream %d", opensAt.Unix()))
+	const url = "https://www.youtube.com/watch?v=opensLater1"
+	t.Cleanup(func() { youtube.InvalidateStreamURL(url, 128000) })
+
+	streamURL, err := youtube.GetStreamURLContext(context.Background(), url, 128000)
+
+	if returnedAt := time.Now(); returnedAt.Before(opensAt) == true {
+		t.Errorf("GetStreamURLContext returned %v, want %v", returnedAt, opensAt)
+	}
+	if err != nil {
+		t.Errorf("GetStreamURLContext returned %v, want %v", err, nil)
+	}
+	if streamURL != "https://example.invalid/stream" {
+		t.Errorf("GetStreamURLContext returned %v, want %v", streamURL, "https://example.invalid/stream")
 	}
 }
 

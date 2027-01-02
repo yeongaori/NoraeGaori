@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,6 +18,8 @@ import (
 )
 
 const LiveDuration = "🔴 LIVE"
+
+const streamURLTemplate = "%(urls)s %(available_at|0)d"
 
 func applyJsRuntime(cmd *ytdlp.Command) *ytdlp.Command {
 	if rt := dependency.JsRuntimeArg(); rt != "" {
@@ -321,12 +324,12 @@ func fetchStreamURLWithYtDlp(url string, bitrate int) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), streamURLTimeout)
 	defer cancel()
 
-	var streamURL string
+	var streamURL, availableAt string
 
 	retryErr := retryWithBackoff(ctx, func() error {
 
 		cmd := ytdlpCommand().
-			GetURL().
+			Print(streamURLTemplate).
 			NoPlaylist()
 		cmd = applyJsRuntime(cmd).
 			Format(audioFormat)
@@ -344,7 +347,7 @@ func fetchStreamURLWithYtDlp(url string, bitrate int) (string, error) {
 		}
 		logger.Debugf("yt-dlp completed successfully")
 
-		streamURL = result.Stdout
+		streamURL, availableAt, _ = strings.Cut(result.Stdout, " ")
 		if streamURL == "" {
 			logger.Errorf("Empty stream URL returned")
 			return fmt.Errorf("empty stream URL returned")
@@ -361,7 +364,26 @@ func fetchStreamURLWithYtDlp(url string, bitrate int) (string, error) {
 	ytCircuitBreaker.recordSuccess()
 	saveVersionResult(url, nil)
 
+	if err := awaitStreamURL(ctx, availableAt); err != nil {
+		return "", err
+	}
 	return streamURL, nil
+}
+
+func awaitStreamURL(ctx context.Context, availableAt string) error {
+	seconds, _ := strconv.ParseInt(availableAt, 10, 64)
+	wait := time.Until(time.Unix(seconds, 0))
+	if wait <= 0 {
+		return nil
+	}
+
+	logger.Debugf("Waiting %s until the stream URL opens", wait.Round(time.Millisecond))
+	select {
+	case <-time.After(wait):
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 func retryDelay(attempt int, base, limit time.Duration) time.Duration {
